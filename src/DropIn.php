@@ -1,0 +1,268 @@
+<?php
+/**
+ * Installation du drop-in advanced-cache.php et de la constante WP_CACHE.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Gère wp-content/advanced-cache.php et la constante WP_CACHE de wp-config.php.
+ */
+final class DropIn
+{
+	/** Marqueur présent dans notre drop-in. */
+	private const MARKER = 'CELERIS_CACHE_DROPIN';
+
+	/** Commentaire ajouté à la ligne WP_CACHE de wp-config.php. */
+	private const WP_CONFIG_COMMENT = '// Celeris Cache';
+
+	/**
+	 * Chemin du drop-in.
+	 */
+	public static function path(): string
+	{
+		return trailingslashit(WP_CONTENT_DIR) . 'advanced-cache.php';
+	}
+
+	/**
+	 * Le drop-in en place est le nôtre.
+	 */
+	public static function isOurs(): bool
+	{
+		$path = self::path();
+
+		if (!is_file($path)) {
+			return false;
+		}
+
+		$content = file_get_contents($path);
+
+		return $content !== false && str_contains($content, self::MARKER);
+	}
+
+	/**
+	 * Un drop-in d'un autre plugin de cache occupe la place.
+	 */
+	public static function hasConflict(): bool
+	{
+		$path = self::path();
+
+		// Un fichier vide (laissé par un ancien plugin ou par Duplicator) n'est pas un conflit.
+		return is_file($path) && filesize($path) > 0 && !self::isOurs();
+	}
+
+	/**
+	 * Le drop-in installé correspond à la version du plugin.
+	 */
+	public static function isUpToDate(): bool
+	{
+		$content = is_file(self::path()) ? file_get_contents(self::path()) : false;
+
+		return $content !== false && $content === self::render();
+	}
+
+	/**
+	 * Installe ou met à jour le drop-in.
+	 */
+	public static function install(): bool
+	{
+		if (self::hasConflict()) {
+			return false;
+		}
+
+		if (self::isUpToDate()) {
+			return true;
+		}
+
+		$ok = Engine\PageCache::writeAtomic(self::path(), self::render());
+		Config::invalidateOpcache(self::path());
+
+		return $ok;
+	}
+
+	/**
+	 * Supprime le drop-in s'il est le nôtre.
+	 */
+	public static function remove(): void
+	{
+		if (self::isOurs()) {
+			unlink(self::path());
+		}
+	}
+
+	/**
+	 * Contenu du drop-in à partir du modèle.
+	 */
+	private static function render(): string
+	{
+		$template = (string) file_get_contents(CELERIS_CACHE_PATH . 'templates/advanced-cache.php.tpl');
+
+		return strtr(
+			$template,
+			[
+				'{{VERSION}}'    => VERSION,
+				'{{ENGINE_DIR}}' => var_export(wp_normalize_path(Config::engineDir()), true),
+				'{{CONFIG_DIR}}' => var_export(wp_normalize_path(Config::configDir()), true),
+			]
+		);
+	}
+
+	/**
+	 * Chemin de wp-config.php (à la racine ou un niveau au-dessus), ou null.
+	 */
+	public static function wpConfigPath(): ?string
+	{
+		if (is_file(ABSPATH . 'wp-config.php')) {
+			return ABSPATH . 'wp-config.php';
+		}
+
+		$parent = dirname(ABSPATH) . '/wp-config.php';
+		if (is_file($parent) && !is_file(dirname(ABSPATH) . '/wp-settings.php')) {
+			return $parent;
+		}
+
+		return null;
+	}
+
+	/**
+	 * Valeur de WP_CACHE telle qu'écrite dans wp-config.php (null si absente).
+	 *
+	 * La constante en mémoire ne suffit pas : elle reflète le fichier au
+	 * début de la requête, pas après une modification.
+	 */
+	public static function wpCacheInFile(): ?bool
+	{
+		$path = self::wpConfigPath();
+		if ($path === null) {
+			return null;
+		}
+
+		$content = (string) file_get_contents($path);
+		if (preg_match('/^\s*define\(\s*[\'"]WP_CACHE[\'"]\s*,\s*(\w+)\s*\)\s*;/mi', $content, $matches) !== 1) {
+			return null;
+		}
+
+		return strtolower($matches[1]) === 'true';
+	}
+
+	/**
+	 * Active WP_CACHE dans wp-config.php, ou retire notre ligne.
+	 *
+	 * - Activation : la ligne existante est remplacée (y compris celle laissée
+	 *   par un ancien plugin de cache), sinon une ligne est ajoutée juste
+	 *   après la balise d'ouverture PHP.
+	 * - Désactivation : seule NOTRE ligne (marquée « // Celeris Cache ») est
+	 *   retirée ; celle d'un autre plugin de cache n'est jamais touchée.
+	 */
+	public static function setWpCache(bool $enabled): bool
+	{
+		$path = self::wpConfigPath();
+		if ($path === null) {
+			return !$enabled;
+		}
+
+		$content = file_get_contents($path);
+		if ($content === false || $content === '') {
+			return false;
+		}
+
+		// Fins de ligne Windows (CRLF) ou Unix : la ligne s'arrête avant \r.
+		$anyLine = '/^[ \t]*define\(\s*[\'"]WP_CACHE[\'"]\s*,\s*\w+\s*\)\s*;[^\r\n]*(?=\r?$)/mi';
+
+		if ($enabled) {
+			if (self::wpCacheInFile() === true) {
+				return true;
+			}
+
+			$line = "define( 'WP_CACHE', true ); " . self::WP_CONFIG_COMMENT;
+
+			if (preg_match($anyLine, $content) === 1) {
+				$updated = (string) preg_replace($anyLine, $line, $content, 1);
+			} else {
+				$updated = (string) preg_replace('/^<\?php[ \t]*(\r?\n)/', '<?php$1' . $line . '$1', $content, 1, $count);
+				if ($count !== 1) {
+					return false;
+				}
+			}
+		} else {
+			// Notre ligne et sa fin de ligne.
+			$ours    = '/^[ \t]*define\(\s*[\'"]WP_CACHE[\'"]\s*,\s*\w+\s*\)\s*;[ \t]*' . preg_quote(self::WP_CONFIG_COMMENT, '/') . '[^\r\n]*\r?\n/mi';
+			$updated = (string) preg_replace($ours, '', $content, 1, $count);
+			if ($count === 0) {
+				return true; // Rien à nous dans ce fichier.
+			}
+		}
+
+		// Garde-fou : on ne réécrit le fichier que si seule la ligne WP_CACHE a changé.
+		if ($updated === '' || abs(strlen($updated) - strlen($content)) > 200) {
+			return false;
+		}
+
+		return self::writeWpConfig($path, $updated);
+	}
+
+	/**
+	 * Réécrit wp-config.php sans risque : fichier temporaire dans le même
+	 * dossier, mêmes droits, puis renommage. Une requête simultanée ne lit
+	 * jamais un fichier vide ou à moitié écrit, et une écriture interrompue
+	 * (disque plein) laisse l'original intact.
+	 */
+	private static function writeWpConfig(string $path, string $content): bool
+	{
+		$dir = dirname($path);
+
+		if (is_writable($dir)) {
+			$tmp = $dir . '/.wp-config.celeris-' . bin2hex(random_bytes(4)) . '.tmp';
+
+			if (file_put_contents($tmp, $content, LOCK_EX) === strlen($content)) {
+				$perms = fileperms($path);
+				if ($perms !== false) {
+					@chmod($tmp, $perms & 0777); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				}
+
+				if (@rename($tmp, $path)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					Config::invalidateOpcache($path);
+					return true;
+				}
+			}
+
+			if (is_file($tmp)) {
+				unlink($tmp);
+			}
+		}
+
+		// Dossier non inscriptible mais fichier modifiable : écriture directe, vérifiée.
+		if (!is_writable($path)) {
+			return false;
+		}
+
+		$ok = file_put_contents($path, $content, LOCK_EX) === strlen($content);
+		Config::invalidateOpcache($path);
+
+		return $ok;
+	}
+
+	/**
+	 * État complet, pour l'écran d'administration.
+	 *
+	 * @return array{dropin: bool, conflict: bool, up_to_date: bool, wp_cache: bool, wp_config_writable: bool}
+	 */
+	public static function status(): array
+	{
+		$wpConfig = self::wpConfigPath();
+
+		return [
+			'dropin'             => self::isOurs(),
+			'conflict'           => self::hasConflict(),
+			'up_to_date'         => self::isUpToDate(),
+			'wp_cache'           => self::wpCacheInFile() === true,
+			'wp_config_writable' => $wpConfig !== null && is_writable($wpConfig),
+		];
+	}
+}

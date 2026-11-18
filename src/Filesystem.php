@@ -1,0 +1,151 @@
+<?php
+/**
+ * Opérations sur les fichiers du cache.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Suppressions sécurisées, limitées aux dossiers du plugin.
+ */
+final class Filesystem
+{
+	/**
+	 * Indique si un chemin se trouve dans un dossier géré par le plugin.
+	 *
+	 * Garde-fou contre toute suppression hors du cache ou de la configuration.
+	 */
+	public static function isManagedPath(string $path): bool
+	{
+		$path = wp_normalize_path($path);
+
+		foreach ([Config::cacheDir(), Config::configDir()] as $root) {
+			if (str_starts_with($path, wp_normalize_path($root))) {
+				return !str_contains($path, '/../');
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Supprime un dossier et tout son contenu.
+	 */
+	public static function deleteTree(string $dir): void
+	{
+		$dir = rtrim($dir, '/\\');
+
+		if (!is_dir($dir) || !self::isManagedPath($dir . '/')) {
+			return;
+		}
+
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+			\RecursiveIteratorIterator::CHILD_FIRST
+		);
+
+		foreach ($iterator as $item) {
+			/** @var \SplFileInfo $item */
+			if ($item->isDir() && !$item->isLink()) {
+				rmdir($item->getPathname());
+			} else {
+				unlink($item->getPathname());
+			}
+		}
+
+		rmdir($dir);
+	}
+
+	/**
+	 * Supprime les fichiers de cache (index*.html et .gz) d'un dossier,
+	 * sans toucher à ses sous-dossiers.
+	 */
+	public static function deletePageFiles(string $dir): void
+	{
+		$dir = rtrim($dir, '/\\');
+
+		if (!is_dir($dir) || !self::isManagedPath($dir . '/')) {
+			return;
+		}
+
+		foreach (glob($dir . '/index*.html*') ?: [] as $file) {
+			if (is_file($file)) {
+				unlink($file);
+			}
+		}
+	}
+
+	/**
+	 * Supprime les pages en cache plus anciennes que la durée indiquée.
+	 *
+	 * @return int Nombre de fichiers supprimés.
+	 */
+	public static function deleteOlderThan(string $dir, int $seconds): int
+	{
+		$dir = rtrim($dir, '/\\');
+
+		if ($seconds <= 0 || !is_dir($dir) || !self::isManagedPath($dir . '/')) {
+			return 0;
+		}
+
+		$limit   = time() - $seconds;
+		$deleted = 0;
+
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+			\RecursiveIteratorIterator::CHILD_FIRST
+		);
+
+		foreach ($iterator as $item) {
+			/** @var \SplFileInfo $item */
+			if ($item->isFile() && $item->getMTime() < $limit) {
+				unlink($item->getPathname());
+				++$deleted;
+			} elseif ($item->isDir() && !$item->isLink()) {
+				// Supprime le dossier s'il est devenu vide.
+				$children = scandir($item->getPathname());
+				if ($children !== false && count($children) === 2) {
+					rmdir($item->getPathname());
+				}
+			}
+		}
+
+		return $deleted;
+	}
+
+	/**
+	 * Taille et nombre de pages du cache (pour l'écran d'administration).
+	 *
+	 * @return array{files: int, bytes: int}
+	 */
+	public static function stats(string $dir): array
+	{
+		$stats = ['files' => 0, 'bytes' => 0];
+
+		if (!is_dir($dir)) {
+			return $stats;
+		}
+
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+		);
+
+		foreach ($iterator as $item) {
+			/** @var \SplFileInfo $item */
+			if ($item->isFile()) {
+				$stats['bytes'] += $item->getSize();
+				if (str_ends_with($item->getFilename(), '.html')) {
+					++$stats['files'];
+				}
+			}
+		}
+
+		return $stats;
+	}
+}

@@ -1,0 +1,4 @@
+# Fins de ligne Unix dans le dépôt et dans la copie de travail (déploiement sur serveurs Linux).
+* text=auto eol=lf
+*.mo binary
+*.png binary

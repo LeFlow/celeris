@@ -1,0 +1,105 @@
+<?php
+/**
+ * État de l'installation, pour le tableau de bord.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris\Admin;
+
+use Celeris\Compat\Conflicts;
+use Celeris\Compat\Registry;
+use Celeris\Config;
+use Celeris\DropIn;
+use Celeris\Filesystem;
+use Celeris\Preload\Preloader;
+use Celeris\Purger;
+use Celeris\Settings;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Rassemble l'état du cache sous une forme utilisable par PHP et par JavaScript.
+ */
+final class Status
+{
+	/**
+	 * @return array{
+	 *     healthy: bool,
+	 *     enabled: bool,
+	 *     checks: list<array{key: string, label: string, ok: bool, help: string}>,
+	 *     pages: int,
+	 *     size: string,
+	 *     last_purge: string,
+	 *     conflicts: list<string>,
+	 *     integrations: list<string>
+	 * }
+	 */
+	public static function collect(): array
+	{
+		$settings  = Settings::get();
+		$dropIn    = DropIn::status();
+		$stats     = Filesystem::stats(Config::hostCacheDir());
+		$conflicts = Conflicts::activePlugins();
+		$lastPurge = (int) get_option(Purger::LAST_PURGE_OPTION, 0);
+
+		$checks = [
+			[
+				'key'   => 'dropin',
+				'label' => __('Drop-in advanced-cache.php installed', 'celeris-cache'),
+				'ok'    => $dropIn['dropin'] && $dropIn['up_to_date'],
+				'help'  => __('Click “Repair installation” in Tools.', 'celeris-cache'),
+			],
+			[
+				'key'   => 'wp_cache',
+				'label' => __('WP_CACHE enabled in wp-config.php', 'celeris-cache'),
+				'ok'    => $dropIn['wp_cache'],
+				'help'  => $dropIn['wp_config_writable']
+					? __('Click “Repair installation” in Tools.', 'celeris-cache')
+					: __('wp-config.php is read-only: add define( \'WP_CACHE\', true ); at the top of the file.', 'celeris-cache'),
+			],
+			[
+				'key'   => 'writable',
+				'label' => __('Cache folder writable', 'celeris-cache'),
+				// Le dossier du cache s'il existe, sinon le dossier qui le contiendra.
+				'ok'    => is_dir(Config::cacheDir()) ? wp_is_writable(Config::cacheDir()) : wp_is_writable(dirname(untrailingslashit(Config::cacheDir()))) || wp_is_writable(trailingslashit(WP_CONTENT_DIR)),
+				'help'  => __('Give the web server write access to wp-content/cache.', 'celeris-cache'),
+			],
+			[
+				'key'   => 'conflicts',
+				'label' => __('No other caching plugin', 'celeris-cache'),
+				'ok'    => $conflicts === [] && !$dropIn['conflict'],
+				'help'  => __('Deactivate the other caching plugins, then repair the installation.', 'celeris-cache'),
+			],
+		];
+
+		$healthy = array_reduce($checks, static fn(bool $carry, array $check): bool => $carry && $check['ok'], true);
+
+		$preload = Preloader::status();
+
+		return [
+			'preload'      => [
+				'enabled'  => $preload['enabled'],
+				'running'  => $preload['running'],
+				'percent'  => $preload['percent'],
+				'finished' => $preload['finished'] > 0
+					/* translators: %s: human-readable duration. */
+					? sprintf(__('%s ago', 'celeris-cache'), human_time_diff($preload['finished']))
+					: '',
+			],
+			'healthy'      => $healthy,
+			'enabled'      => $settings['enabled'],
+			'checks'       => $checks,
+			'pages'        => $stats['files'],
+			'size'         => size_format($stats['bytes']) ?: '0 B',
+			'last_purge'   => $lastPurge > 0
+				/* translators: %s: human-readable duration. */
+				? sprintf(__('%s ago', 'celeris-cache'), human_time_diff($lastPurge))
+				: __('Never', 'celeris-cache'),
+			'conflicts'    => $conflicts,
+			'integrations' => Registry::activeLabels(),
+		];
+	}
+}

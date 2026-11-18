@@ -1,0 +1,5 @@
+# Fichiers temporaires d'écriture atomique et d'éditeurs
+*.tmp
+*~
+.DS_Store
+Thumbs.db

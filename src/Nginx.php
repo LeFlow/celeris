@@ -1,0 +1,83 @@
+<?php
+/**
+ * Extrait de configuration nginx.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Génère les règles nginx qui servent les pages en cache sans démarrer PHP.
+ *
+ * Facultatif : sans ces règles, le drop-in sert le cache depuis PHP.
+ * Les règles ne vérifient que la méthode, la chaîne de requête et les
+ * cookies ; les exclusions d'URL n'ont pas besoin d'y figurer puisque les
+ * pages exclues ne sont jamais écrites sur le disque.
+ */
+final class Nginx
+{
+	/**
+	 * Chemin public du dossier de cache (ex. /wp-content/cache/celeris).
+	 */
+	public static function cacheUrlPath(): string
+	{
+		$contentPath = (string) wp_parse_url(content_url(), PHP_URL_PATH);
+
+		return untrailingslashit($contentPath) . '/cache/celeris';
+	}
+
+	/**
+	 * Bloc à insérer dans server { }.
+	 */
+	public static function serverSnippet(): string
+	{
+		$config  = Config::build();
+		$cookies = (string) $config['rejected_cookies_regex'];
+
+		// Conversion du motif PHP « #^(?:a|b)# » en motif nginx « (a|b) ».
+		$cookiePattern = (string) preg_replace('/^#\^\(\?:(.*)\)#$/', '($1)', $cookies);
+		$cookiePattern = str_replace('"', '', $cookiePattern);
+
+		$lines = [
+			'# BEGIN Celeris Cache',
+			'set $celeris_bypass "";',
+			'if ($request_method !~ ^(GET|HEAD)$) { set $celeris_bypass 1; }',
+			'if ($args != "") { set $celeris_bypass 1; }',
+		];
+
+		if ($cookiePattern !== '') {
+			$lines[] = 'if ($http_cookie ~* "' . $cookiePattern . '") { set $celeris_bypass 1; }';
+		}
+
+		return implode(
+			"\n",
+			array_merge(
+				$lines,
+				[
+					'set $celeris_https "";',
+					'if ($https = "on") { set $celeris_https "-https"; }',
+					'if ($http_x_forwarded_proto = "https") { set $celeris_https "-https"; }',
+					'set $celeris_file "' . self::cacheUrlPath() . '/$host${uri}/index${celeris_https}.html";',
+					'if ($celeris_bypass) { set $celeris_file "/celeris-cache-bypass"; }',
+					'# Facultatif : envoie la version .gz pré-compressée. À décommenter seulement si',
+					'# « nginx -V » mentionne --with-http_gzip_static_module (sinon nginx refuse de démarrer).',
+					'# gzip_static on;',
+					'# END Celeris Cache',
+				]
+			)
+		);
+	}
+
+	/**
+	 * Directive try_files à utiliser dans location / { }.
+	 */
+	public static function locationSnippet(): string
+	{
+		return 'try_files $celeris_file $uri $uri/ ' . untrailingslashit(Config::homePath()) . '/index.php?$args;';
+	}
+}

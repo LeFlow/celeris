@@ -1,0 +1,1041 @@
+/* Interface d'administration de Celeris. */
+
+.celeris-app {
+	--cel-accent: #2563eb;
+	--cel-accent-soft: #eff4ff;
+	--cel-ok: #15803d;
+	--cel-ok-soft: #ecfdf3;
+	--cel-warn: #b45309;
+	--cel-warn-soft: #fffbeb;
+	--cel-ko: #b91c1c;
+	--cel-ko-soft: #fef2f2;
+	--cel-border: #e2e4e9;
+	--cel-text: #1d2327;
+	--cel-muted: #646970;
+	--cel-radius: 10px;
+	margin: 0 20px 0 0;
+	color: var(--cel-text);
+}
+
+.celeris-app *,
+.celeris-app *::before,
+.celeris-app *::after {
+	box-sizing: border-box;
+}
+
+/* Les boutons WordPress imposent display: inline-block, qui l'emporte sur [hidden]. */
+.celeris-app [hidden] {
+	display: none !important;
+}
+
+/* En-tête ------------------------------------------------------------ */
+
+.cel-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin: 16px 0 20px;
+	padding: 14px 20px;
+	background: #fff;
+	border: 1px solid var(--cel-border);
+	border-radius: var(--cel-radius);
+}
+
+.cel-brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.cel-logo {
+	color: var(--cel-accent);
+}
+
+.cel-brand-name {
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.cel-version {
+	font-size: 12px;
+	color: var(--cel-muted);
+	background: #f0f0f1;
+	border-radius: 999px;
+	padding: 2px 8px;
+}
+
+.cel-header-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cel-pill {
+	font-size: 12px;
+	font-weight: 600;
+	border-radius: 999px;
+	padding: 4px 12px;
+}
+
+.cel-pill::before {
+	content: "";
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	margin-right: 6px;
+	background: currentColor;
+	vertical-align: 1px;
+}
+
+.cel-pill-ok { color: var(--cel-ok); background: var(--cel-ok-soft); }
+.cel-pill-off { color: var(--cel-warn); background: var(--cel-warn-soft); }
+.cel-pill-ko { color: var(--cel-ko); background: var(--cel-ko-soft); }
+
+.celeris-app .button .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	vertical-align: -3px;
+}
+
+/* Mise en page ------------------------------------------------------- */
+
+.cel-layout {
+	display: grid;
+	grid-template-columns: 250px minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+
+.cel-nav {
+	position: sticky;
+	top: 46px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.cel-nav-item {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 12px 14px;
+	border-radius: var(--cel-radius);
+	color: var(--cel-text);
+	text-decoration: none;
+	border: 1px solid transparent;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+
+.cel-nav-item:hover,
+.cel-nav-item:focus {
+	background: #fff;
+	color: var(--cel-text);
+	box-shadow: none;
+}
+
+.cel-nav-item.is-active {
+	background: #fff;
+	border-color: var(--cel-border);
+	box-shadow: inset 3px 0 0 var(--cel-accent);
+}
+
+.cel-nav-item .dashicons {
+	color: var(--cel-muted);
+	margin-top: 1px;
+}
+
+.cel-nav-item.is-active .dashicons {
+	color: var(--cel-accent);
+}
+
+.cel-nav-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cel-nav-text small {
+	color: var(--cel-muted);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.cel-main {
+	min-width: 0;
+	padding-bottom: 80px;
+}
+
+/* Sections ----------------------------------------------------------- */
+
+.cel-section-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 22px;
+	margin: 4px 0 4px;
+}
+
+.cel-section-title .dashicons {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+	color: var(--cel-accent);
+}
+
+.cel-section-description {
+	color: var(--cel-muted);
+	margin: 0 0 20px;
+}
+
+.cel-subtitle {
+	font-size: 15px;
+	margin: 28px 0 10px;
+}
+
+.cel-card {
+	background: #fff;
+	border: 1px solid var(--cel-border);
+	border-radius: var(--cel-radius);
+	padding: 20px 24px;
+	margin-bottom: 16px;
+}
+
+.cel-card h3 {
+	margin: 0 0 12px;
+	font-size: 15px;
+}
+
+.cel-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 16px;
+}
+
+.cel-grid .cel-card {
+	margin-bottom: 0;
+}
+
+.cel-intro {
+	margin-top: 0;
+	color: var(--cel-muted);
+}
+
+.cel-muted {
+	color: var(--cel-muted);
+}
+
+.cel-card-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.cel-card-header h3 {
+	margin: 0;
+}
+
+.cel-tip {
+	margin-top: 16px;
+	padding: 10px 12px;
+	background: var(--cel-accent-soft);
+	border-radius: 8px;
+}
+
+.cel-tip .dashicons {
+	color: var(--cel-accent);
+}
+
+/* Champs ------------------------------------------------------------- */
+
+.cel-field {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 24px;
+	padding: 18px 0;
+	border-top: 1px solid #f0f0f1;
+}
+
+.cel-card > .cel-field:first-child,
+.cel-card > .cel-intro + .cel-field {
+	border-top: 0;
+	padding-top: 4px;
+}
+
+.cel-field:last-child {
+	padding-bottom: 4px;
+}
+
+.cel-field-stacked {
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cel-field-text {
+	max-width: 680px;
+}
+
+.cel-field-title {
+	display: block;
+	font-weight: 600;
+	font-size: 14px;
+	margin-bottom: 4px;
+}
+
+.cel-field-text p {
+	margin: 0;
+	color: var(--cel-muted);
+}
+
+.cel-field-control {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.cel-field textarea {
+	width: 100%;
+	max-width: 680px;
+	font-size: 13px;
+}
+
+.cel-field-error {
+	color: var(--cel-ko);
+	margin: 0;
+	font-weight: 600;
+}
+
+.cel-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-size: 12px;
+	color: var(--cel-muted);
+}
+
+.cel-chips code {
+	font-size: 12px;
+	background: #f6f7f7;
+	border: 1px solid var(--cel-border);
+	border-radius: 4px;
+	padding: 1px 6px;
+}
+
+.cel-label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
+.cel-inline {
+	display: flex;
+	gap: 8px;
+}
+
+.cel-inline input {
+	flex: 1;
+	min-width: 0;
+}
+
+.cel-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+/* Interrupteur */
+
+.cel-switch {
+	position: relative;
+	display: inline-block;
+	width: 44px;
+	height: 24px;
+}
+
+.cel-switch input {
+	position: absolute;
+	opacity: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	cursor: pointer;
+	z-index: 1;
+}
+
+.cel-switch-slider {
+	position: absolute;
+	inset: 0;
+	background: #c3c4c7;
+	border-radius: 999px;
+	transition: background-color 0.15s;
+}
+
+.cel-switch-slider::before {
+	content: "";
+	position: absolute;
+	width: 18px;
+	height: 18px;
+	left: 3px;
+	top: 3px;
+	background: #fff;
+	border-radius: 50%;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	transition: transform 0.15s;
+}
+
+.cel-switch input:checked + .cel-switch-slider {
+	background: var(--cel-accent);
+}
+
+.cel-switch input:checked + .cel-switch-slider::before {
+	transform: translateX(20px);
+}
+
+.cel-switch input:focus-visible + .cel-switch-slider {
+	outline: 2px solid var(--cel-accent);
+	outline-offset: 2px;
+}
+
+/* Tableau de bord ---------------------------------------------------- */
+
+.cel-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 18px 22px;
+	border-radius: var(--cel-radius);
+	margin-bottom: 16px;
+	border: 1px solid transparent;
+}
+
+.cel-banner > .dashicons {
+	font-size: 28px;
+	width: 28px;
+	height: 28px;
+}
+
+.cel-banner strong {
+	font-size: 16px;
+}
+
+.cel-banner p {
+	margin: 4px 0 0;
+}
+
+.cel-banner > div:first-of-type {
+	flex: 1 1 260px;
+}
+
+.cel-banner-list {
+	margin: 8px 0 0 18px;
+	list-style: disc;
+}
+
+.cel-banner-ok { background: var(--cel-ok-soft); border-color: #bbf7d0; color: var(--cel-ok); }
+.cel-banner-off { background: var(--cel-warn-soft); border-color: #fde68a; color: var(--cel-warn); }
+.cel-banner-ko { background: var(--cel-ko-soft); border-color: #fecaca; color: var(--cel-ko); }
+
+.cel-banner p,
+.cel-banner-list {
+	color: var(--cel-text);
+}
+
+.cel-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.cel-stat {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	grid-template-rows: auto auto;
+	column-gap: 14px;
+	align-items: center;
+	background: #fff;
+	border: 1px solid var(--cel-border);
+	border-radius: var(--cel-radius);
+	padding: 16px 20px;
+}
+
+.cel-stat .dashicons {
+	grid-row: span 2;
+	font-size: 26px;
+	width: 44px;
+	height: 44px;
+	line-height: 44px;
+	text-align: center;
+	color: var(--cel-accent);
+	background: var(--cel-accent-soft);
+	border-radius: 50%;
+}
+
+.cel-stat strong {
+	font-size: 22px;
+	line-height: 1.2;
+}
+
+.cel-stat small {
+	color: var(--cel-muted);
+}
+
+.cel-checks {
+	margin: 0 0 10px;
+}
+
+.cel-checks li {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+.cel-checks .is-ok .dashicons { color: var(--cel-ok); }
+.cel-checks .is-ko .dashicons { color: var(--cel-ko); }
+.cel-checks .is-warn .dashicons { color: var(--cel-warn); }
+.cel-checks .is-info .dashicons { color: var(--cel-accent); }
+
+/* Pages en cache ----------------------------------------------------- */
+
+.cel-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.cel-table td {
+	vertical-align: middle;
+	word-break: break-all;
+}
+
+.cel-table td:nth-child(2),
+.cel-table td:nth-child(3) {
+	white-space: nowrap;
+	word-break: normal;
+}
+
+.cel-cell-actions {
+	text-align: right;
+	width: 1%;
+}
+
+.cel-badge {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--cel-warn);
+	background: var(--cel-warn-soft);
+	border-radius: 999px;
+	padding: 1px 8px;
+}
+
+/* Diagnostic --------------------------------------------------------- */
+
+.cel-diagnostic {
+	margin-top: 20px;
+}
+
+.cel-verdict {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+	font-size: 15px;
+	padding: 12px 16px;
+	border-radius: var(--cel-radius);
+	margin-bottom: 14px;
+}
+
+.cel-verdict-ok { background: var(--cel-ok-soft); color: var(--cel-ok); }
+.cel-verdict-ko { background: var(--cel-ko-soft); color: var(--cel-ko); }
+.cel-verdict-warn,
+.cel-verdict-info { background: var(--cel-warn-soft); color: var(--cel-warn); }
+
+.cel-checks-detailed li {
+	display: grid;
+	grid-template-columns: 20px 160px 1fr;
+	gap: 8px;
+	padding: 10px 0;
+	margin: 0;
+	border-top: 1px solid #f0f0f1;
+}
+
+/* Outils ------------------------------------------------------------- */
+
+.cel-steps {
+	margin-left: 18px;
+}
+
+.cel-steps li {
+	margin-bottom: 14px;
+}
+
+.cel-code {
+	position: relative;
+	margin-top: 8px;
+}
+
+.cel-code pre {
+	background: #1d2327;
+	color: #f0f0f1;
+	border-radius: 8px;
+	padding: 14px 16px;
+	margin: 0;
+	overflow-x: auto;
+	font-size: 12px;
+	line-height: 1.6;
+	padding-top: 40px;
+}
+
+.cel-code .button {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+}
+
+.celeris-app .cel-button-danger {
+	color: var(--cel-ko);
+	border-color: var(--cel-ko);
+}
+
+.celeris-app .cel-button-danger:hover {
+	background: var(--cel-ko-soft);
+	color: var(--cel-ko);
+	border-color: var(--cel-ko);
+}
+
+/* Barre d'enregistrement, notifications, boîte de dialogue ----------- */
+
+.cel-savebar {
+	position: fixed;
+	left: 50%;
+	bottom: 20px;
+	transform: translateX(-50%);
+	z-index: 9990;
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	padding: 10px 12px 10px 18px;
+	background: #1d2327;
+	color: #fff;
+	border-radius: 999px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.cel-savebar[hidden] {
+	display: none;
+}
+
+.cel-savebar .dashicons {
+	color: #f0b849;
+	vertical-align: -5px;
+}
+
+.cel-savebar > span:last-child {
+	display: flex;
+	gap: 8px;
+}
+
+/* Bouton secondaire lisible sur le fond sombre de la barre. */
+.celeris-app .cel-savebar .button:not(.button-primary) {
+	color: #fff;
+	background: transparent;
+	border-color: rgba(255, 255, 255, 0.55);
+}
+
+.celeris-app .cel-savebar .button:not(.button-primary):hover,
+.celeris-app .cel-savebar .button:not(.button-primary):focus {
+	color: #fff;
+	background: rgba(255, 255, 255, 0.12);
+	border-color: #fff;
+	box-shadow: none;
+}
+
+.celeris-app .cel-savebar .button:not(.button-primary):focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+
+/* Notifications en haut à droite, sous la barre d'administration. */
+.cel-toasts {
+	position: fixed;
+	right: 20px;
+	top: 52px;
+	z-index: 9999;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: 420px;
+}
+
+.cel-toast {
+	padding: 12px 16px;
+	border-radius: 8px;
+	background: #fff;
+	border-left: 4px solid var(--cel-ok);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+	animation: cel-in 0.2s ease-out;
+	transition: opacity 0.4s, transform 0.4s;
+}
+
+.cel-toast-error { border-left-color: var(--cel-ko); }
+.cel-toast-warning { border-left-color: var(--cel-warn); }
+
+.cel-toast.is-leaving {
+	opacity: 0;
+	transform: translateY(-8px);
+}
+
+@keyframes cel-in {
+	from { opacity: 0; transform: translateY(-8px); }
+	to { opacity: 1; transform: none; }
+}
+
+.cel-dialog {
+	border: 0;
+	border-radius: var(--cel-radius);
+	padding: 24px;
+	max-width: 440px;
+	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.cel-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.35);
+}
+
+.cel-dialog p {
+	margin-top: 0;
+	font-size: 14px;
+}
+
+.cel-dialog-buttons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+/* Boutons en cours de traitement */
+
+.celeris-app .button.is-busy {
+	position: relative;
+	color: transparent !important;
+}
+
+.celeris-app .button.is-busy::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border: 2px solid #8c8f94;
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: cel-spin 0.7s linear infinite;
+}
+
+.celeris-app .button.is-busy .dashicons {
+	visibility: hidden;
+}
+
+@keyframes cel-spin {
+	to { transform: rotate(360deg); }
+}
+
+/* Petits écrans ------------------------------------------------------ */
+
+@media (max-width: 960px) {
+	.celeris-app {
+		margin-right: 10px;
+	}
+
+	.cel-layout {
+		grid-template-columns: 1fr;
+	}
+
+	.cel-nav {
+		position: static;
+		flex-direction: row;
+		overflow-x: auto;
+	}
+
+	.cel-nav-item {
+		flex: 0 0 auto;
+	}
+
+	.cel-nav-text small {
+		display: none;
+	}
+
+	.cel-field {
+		flex-direction: column;
+	}
+
+	.cel-checks-detailed li {
+		grid-template-columns: 20px 1fr;
+	}
+
+	.cel-checks-detailed li span:last-child {
+		grid-column: 2;
+	}
+
+	.cel-savebar {
+		left: 10px;
+		right: 10px;
+		transform: none;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px;
+		border-radius: 12px;
+		padding: 12px;
+	}
+
+	.cel-toasts {
+		left: 10px;
+		right: 10px;
+		top: 56px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.celeris-app * {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+/* Préchargement ------------------------------------------------------ */
+
+.cel-stat-link {
+	color: inherit;
+	text-decoration: none;
+	transition: border-color 0.15s;
+}
+
+.cel-stat-link:hover,
+.cel-stat-link:focus {
+	color: inherit;
+	border-color: var(--cel-accent);
+}
+
+.cel-buttons-inline {
+	margin-top: 0;
+}
+
+.cel-preload-state {
+	margin: 0 0 10px;
+	font-weight: 600;
+}
+
+.cel-progress {
+	height: 10px;
+	background: #f0f0f1;
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.cel-progress span {
+	display: block;
+	height: 100%;
+	width: 0;
+	background: var(--cel-accent);
+	border-radius: 999px;
+	transition: width 0.4s;
+}
+
+.cel-progress.is-running span {
+	background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.25) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.25) 50%, rgba(255, 255, 255, 0.25) 75%, transparent 75%);
+	background-size: 20px 20px;
+	animation: cel-stripes 1s linear infinite;
+}
+
+@keyframes cel-stripes {
+	to { background-position: 20px 0; }
+}
+
+.cel-counters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	margin: 12px 0 0;
+	color: var(--cel-muted);
+}
+
+.cel-counters strong {
+	color: var(--cel-text);
+	font-size: 16px;
+}
+
+.cel-counters .is-ko strong {
+	color: var(--cel-ko);
+}
+
+.cel-failures {
+	margin-top: 16px;
+}
+
+.cel-failures summary {
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--cel-ko);
+	margin-bottom: 10px;
+}
+
+.cel-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.cel-choice {
+	position: relative;
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 12px 14px;
+	border: 1px solid var(--cel-border);
+	border-radius: 8px;
+	cursor: pointer;
+	transition: border-color 0.15s, background-color 0.15s;
+}
+
+.cel-choice:hover {
+	border-color: #a7aaad;
+}
+
+.cel-choice:has(input:checked) {
+	border-color: var(--cel-accent);
+	background: var(--cel-accent-soft);
+}
+
+.cel-choice input {
+	margin-top: 2px;
+}
+
+.cel-choice span {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.cel-choice small {
+	color: var(--cel-muted);
+	line-height: 1.4;
+}
+
+.cel-notice-inline {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--cel-warn-soft);
+	color: var(--cel-text);
+}
+
+.cel-notice-inline .dashicons {
+	color: var(--cel-warn);
+}
+
+.cel-table-failures td {
+	vertical-align: top;
+}
+
+.cel-table-failures td:first-child {
+	width: 40%;
+	word-break: break-all;
+}
+
+/* Maintenance -------------------------------------------------------- */
+
+.cel-db-table {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 4px 0 12px;
+}
+
+.cel-db-table td {
+	padding: 10px 8px;
+	border-top: 1px solid #f0f0f1;
+	vertical-align: middle;
+}
+
+.cel-db-table tr:first-child td {
+	border-top: 0;
+}
+
+.cel-db-table td small {
+	display: block;
+	color: var(--cel-muted);
+	margin-top: 2px;
+}
+
+.cel-db-check {
+	width: 1%;
+}
+
+.cel-db-count {
+	width: 1%;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.cel-count {
+	display: inline-block;
+	min-width: 36px;
+	text-align: center;
+	font-weight: 600;
+	border-radius: 999px;
+	padding: 2px 10px;
+	background: var(--cel-warn-soft);
+	color: var(--cel-warn);
+}
+
+.cel-count.is-empty {
+	background: #f0f0f1;
+	color: var(--cel-muted);
+	font-weight: 400;
+}
+
+/* Choix courts : alignés et retour à la ligne si nécessaire. */
+.cel-choices-compact {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.cel-choices-compact .cel-choice {
+	align-items: center;
+	padding: 8px 14px;
+}
+
+.cel-checkbox-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 6px 16px;
+	margin-top: 4px;
+}
+
+.cel-autoload-total {
+	font-weight: 600;
+}
+
+.cel-autoload-total.is-ko {
+	color: var(--cel-ko);
+}

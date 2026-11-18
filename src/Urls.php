@@ -1,0 +1,134 @@
+<?php
+/**
+ * URL publiques liées à un contenu.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Calcule les URL à vider quand un contenu change.
+ */
+final class Urls
+{
+	/**
+	 * URL affectées par la modification d'un contenu : la page elle-même,
+	 * l'accueil, l'archive du type de contenu et les archives de ses termes.
+	 *
+	 * @return list<string>
+	 */
+	public static function forPost(\WP_Post $post): array
+	{
+		$producer = static function () use ($post): array {
+			$urls = [
+				(string) get_permalink($post),
+				home_url('/'),
+			];
+
+			$archive = get_post_type_archive_link($post->post_type);
+			if (is_string($archive)) {
+				$urls[] = $archive;
+			}
+
+			if ($post->post_type === 'post') {
+				$postsPage = (int) get_option('page_for_posts');
+				if ($postsPage > 0) {
+					$urls[] = (string) get_permalink($postsPage);
+				}
+			}
+
+			foreach (get_object_taxonomies($post->post_type, 'objects') as $taxonomy) {
+				if (!$taxonomy->public) {
+					continue;
+				}
+
+				$terms = get_the_terms($post, $taxonomy->name);
+				if (!is_array($terms)) {
+					continue;
+				}
+
+				foreach ($terms as $term) {
+					// Le terme et ses parents : l'archive d'une catégorie parente affiche aussi le contenu.
+					$ids = array_merge([$term->term_id], get_ancestors($term->term_id, $taxonomy->name, 'taxonomy'));
+
+					foreach ($ids as $termId) {
+						$link = get_term_link((int) $termId, $taxonomy->name);
+						if (is_string($link)) {
+							$urls[] = $link;
+						}
+					}
+				}
+			}
+
+			/**
+			 * URL à vider pour un contenu, dans la langue courante.
+			 * Appelé une fois par langue sur un site multilingue.
+			 *
+			 * @param list<string> $urls
+			 * @param \WP_Post     $post
+			 */
+			return (array) apply_filters('celeris_cache_post_urls', $urls, $post);
+		};
+
+		return self::localize($producer, ['post' => $post]);
+	}
+
+	/**
+	 * URL publiques d'un contenu telles qu'elles étaient quand il était publié
+	 * (dans toutes les langues), même s'il vient d'être dépublié ou renommé.
+	 *
+	 * @return list<string>
+	 */
+	public static function publishedUrls(\WP_Post $post): array
+	{
+		$published              = clone $post;
+		$published->post_status = 'publish';
+		// Slug d'origine d'un contenu mis à la corbeille.
+		$published->post_name   = (string) preg_replace('/__trashed(-\d+)?$/', '', $published->post_name);
+
+		return self::localize(static fn(): array => [(string) get_permalink($published)], ['post' => $published]);
+	}
+
+	/**
+	 * URL d'une page dans toutes les langues du site.
+	 *
+	 * @return list<string>
+	 */
+	public static function forPage(int $pageId): array
+	{
+		if ($pageId <= 0 || get_post_status($pageId) !== 'publish') {
+			return [];
+		}
+
+		return self::localize(static fn(): array => [(string) get_permalink($pageId)], ['page_id' => $pageId]);
+	}
+
+	/**
+	 * Exécute le calcul d'URL dans la langue courante, puis laisse les
+	 * extensions multilingues le relancer dans les autres langues.
+	 *
+	 * @param callable(): list<string> $producer Calcule les URL dans la langue courante.
+	 * @param array<string, mixed>     $context  Contexte transmis au filtre.
+	 * @return list<string>
+	 */
+	public static function localize(callable $producer, array $context = []): array
+	{
+		$urls = $producer();
+
+		/**
+		 * Ajoute les URL des autres langues.
+		 *
+		 * @param list<string>              $urls     URL dans la langue courante.
+		 * @param callable(): list<string>  $producer À relancer après avoir changé de langue.
+		 * @param array<string, mixed>      $context  Contexte (post, page_id…).
+		 */
+		$urls = (array) apply_filters('celeris_cache_localized_urls', $urls, $producer, $context);
+
+		return array_values(array_unique(array_filter(array_map('strval', $urls))));
+	}
+}

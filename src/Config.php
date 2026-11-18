@@ -1,0 +1,264 @@
+<?php
+/**
+ * Chemins du plugin et fichier de configuration lu par le drop-in.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris;
+
+use Celeris\Engine\Request;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Le drop-in tourne avant WordPress : il ne peut pas lire les options en
+ * base. Le plugin écrit donc un fichier PHP qui renvoie un tableau, un par
+ * hôte, dans wp-content/celeris-cache-config/.
+ */
+final class Config
+{
+	/** Cookies qui interdisent toujours le cache (préfixes). */
+	private const DEFAULT_REJECTED_COOKIES = [
+		'wordpress_logged_in_',
+		'wp-postpass_',
+		'comment_author_',
+		'woocommerce_items_in_cart',
+		'woocommerce_cart_hash',
+	];
+
+	/**
+	 * Cookies toujours exclus, quels que soient les réglages.
+	 *
+	 * @return list<string>
+	 */
+	public static function defaultRejectedCookies(): array
+	{
+		return self::DEFAULT_REJECTED_COOKIES;
+	}
+
+	/**
+	 * Chemins exclus automatiquement par les modules de compatibilité.
+	 *
+	 * @return list<string>
+	 */
+	public static function automaticExcludedPaths(): array
+	{
+		return array_values(array_map('strval', (array) apply_filters('celeris_cache_excluded_paths', [])));
+	}
+
+	/**
+	 * Dossier racine du cache de pages.
+	 */
+	public static function cacheDir(): string
+	{
+		return trailingslashit(WP_CONTENT_DIR) . 'cache/celeris/';
+	}
+
+	/**
+	 * Dossier des fichiers de configuration du drop-in.
+	 */
+	public static function configDir(): string
+	{
+		return trailingslashit(WP_CONTENT_DIR) . 'celeris-cache-config/';
+	}
+
+	/**
+	 * Dossier des classes du moteur, chargées par le drop-in.
+	 */
+	public static function engineDir(): string
+	{
+		return CELERIS_CACHE_PATH . 'src/Engine/';
+	}
+
+	/**
+	 * Hôte du site, tel qu'enregistré dans l'option « home ».
+	 *
+	 * L'option brute est lue volontairement : home_url() est filtrée par les
+	 * plugins multilingues.
+	 */
+	public static function host(): string
+	{
+		return Request::normalizeHost((string) wp_parse_url((string) get_option('home'), PHP_URL_HOST));
+	}
+
+	/**
+	 * Chemin de la racine du site (« / » ou « /sous-dossier/ »).
+	 */
+	public static function homePath(): string
+	{
+		$path = (string) wp_parse_url((string) get_option('home'), PHP_URL_PATH);
+
+		return '/' . trim($path, '/') . ($path !== '' && trim($path, '/') !== '' ? '/' : '');
+	}
+
+	/**
+	 * Dossier de cache propre à l'hôte du site.
+	 */
+	public static function hostCacheDir(): string
+	{
+		return self::cacheDir() . self::host() . '/';
+	}
+
+	/**
+	 * Vérifie qu'un motif d'URL (expression régulière partielle) est valide.
+	 */
+	public static function isValidPattern(string $pattern): bool
+	{
+		if (str_contains($pattern, '#')) {
+			return false;
+		}
+
+		// Le motif doit être valide seul (parenthèses équilibrées : « /a)|(.* » est refusé),
+		// et dans son groupe, y compris sur une longue adresse (retours arrière explosifs).
+		set_error_handler(static fn(): bool => true);
+		$alone = preg_match('#' . $pattern . '#', '');
+		restore_error_handler();
+
+		return $alone !== false && self::regexWorks('#^(?:' . $pattern . ')$#i');
+	}
+
+	/**
+	 * Construit la configuration lue par le drop-in.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function build(): array
+	{
+		$settings = Settings::get();
+
+		/**
+		 * Chemins exclus du cache, relatifs à la racine du site.
+		 * Expressions régulières partielles, ex. « /panier/(.*) ».
+		 *
+		 * @param list<string> $paths
+		 */
+		$paths = (array) apply_filters('celeris_cache_excluded_paths', $settings['excluded_paths']);
+		$paths = array_values(array_filter(array_unique(array_map('strval', $paths)), [self::class, 'isValidPattern']));
+
+		/**
+		 * Cookies (préfixes) dont la présence interdit le cache.
+		 *
+		 * @param list<string> $cookies
+		 */
+		$cookies = (array) apply_filters(
+			'celeris_cache_rejected_cookies',
+			array_merge(self::DEFAULT_REJECTED_COOKIES, $settings['rejected_cookies'])
+		);
+		$cookies = array_map('strval', $cookies);
+		// PHP remplace « . » et les espaces par « _ » dans les noms de $_COOKIE : on accepte les deux formes.
+		foreach ($cookies as $cookie) {
+			$cookies[] = strtr($cookie, ['.' => '_', ' ' => '_']);
+		}
+		$cookies = array_values(array_filter(array_unique($cookies)));
+
+		return [
+			'version'                => VERSION,
+			'enabled'                => $settings['enabled'],
+			'lifespan'               => $settings['lifespan_hours'] * HOUR_IN_SECONDS,
+			'cache_dir'              => self::cacheDir(),
+			'home_path'              => self::homePath(),
+			'charset'                => (string) get_option('blog_charset', 'UTF-8'),
+			'excluded_regex'         => self::combinePatterns($paths),
+			'rejected_cookies_regex' => $cookies === [] ? '' : '#^(?:' . implode('|', array_map(static fn(string $c): string => preg_quote($c, '#'), $cookies)) . ')#',
+			'ignored_query_params'   => $settings['ignored_query_params'],
+			'debug_header'           => $settings['debug_header'],
+			'ignore_session_nocache' => $settings['ignore_session_nocache'],
+		];
+	}
+
+	/**
+	 * Écrit le fichier de configuration de l'hôte du site.
+	 */
+	public static function write(): bool
+	{
+		$host = self::host();
+		if ($host === '') {
+			return false;
+		}
+
+		$dir = self::configDir();
+		if (!wp_mkdir_p($dir)) {
+			return false;
+		}
+
+		// Empêche le listage du dossier sur les serveurs qui l'autorisent.
+		if (!is_file($dir . 'index.php')) {
+			file_put_contents($dir . 'index.php', "<?php\n// Silence.\n");
+		}
+
+		$content = "<?php\n"
+			. "// Fichier généré par Celeris Cache, ne pas modifier : il est réécrit à chaque enregistrement des réglages.\n"
+			. "defined('ABSPATH') || exit;\n\n"
+			. 'return ' . var_export(self::build(), true) . ";\n";
+
+		$file = $dir . $host . '.php';
+		$ok   = Engine\PageCache::writeAtomic($file, $content);
+
+		// Avec opcache.validate_timestamps=0 (fréquent en production), PHP garderait l'ancienne version.
+		self::invalidateOpcache($file);
+
+		return $ok;
+	}
+
+	/**
+	 * Expression régulière unique regroupant les motifs d'exclusion.
+	 *
+	 * Chaque motif est encadré par son propre groupe, et l'ensemble est
+	 * vérifié : un motif mal formé ne peut pas absorber les autres. En cas
+	 * de problème, les motifs fautifs sont écartés un par un.
+	 *
+	 * @param list<string> $paths
+	 */
+	public static function combinePatterns(array $paths): string
+	{
+		$paths = array_values(array_filter($paths, [self::class, 'isValidPattern']));
+
+		while ($paths !== []) {
+			$regex = '#^(?:' . implode('|', array_map(static fn(string $p): string => '(?:' . $p . ')', $paths)) . ')$#i';
+
+			if (self::regexWorks($regex)) {
+				return $regex;
+			}
+
+			// Combinaison invalide (ex. groupes nommés en double) : on retire le dernier motif.
+			array_pop($paths);
+		}
+
+		return '';
+	}
+
+	/**
+	 * Invalide le cache OPcache d'un fichier PHP généré.
+	 */
+	public static function invalidateOpcache(string $file): void
+	{
+		if (function_exists('opcache_invalidate')) {
+			@opcache_invalidate($file, true); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- OPcache peut être restreint.
+		}
+	}
+
+	/**
+	 * L'expression se compile et s'exécute sans erreur, y compris sur une
+	 * longue adresse (protection contre les retours arrière explosifs).
+	 */
+	private static function regexWorks(string $regex): bool
+	{
+		set_error_handler(static fn(): bool => true);
+		$short = preg_match($regex, '/exemple/de/page/');
+		$long  = preg_match($regex, '/' . str_repeat('a', 2000) . '!');
+		restore_error_handler();
+
+		return $short !== false && $long !== false;
+	}
+
+	/**
+	 * Supprime le dossier de configuration.
+	 */
+	public static function delete(): void
+	{
+		Filesystem::deleteTree(self::configDir());
+	}
+}
