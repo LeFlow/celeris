@@ -4,13 +4,13 @@ Plugin WordPress de performance : cache de pages, préchargement, optimisation d
 
 - **Version :** 1.17.0
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
-- **Serveurs :** Apache ou nginx. Sous nginx, un extrait de configuration facultatif permet de servir les pages en cache sans PHP.
+- **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
 - **Langues :** interface en anglais, traduction française fournie.
 
 ## Sommaire
 
 1. [Installation](#installation)
-2. [Remplacer WP Rocket](#remplacer-wp-rocket)
+2. [Passer d'une autre extension de cache à Celeris](#passer-dune-autre-extension-de-cache-à-celeris)
 3. [Ce que fait chaque section](#ce-que-fait-chaque-section)
 4. [nginx](#nginx)
 5. [Vérifier que tout fonctionne](#vérifier-que-tout-fonctionne)
@@ -35,16 +35,18 @@ Le cache étant vide, le préchargement de tout le site démarre aussitôt (rég
 
 Si `wp-config.php` n'est pas modifiable, un message indique la ligne à ajouter à la main.
 
-## Remplacer WP Rocket
+## Passer d'une autre extension de cache à Celeris
 
-Deux plugins de cache ne peuvent pas fonctionner ensemble (ils se disputent `advanced-cache.php`). Ordre recommandé :
+Celeris s'installe aussi bien sur un site sans extension de cache que sur un site qui en utilise déjà une. Deux extensions de cache de pages ne peuvent pas fonctionner ensemble : elles se disputent `advanced-cache.php` et le HTML des pages. Pour changer :
 
 1. Sauvegarder les fichiers et la base.
-2. Exporter les réglages de WP Rocket : **Réglages › WP Rocket › Outils › Exporter les réglages** (fichier JSON).
-3. **Désactiver WP Rocket** (il retire son drop-in et repasse `WP_CACHE` à false).
-4. Activer Celeris Cache, puis **Celeris › Outils › Importer des réglages** avec le fichier de WP Rocket. Un aperçu liste les réglages repris (avec leur valeur) et ceux qui ne le sont pas, avec la raison (fonction absente de Celeris, service externe, comportement différent). Rien n'est modifié avant « Appliquer ces réglages ». Les clés de licence et d'API du fichier ne sont jamais enregistrées ; une liste vide dans WP Rocket ne vide pas la liste correspondante de Celeris.
+2. Si l'extension actuelle permet d'exporter ses réglages, les exporter (utile pour l'étape 4 avec WP Rocket, ou pour revenir en arrière).
+3. **Désactiver l'autre extension** : elle retire normalement son drop-in et ses règles `.htaccess`.
+4. Activer Celeris Cache et régler ses sections. **Facultatif, depuis WP Rocket** : **Celeris › Outils › Importer des réglages** reprend un fichier exporté par WP Rocket (**Réglages › WP Rocket › Outils › Exporter les réglages**). Un aperçu liste les réglages repris (avec leur valeur) et ceux qui ne le sont pas, avec la raison (fonction absente de Celeris, service externe, comportement différent). Rien n'est modifié avant « Appliquer ces réglages ». Les clés de licence et d'API du fichier ne sont jamais enregistrées ; une liste vide dans le fichier ne vide pas la liste correspondante de Celeris.
 5. Si le tableau de bord signale un problème : **Celeris › Outils › Réparer l'installation**.
-6. Une fois tout vérifié, supprimer WP Rocket. Les dossiers `wp-content/cache/wp-rocket/` et `wp-content/wp-rocket-config/` peuvent alors être supprimés, ainsi que les constantes `WP_ROCKET_*` de `wp-config.php`.
+6. Une fois tout vérifié, supprimer l'ancienne extension, puis ce qu'elle a laissé (son dossier sous `wp-content/cache/`, son dossier de configuration, ses constantes dans `wp-config.php` ; pour WP Rocket : `wp-content/cache/wp-rocket/`, `wp-content/wp-rocket-config/`, constantes `WP_ROCKET_*`).
+
+Revenir à l'extension précédente se fait dans l'autre sens : désactiver Celeris (son drop-in, ses règles `.htaccess` et son cache sont retirés), puis réactiver l'autre extension.
 
 Celeris repère un autre outil de cache ou d'optimisation à ce qu'il fait sur le disque, sans liste de noms, et prévient tant qu'il est actif : `advanced-cache.php` écrit par un autre outil ; dossier de `wp-content/cache/` autre que le sien encore alimenté : modifié depuis moins de deux jours **et** après que Celeris l'a vu une première fois (référence enregistrée ; les fichiers d'une extension désactivée ou supprimée, même écrits juste avant, ne sont jamais signalés ; « Réparer l'installation » prend une nouvelle référence) ; règles de cache dans le `.htaccess` du site (redirection vers des fichiers d'un autre dossier de `wp-content/cache/`, directives `CacheLookup` ou `CacheEnable` du serveur). Filtre : `celeris_cache_conflicts`.
 
