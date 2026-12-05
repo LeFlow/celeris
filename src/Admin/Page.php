@@ -330,6 +330,12 @@ final class Page
 				__('No diagnostic header: the Diagnostic section cannot tell whether a page comes from the cache.', 'celeris-cache')
 			);
 			self::toggle(
+				'apache_direct',
+				__('Serve cached pages with Apache, without PHP', 'celeris-cache'),
+				__('Apache sends the cached copy of a page by itself, without starting PHP: faster server response, less load. The rules are written at the top of the .htaccess file of the site, between # BEGIN Celeris and # END Celeris, with the same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Apache does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Apache (or LiteSpeed) only; on nginx, use the rules of the Tools section.', 'celeris-cache'),
+				__('Cached pages are served by PHP (file advanced-cache.php), as usual: slightly slower server response.', 'celeris-cache')
+			);
+			self::toggle(
 				'browser_cache',
 				__('Browser cache of static files', 'celeris-cache'),
 				__('Asks browsers to keep CSS, JavaScript and fonts for one year, images and videos for six months: they are not downloaded again on the next pages and visits. WordPress adds a version number to the address of CSS and JavaScript files, so their updates are taken into account at once; an image replaced under the same file name may stay displayed until it expires. On Apache, the rules are written in the .htaccess file of the site, between # BEGIN Celeris and # END Celeris; on nginx, copy them from the Tools section.', 'celeris-cache'),

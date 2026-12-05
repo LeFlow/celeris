@@ -166,6 +166,10 @@ final class Purger
 	{
 		if (self::$pendingConfig) {
 			Config::write();
+			// Pages servies par Apache : cookies refusés et version mobile repris dans .htaccess.
+			if (ApacheServe::isEnabled()) {
+				BrowserCache::sync();
+			}
 		}
 
 		if (self::$pendingAll) {

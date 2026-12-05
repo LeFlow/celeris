@@ -27,7 +27,7 @@ final class Settings
 
 	/** Champs de chaque section. */
 	public const SECTIONS = [
-		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'debug_header', 'browser_cache'],
+		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'debug_header', 'browser_cache', 'apache_direct'],
 		'rules' => ['excluded_paths', 'optimize_excluded_paths', 'rejected_cookies', 'ignored_query_params', 'always_purge_urls', 'purge_all_post_types', 'ignore_session_nocache'],
 		'media' => ['lazyload_images', 'lazyload_iframes', 'lazyload_skip', 'lazyload_exclusions', 'youtube_facade', 'image_dimensions', 'lazy_render', 'lazyload_backgrounds', 'image_format', 'image_webp_existing'],
 		'fonts' => ['google_fonts_local', 'google_fonts_preload', 'google_fonts_swap', 'icon_fonts_block', 'preload_fonts', 'preconnect_domains'],
@@ -46,6 +46,7 @@ final class Settings
 		'image_webp_existing',
 		'debug_header',
 		'browser_cache',
+		'apache_direct',
 		'ignore_session_nocache',
 		'lazyload_images',
 		'lazyload_iframes',
@@ -131,6 +132,7 @@ final class Settings
 			'cache_serve_stale'      => false,
 			'debug_header'           => true,
 			'browser_cache'          => true,
+			'apache_direct'          => false,
 			'excluded_paths'         => [],
 			'optimize_excluded_paths' => [],
 			'rejected_cookies'       => [],

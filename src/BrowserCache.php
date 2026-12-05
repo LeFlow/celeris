@@ -83,7 +83,7 @@ final class BrowserCache
 		delete_transient(self::CHECK_TRANSIENT);
 
 		// Bloc commun : cache navigateur et livraison des copies WebP (Optimizer\WebpCopies).
-		if (!self::isEnabled() && !Optimizer\WebpCopies::rulesWanted()) {
+		if (!self::isEnabled() && !Optimizer\WebpCopies::rulesWanted() && !ApacheServe::isEnabled()) {
 			return self::remove();
 		}
 
@@ -151,7 +151,36 @@ final class BrowserCache
 			return 'not-writable';
 		}
 
+		// Garde-fou : une règle que ce serveur refuse rend tout le site inaccessible (erreur 500).
+		// Avec les pages servies par Apache (règles de réécriture), l'accueil est demandé tout de
+		// suite ; en cas d'erreur, l'ancien .htaccess est remis et le réglage désactivé.
+		if ($block !== '' && str_contains($block, 'RewriteCond') && self::breaksSite()) {
+			file_put_contents($file, $current, LOCK_EX);
+			$settings                  = Settings::get();
+			$settings['apache_direct'] = false;
+			update_option(Settings::OPTION, $settings);
+			set_transient(self::REVERTED_TRANSIENT, 1, DAY_IN_SECONDS);
+
+			return 'reverted';
+		}
+
 		return $block === '' ? 'removed' : 'written';
+	}
+
+	/** Règles retirées par le garde-fou (message d'administration). */
+	public const REVERTED_TRANSIENT = 'celeris_htaccess_reverted';
+
+	/**
+	 * L'accueil du site répond par une erreur 500 après l'écriture des règles.
+	 */
+	private static function breaksSite(): bool
+	{
+		$response = wp_remote_get(
+			add_query_arg('celeris-htaccess-check', (string) time(), home_url('/')),
+			['timeout' => 15, 'redirection' => 0, 'sslverify' => false, 'headers' => ['Cache-Control' => 'no-cache']]
+		);
+
+		return !is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 500;
 	}
 
 	public static function htaccessPath(): string
@@ -170,9 +199,12 @@ final class BrowserCache
 	{
 		$lines = [
 			'# BEGIN ' . self::MARKER,
-			"# Celeris Cache : cache navigateur des fichiers statiques et images WebP. Bloc géré par l'extension :",
+			"# Celeris Cache : pages en cache, cache navigateur des fichiers statiques et images WebP. Bloc géré par l'extension :",
 			'# il est réécrit à chaque enregistrement des réglages et retiré à la désactivation.',
 		];
+
+		// Pages en cache servies par Apache : en premier, avant les règles de WordPress.
+		$lines = array_merge($lines, ApacheServe::apacheLines());
 
 		if (Optimizer\WebpCopies::rulesWanted()) {
 			$lines = array_merge($lines, Optimizer\WebpCopies::apacheRules());

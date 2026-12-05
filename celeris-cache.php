@@ -2,7 +2,7 @@
 /**
  * Plugin Name:          Celeris Cache
  * Description:          Page cache, preloading and front-end optimisations for WordPress and WooCommerce, without any external service.
- * Version:              1.16.1
+ * Version:              1.17.0
  * Requires at least:    6.5
  * Requires PHP:         8.1
  * License:              GPL-2.0-or-later
@@ -21,7 +21,7 @@ namespace Celeris;
 
 defined('ABSPATH') || exit;
 
-const VERSION = '1.16.1';
+const VERSION = '1.17.0';
 const PLUGIN_FILE = __FILE__;
 
 define('CELERIS_CACHE_PATH', plugin_dir_path(__FILE__));

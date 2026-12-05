@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.17.0
+
+6 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Nouveau : pages en cache servies par Apache, sans démarrer PHP.** Quand la copie en cache d'une page existe, Apache l'envoie lui-même. La réponse du serveur est plus rapide et le serveur moins chargé. Les visiteurs connectés, les paniers, les adresses avec paramètres passent toujours par WordPress, exactement comme avant.
+- **Sécurité** : si le serveur refuse ces règles (erreur sur tout le site), Celeris s'en aperçoit tout de suite, remet l'ancien fichier .htaccess et désactive l'option, avec un message.
+- Limite : une page expirée peut être servie jusqu'à une heure de plus qu'avec PHP (jusqu'au nettoyage horaire).
+
+### Nouveaux réglages
+
+- **Servir les pages en cache par Apache, sans PHP** (section Cache) : désactivé par défaut. **À tester** : l'activer, puis vérifier dans les outils de développement du navigateur (onglet Réseau, première ligne) que la page porte `x-celeris-server: apache`, et que le site s'affiche normalement (connecté et déconnecté, panier). Apache ou LiteSpeed seulement.
+
+### Effet attendu sur les mesures
+
+Temps de réponse du serveur (« TTFB », « Reduce initial server response time ») un peu plus court sur les pages en cache. Sur le poste de test : de 1,5 ms à 0,9-1,2 ms. Le gain sur l'hébergement dépend du serveur : à mesurer avant et après.
+
+---
+
 ## 1.16.1
 
 5 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

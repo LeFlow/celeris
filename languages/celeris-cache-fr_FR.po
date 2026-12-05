@@ -2562,3 +2562,15 @@ msgstr "fichiers de cache récents dans %s"
 
 msgid "cache rules in .htaccess"
 msgstr "règles de cache dans .htaccess"
+
+msgid "Serve cached pages with Apache, without PHP"
+msgstr "Servir les pages en cache par Apache, sans PHP"
+
+msgid "Apache sends the cached copy of a page by itself, without starting PHP: faster server response, less load. The rules are written at the top of the .htaccess file of the site, between # BEGIN Celeris and # END Celeris, with the same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Apache does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Apache (or LiteSpeed) only; on nginx, use the rules of the Tools section."
+msgstr "Apache envoie lui-même la copie en cache d’une page, sans démarrer PHP : réponse du serveur plus rapide, moins de charge. Les règles sont écrites en tête du fichier .htaccess du site, entre # BEGIN Celeris et # END Celeris, avec les mêmes conditions que le cache (utilisateurs connectés, paniers, paramètres et cookies exclus passent toujours par WordPress). Apache ne connaît pas l’âge des fichiers : une copie expirée peut être servie jusqu’à une heure de plus, jusqu’au nettoyage horaire. Apache (ou LiteSpeed) seulement ; sur nginx, utilisez les règles de la section Outils."
+
+msgid "Cached pages are served by PHP (file advanced-cache.php), as usual: slightly slower server response."
+msgstr "Les pages en cache sont servies par PHP (fichier advanced-cache.php), comme d’habitude : réponse du serveur un peu plus lente."
+
+msgid "Celeris: this server refused the rules that serve cached pages with Apache (error 500). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before."
+msgstr "Celeris : ce serveur a refusé les règles qui servent les pages en cache par Apache (erreur 500). L’ancien fichier .htaccess a été remis aussitôt et le réglage désactivé ; les pages en cache sont servies par PHP, comme avant."
