@@ -84,6 +84,24 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.17.1
+
+6 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- L'auteur de l'extension (DSI - Florent PRIEUR) est indiqué dans la liste des extensions de WordPress.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.17.0
 
 6 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
