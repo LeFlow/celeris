@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Celeris\Admin;
 
+use Celeris\BrowserCache;
 use Celeris\Compat\Conflicts;
 use Celeris\Compat\Registry;
 use Celeris\Config;
@@ -42,7 +43,7 @@ final class Status
 		$settings  = Settings::get();
 		$dropIn    = DropIn::status();
 		$stats     = Filesystem::stats(Config::hostCacheDir());
-		$conflicts = Conflicts::activePlugins();
+		$conflicts = Conflicts::detected();
 		$lastPurge = (int) get_option(Purger::LAST_PURGE_OPTION, 0);
 
 		$checks = [
@@ -76,6 +77,19 @@ final class Status
 		];
 
 		$healthy = array_reduce($checks, static fn(bool $carry, array $check): bool => $carry && $check['ok'], true);
+
+		// Cache navigateur : affiché dans la liste, sans compter dans l'état du cache de pages.
+		if (BrowserCache::isEnabled()) {
+			$browser  = BrowserCache::check();
+			$checks[] = [
+				'key'   => 'browser_cache',
+				'label' => $browser['ok']
+					? __('Browser cache headers served for static files', 'celeris-cache')
+					: __('Browser cache headers missing for static files (see the Cache section)', 'celeris-cache'),
+				'ok'    => $browser['ok'],
+				'help'  => __('See the Cache section.', 'celeris-cache'),
+			];
+		}
 
 		$preload = Preloader::status();
 

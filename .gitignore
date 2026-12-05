@@ -3,3 +3,10 @@
 *~
 .DS_Store
 Thumbs.db
+
+# Fichiers de travail locaux, jamais publiés (dépôt public) :
+# consignes de travail (chemins du poste, noms d'extensions internes),
+# audit de sécurité (constats encore ouverts), verrous d'éditeurs.
+/CLAUDE.md
+/docs/AUDIT-SECURITE-*.md
+.~lock.*

@@ -1,0 +1,13 @@
+{
+  "id": "plugin-polylang",
+  "type": "plugin",
+  "name": "Polylang: language of the visitor",
+  "detect": { "plugin": "polylang/polylang.php" },
+  "verified": { "version": "3.9.2", "date": "2026-12-03", "source": "src/integrations/cache/cache-compat.php: add_cookie_script() writes the language cookie (pll_language) with an inline script attached to the empty handle pll_cookie_script, because cached pages send no cookie" },
+  "summary": "The language of the page is remembered as soon as it opens, even for visitors who leave without any gesture. Very light: one small inline script.",
+  "without": "The language of the page is only remembered at the visitor’s first gesture: a visitor who leaves without any gesture may get the default language on the home page next time.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": ["pll_cookie_script"]
+  }
+}

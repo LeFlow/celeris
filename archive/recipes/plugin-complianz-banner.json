@@ -1,0 +1,21 @@
+{
+  "id": "plugin-complianz-banner",
+  "type": "plugin",
+  "name": "Complianz: cookie banner without blocking the display",
+  "detect": {
+    "plugin": "complianz-gdpr/complianz-gpdr.php"
+  },
+  "verified": {
+    "version": "7.5.7",
+    "date": "2026-11-26",
+    "source": "The banner stylesheet (uploads/complianz/css/banner-<id>-<type>.css) is enqueued with the handle cmplz-banner-<id>-<type> when every visitor gets the same banner (cookiebanner/class-banner-loader.php, enqueue_banner_css()). The banner keeps the class cmplz-hidden until its script finds this link by its id and reveals it once the stylesheet is applied, waiting for its load event otherwise (cookiebanner/js/complianz.js, cmplzEnsureBannerCss() and revealBanner()). Loading the stylesheet without blocking therefore never shows an unstyled banner. Measured on a local site with Lighthouse (slowed mobile): this stylesheet was the only one still blocking the display, about 0.7 s of estimated savings."
+  },
+  "summary": "The page is displayed without waiting for the stylesheet of the cookie banner (about 0.7 s earlier on a slow mobile). The banner still appears with its styles: Complianz keeps it hidden until its stylesheet is applied.",
+  "without": "The display waits for the stylesheet of the banner, the last one still blocking it. Nothing is broken: the page just appears later.",
+  "speed": "faster",
+  "adds": {
+    "css_async": [
+      "cmplz-banner-"
+    ]
+  }
+}

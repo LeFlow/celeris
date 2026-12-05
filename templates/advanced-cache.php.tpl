@@ -18,7 +18,7 @@ define('CELERIS_CACHE_DROPIN', '{{VERSION}}');
 	$configDir = {{CONFIG_DIR}};
 
 	// Pas de cache en ligne de commande (WP-CLI, tâches planifiées système).
-	if (PHP_SAPI === 'cli' || PHP_VERSION_ID < 80200) {
+	if (PHP_SAPI === 'cli' || PHP_VERSION_ID < 80100) {
 		return;
 	}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Détection des autres plugins de cache.
+ * Détection des autres outils de cache ou d'optimisation.
  *
  * @package Celeris
  */
@@ -12,44 +12,190 @@ namespace Celeris\Compat;
 defined('ABSPATH') || exit;
 
 /**
- * Deux plugins de cache de pages actifs en même temps se disputent
- * advanced-cache.php et WP_CACHE : on signale ceux qui sont connus.
+ * Deux outils de cache de pages (ou d'optimisation des fichiers) actifs en
+ * même temps se disputent advanced-cache.php, WP_CACHE et le HTML des pages.
+ * Ils sont repérés à ce qu'ils font sur le disque, sans liste de noms :
+ *
+ * - dossier de wp-content/cache/ (autre que celui de Celeris) encore
+ *   alimenté : modifié depuis moins de deux jours et après que Celeris l'a
+ *   vu une première fois (les fichiers d'une extension désactivée ou
+ *   supprimée, qui ne changent plus, ne sont jamais signalés) ;
+ * - règles de cache dans le .htaccess du site : redirection vers des
+ *   fichiers de wp-content/cache/ autres que ceux de Celeris, ou directives
+ *   de cache du serveur (CacheLookup, CacheEnable).
+ *
+ * advanced-cache.php écrit par un autre outil est signalé à part
+ * (DropIn::status(), « conflict »).
  */
 final class Conflicts
 {
-	/** Fichier principal => nom affiché. */
-	private const PLUGINS = [
-		'wp-rocket/wp-rocket.php'                     => 'WP Rocket',
-		'w3-total-cache/w3-total-cache.php'           => 'W3 Total Cache',
-		'wp-super-cache/wp-cache.php'                 => 'WP Super Cache',
-		'wp-fastest-cache/wpFastestCache.php'         => 'WP Fastest Cache',
-		'litespeed-cache/litespeed-cache.php'         => 'LiteSpeed Cache',
-		'cache-enabler/cache-enabler.php'             => 'Cache Enabler',
-		'comet-cache/comet-cache.php'                 => 'Comet Cache',
-		'hummingbird-performance/wp-hummingbird.php'  => 'Hummingbird',
-		'sg-cachepress/sg-cachepress.php'             => 'Speed Optimizer (SiteGround)',
-		'breeze/breeze.php'                           => 'Breeze',
-		'swift-performance-lite/performance.php'      => 'Swift Performance',
-		'wp-optimize/wp-optimize.php'                 => 'WP-Optimize',
-		'nitropack/main.php'                          => 'NitroPack',
-	];
+	/** Durée pendant laquelle des fichiers de cache sont jugés « récents ». */
+	private const RECENT = 2 * DAY_IN_SECONDS;
+
+	/** Référence : date de dernière modification de chaque dossier de cache vu. */
+	public const SEEN_OPTION = 'celeris_cache_conflict_seen';
+
+	/** Nombre maximal d'éléments examinés par dossier. */
+	private const MAX_ENTRIES = 200;
 
 	/**
-	 * Noms des plugins de cache concurrents actifs.
+	 * Signes d'un autre outil de cache ou d'optimisation actif.
+	 *
+	 * @return list<string> Descriptions courtes (dossier ou fichier concerné).
+	 */
+	public static function detected(): array
+	{
+		$found = [];
+
+		foreach (self::recentCacheFolders() as $folder) {
+			/* translators: %s: folder path, e.g. wp-content/cache/xyz. */
+			$found[] = sprintf(__('recent cache files in %s', 'celeris-cache'), $folder);
+		}
+
+		if (self::htaccessHasCacheRules()) {
+			$found[] = __('cache rules in .htaccess', 'celeris-cache');
+		}
+
+		/**
+		 * Signes d'un autre outil de cache ou d'optimisation actif.
+		 *
+		 * @param list<string> $found
+		 */
+		return array_values(array_map('strval', (array) apply_filters('celeris_cache_conflicts', $found)));
+	}
+
+	/**
+	 * Dossiers de wp-content/cache/ (autres que celui de Celeris) encore
+	 * alimentés par un autre outil.
+	 *
+	 * Un dossier n'est signalé que s'il a été modifié après que Celeris l'a
+	 * vu une première fois (référence enregistrée dans SEEN_OPTION), et
+	 * récemment : les fichiers laissés par une extension désactivée, même
+	 * écrits juste avant sa désactivation, ne le sont jamais. « Réparer
+	 * l'installation » prend une nouvelle référence (resetSeen()).
 	 *
 	 * @return list<string>
 	 */
-	public static function activePlugins(): array
+	private static function recentCacheFolders(): array
 	{
-		$active = (array) get_option('active_plugins', []);
-		$found  = [];
+		$current = self::folderTimes();
+		$seen    = get_option(self::SEEN_OPTION, null);
+		$seen    = is_array($seen) ? $seen : [];
+		$limit   = time() - self::RECENT;
+		$folders = [];
+		$update  = [];
 
-		foreach (self::PLUGINS as $file => $name) {
-			if (in_array($file, $active, true)) {
-				$found[] = $name;
+		foreach ($current as $name => $time) {
+			if (!isset($seen[$name])) {
+				$update[$name] = $time; // Première fois : référence, pas de signal.
+				continue;
+			}
+
+			$update[$name] = (int) $seen[$name];
+			if ($time > (int) $seen[$name] && $time >= $limit) {
+				$folders[] = 'wp-content/cache/' . $name;
 			}
 		}
 
-		return $found;
+		// Dossiers apparus ou disparus : référence mise à jour.
+		if ($update !== $seen) {
+			update_option(self::SEEN_OPTION, $update, false);
+		}
+
+		return $folders;
+	}
+
+	/**
+	 * Nouvelle référence : les dossiers actuels ne sont plus signalés tant
+	 * qu'ils ne changent pas.
+	 */
+	public static function resetSeen(): void
+	{
+		update_option(self::SEEN_OPTION, self::folderTimes(), false);
+	}
+
+	/**
+	 * Dossiers de wp-content/cache/ (autres que celui de Celeris) et date de
+	 * leur dernière modification (élément le plus récent sur trois niveaux).
+	 *
+	 * @return array<string, int>
+	 */
+	private static function folderTimes(): array
+	{
+		$root = trailingslashit(WP_CONTENT_DIR) . 'cache';
+		if (!is_dir($root)) {
+			return [];
+		}
+
+		$own   = basename(untrailingslashit(\Celeris\Config::cacheDir()));
+		$times = [];
+
+		foreach (array_slice((array) scandir($root), 0, self::MAX_ENTRIES) as $name) {
+			$name = (string) $name;
+			if ($name === '' || $name[0] === '.' || $name === $own || !is_dir($root . '/' . $name)) {
+				continue;
+			}
+
+			$times[$name] = self::latestTime($root . '/' . $name, 2);
+		}
+
+		ksort($times);
+
+		return $times;
+	}
+
+	/**
+	 * Date de modification la plus récente du dossier et de ses éléments, sur quelques niveaux.
+	 */
+	private static function latestTime(string $dir, int $depth): int
+	{
+		$latest  = (int) @filemtime($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dossier supprimé entre-temps.
+		$entries = @scandir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dossier illisible : ignoré.
+		if (!is_array($entries)) {
+			return $latest;
+		}
+
+		foreach (array_slice($entries, 0, self::MAX_ENTRIES) as $name) {
+			if ($name === '.' || $name === '..') {
+				continue;
+			}
+
+			$path   = $dir . '/' . $name;
+			$latest = max($latest, $depth > 0 && is_dir($path) ? self::latestTime($path, $depth - 1) : (int) @filemtime($path)); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- élément supprimé entre-temps.
+		}
+
+		return $latest;
+	}
+
+	/**
+	 * Le .htaccess du site contient des règles de cache d'un autre outil.
+	 */
+	private static function htaccessHasCacheRules(): bool
+	{
+		$file = trailingslashit(ABSPATH) . '.htaccess';
+		if (!is_readable($file)) {
+			return false;
+		}
+
+		$own = basename(untrailingslashit(\Celeris\Config::cacheDir()));
+
+		foreach ((array) file($file, FILE_IGNORE_NEW_LINES) as $line) {
+			$line = trim((string) $line);
+			if ($line === '' || $line[0] === '#') {
+				continue;
+			}
+
+			// Cache de pages du serveur web.
+			if (preg_match('/^(CacheLookup|CacheEnable)\b/i', $line) === 1) {
+				return true;
+			}
+
+			// Pages ou fichiers servis depuis le dossier de cache d'un autre outil.
+			if (preg_match('/^Rewrite(Rule|Cond)\b/i', $line) === 1 && preg_match('#wp-content/cache/([^/\s"\']+)#i', $line, $match) === 1 && $match[1] !== $own) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

@@ -1,0 +1,13 @@
+{
+  "id": "service-google-tag-manager",
+  "type": "service",
+  "name": "Google Tag Manager / gtag.js",
+  "verified": { "date": "2026-11-25", "source": "Google tag loaders (/gtag/js, /gtm.js), gtag() calls, anti-flicker snippet (async-hide); WP Rocket 3.24.1 one-click exclusion « Google Tag Manager »" },
+  "summary": "Tags and statistics (Google Analytics 4, Ads conversions) run as soon as the page opens, even without any gesture. Their scripts run while the page loads.",
+  "without": "Tags run at the visitor's first gesture: visitors who leave without any gesture are not counted.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["/gtag/js", "gtag(", "/gtm.js", "async-hide"]
+  },
+  "wp_rocket": ["219277ae-b2ac-4d42-913d-eaea40985295"]
+}

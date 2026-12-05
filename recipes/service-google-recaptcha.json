@@ -1,0 +1,13 @@
+{
+  "id": "service-google-recaptcha",
+  "type": "service",
+  "name": "Google reCAPTCHA",
+  "verified": { "date": "2026-11-25", "source": "reCAPTCHA loader (google.com/recaptcha/api.js) and the scripts of form plugins that call it; WP Rocket 3.24.1 one-click exclusion « Google Recaptcha »" },
+  "summary": "Forms protected by reCAPTCHA can be sent right away: the protection is ready before the first gesture. Its script runs while the page loads.",
+  "without": "The protection loads at the visitor's first gesture: a visitor who sends a form very quickly may have to wait or try again.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["recaptcha"]
+  },
+  "wp_rocket": ["122e6ebb-51fd-477f-97fb-559593f1a48b"]
+}

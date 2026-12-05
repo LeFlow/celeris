@@ -1,0 +1,21 @@
+{
+  "id": "service-cloudflare-turnstile",
+  "type": "service",
+  "name": "Cloudflare Turnstile",
+  "verified": {
+    "date": "2026-11-25",
+    "source": "Turnstile loader (challenges.cloudflare.com/turnstile/) and its cf-turnstile widgets; WP Rocket 3.24.1 one-click exclusion « Cloudflare Turnstile »"
+  },
+  "summary": "Forms protected by Cloudflare Turnstile can be sent right away: the protection is ready before the first gesture. Its script runs while the page loads.",
+  "without": "The protection loads at the visitor's first gesture: a visitor who sends a form very quickly may have to wait or try again.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": [
+      "cloudflare.com/turnstile/",
+      "cf-turnstile"
+    ]
+  },
+  "wp_rocket": [
+    "6f2f3fce-7671-416a-a322-08875c4badb5"
+  ]
+}

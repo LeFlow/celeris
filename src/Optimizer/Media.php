@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Celeris\Optimizer;
 
+use Celeris\Vitals\LcpPriority;
+
 defined('ABSPATH') || exit;
 
 /**
@@ -22,6 +24,52 @@ final class Media
 	/** Classes et attributs par lesquels un thème ou un plugin demande de ne pas différer. */
 	private const SKIP_CLASSES = ['no-lazy', 'skip-lazy', 'nolazy'];
 
+	/** Repère temporaire placé à la fin du premier écran (retiré avant l'envoi). */
+	private const FOLD_MARKER = '<celeris-fold></celeris-fold>';
+
+	/** Nom de la balise du repère, tel que le renvoie WP_HTML_Tag_Processor. */
+	private const FOLD_TAG = 'CELERIS-FOLD';
+
+	/**
+	 * Place le repère de fin du premier écran, ou renvoie null si cette limite
+	 * n'est pas sûre. Elle ne l'est que si le premier écran se termine sur un
+	 * sous-titre <h2> et contient l'élément principal de la page (image ou image
+	 * de fond) : sinon l'image principale pourrait se trouver plus bas, et seul
+	 * le nombre d'images chargées immédiatement s'applique, comme avant.
+	 *
+	 * Sans cette limite, une page dont la bannière est une image de fond
+	 * chargeait immédiatement les premières images du contenu, pourtant hors de
+	 * l'écran (téléchargées avant même que le visiteur ne défile).
+	 */
+	private static function markFold(string $html): ?string
+	{
+		/**
+		 * Permet de désactiver la limite du premier écran pour le chargement différé.
+		 *
+		 * @param bool $enabled
+		 */
+		if (!apply_filters('celeris_lazyload_fold', true)) {
+			return null;
+		}
+
+		$screen = LcpGuess::firstScreen($html);
+		if ($screen === null) {
+			return null;
+		}
+
+		$end = $screen[0] + strlen($screen[1]);
+		if (strncasecmp(substr($html, $end, 3), '<h2', 3) !== 0 || !LcpGuess::hasCandidate($screen[1], $html)) {
+			return null;
+		}
+
+		// Repère déjà présent (page déjà traitée, contenu copié) : on ne prend aucun risque.
+		if (str_contains($html, self::FOLD_MARKER)) {
+			return null;
+		}
+
+		return substr_replace($html, self::FOLD_MARKER, $end, 0);
+	}
+
 	/**
 	 * @param array<string, mixed> $settings
 	 */
@@ -32,17 +80,44 @@ final class Media
 		$dimensions  = (bool) $settings['image_dimensions'];
 		$skip        = (int) $settings['lazyload_skip'];
 		$exclusions  = (array) $settings['lazyload_exclusions'];
+		// Images LCP mesurées chez les visiteurs (Core Web Vitals) : chargées en priorité.
+		$lcp         = LcpPriority::sources();
 
-		if (!$lazyImages && !$lazyFrames && !$dimensions) {
+		// Sans mesures pour cette page : image principale devinée dans le premier écran.
+		$demote = [];
+		if ($lcp === [] && !empty($settings['lcp_priority'])) {
+			$guess  = LcpGuess::guess($html);
+			$source = $guess !== null ? LcpGuess::source($guess['url']) : null;
+			if ($source !== null) {
+				$lcp    = [$source];
+				$demote = $guess['demote'];
+			}
+		}
+
+		if (!$lazyImages && !$lazyFrames && !$dimensions && $lcp === [] && $demote === []) {
 			return $html;
 		}
 
-		$processor  = new \WP_HTML_Tag_Processor($html);
-		$images     = 0;
-		$inNoscript = false;
+		// Limite du premier écran : les images placées après sont toujours différées,
+		// même si le nombre d'images chargées immédiatement n'est pas atteint.
+		$folded = $lazyImages && $skip > 0 ? self::markFold($html) : null;
+		if ($folded !== null) {
+			$html = $folded;
+		}
+
+		$processor   = new \WP_HTML_Tag_Processor($html);
+		$images      = 0;
+		$prioritized = [];
+		$inNoscript  = false;
+		$pastFold    = false;
 
 		while ($processor->next_tag(['tag_closers' => 'visit'])) {
 			$tag = $processor->get_tag();
+
+			if ($tag === self::FOLD_TAG) {
+				$pastFold = true;
+				continue;
+			}
 
 			// Les images de <noscript> sont des copies de secours : on n'y touche pas.
 			if ($tag === 'NOSCRIPT') {
@@ -55,14 +130,31 @@ final class Media
 			}
 
 			if ($tag === 'IMG') {
-				++$images;
-
 				if ($dimensions) {
 					self::addDimensions($processor);
 				}
 
+				// Seules les images significatives comptent parmi les premières chargées immédiatement :
+				// un logo SVG, une image intégrée ou un pictogramme ne prennent pas la place de la bannière.
+				$significant = LcpGuess::isSignificant($processor);
+				if ($significant) {
+					++$images;
+				}
+
+				// Priorité donnée par WordPress à une image placée sous le premier écran : retirée.
+				if ($demote !== [] && $processor->get_attribute('fetchpriority') === 'high' && in_array(html_entity_decode((string) $processor->get_attribute('src'), ENT_QUOTES), $demote, true)) {
+					$processor->remove_attribute('fetchpriority');
+				}
+
+				$lcpSource = $lcp !== [] && count($prioritized) < count($lcp) ? LcpPriority::match($processor, $lcp) : null;
+				if ($lcpSource !== null) {
+					LcpPriority::prioritize($processor);
+					$prioritized[$lcpSource] = true;
+					continue;
+				}
+
 				if ($lazyImages && !self::isExcluded($processor, $exclusions)) {
-					self::lazyImage($processor, $images <= $skip);
+					self::lazyImage($processor, !$pastFold && ($significant ? $images <= $skip : $images < $skip));
 				}
 			} elseif ($tag === 'IFRAME' && $lazyFrames && !self::isExcluded($processor, $exclusions)) {
 				if ($processor->get_attribute('loading') === null && $processor->get_attribute('src') !== null) {
@@ -71,7 +163,15 @@ final class Media
 			}
 		}
 
-		return $processor->get_updated_html();
+		$html = $processor->get_updated_html();
+
+		if ($folded !== null) {
+			// Le repère est retiré partout, y compris s'il est tombé dans un script ou un commentaire.
+			$html = str_replace(self::FOLD_MARKER, '', $html);
+		}
+
+		// Images LCP sans balise <img> (images de fond) : préchargées depuis le <head>.
+		return LcpPriority::preloadBackgrounds($html, array_values(array_diff($lcp, array_keys($prioritized))));
 	}
 
 	/**

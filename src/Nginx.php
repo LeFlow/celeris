@@ -62,7 +62,10 @@ final class Nginx
 					'set $celeris_https "";',
 					'if ($https = "on") { set $celeris_https "-https"; }',
 					'if ($http_x_forwarded_proto = "https") { set $celeris_https "-https"; }',
-					'set $celeris_file "' . self::cacheUrlPath() . '/$host${uri}/index${celeris_https}.html";',
+				],
+				self::mobileLines($config),
+				[
+					'set $celeris_file "' . self::cacheUrlPath() . '/$host${uri}/index${celeris_https}${celeris_mobile}.html";',
 					'if ($celeris_bypass) { set $celeris_file "/celeris-cache-bypass"; }',
 					'# Facultatif : envoie la version .gz pré-compressée. À décommenter seulement si',
 					'# « nginx -V » mentionne --with-http_gzip_static_module (sinon nginx refuse de démarrer).',
@@ -71,6 +74,27 @@ final class Nginx
 				]
 			)
 		);
+	}
+
+	/**
+	 * Version mobile séparée (réglage du même nom) : même règle que
+	 * wp_is_mobile() de WordPress, en-tête Sec-CH-UA-Mobile prioritaire.
+	 *
+	 * @param array<string, mixed> $config
+	 * @return list<string>
+	 */
+	private static function mobileLines(array $config): array
+	{
+		if (empty($config['mobile_separate'])) {
+			return ['set $celeris_mobile "";'];
+		}
+
+		return [
+			'set $celeris_mobile "";',
+			'if ($http_user_agent ~ "(Mobile|Android|Silk/|Kindle|BlackBerry|Opera Mini|Opera Mobi)") { set $celeris_mobile "-mobile"; }',
+			'if ($http_sec_ch_ua_mobile = "?1") { set $celeris_mobile "-mobile"; }',
+			'if ($http_sec_ch_ua_mobile = "?0") { set $celeris_mobile ""; }',
+		];
 	}
 
 	/**

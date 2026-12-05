@@ -45,8 +45,10 @@ final class Lifecycle
 
 		Maintenance\DatabaseCleaner::reschedule();
 
-		// Cache vide après activation : préchargement complet.
-		Preload\Preloader::requestFullSync();
+		// Cache vide : préchargement complet si le réglage le prévoit.
+		if (Preload\Preloader::isAutomatic()) {
+			Preload\Preloader::start();
+		}
 	}
 
 	/**
@@ -60,9 +62,13 @@ final class Lifecycle
 		Filesystem::deleteTree(Config::cacheDir());
 		Config::delete();
 		wp_clear_scheduled_hook(self::CRON_HOOK);
+		BrowserCache::remove();
+		wp_clear_scheduled_hook(Optimizer\WebpCopies::CRON_HOOK);
 		Preload\Preloader::deactivate();
 		Maintenance\DatabaseCleaner::deactivate();
+		Recipes\UpdateWatch::deactivate();
 		delete_option(self::VERSION_OPTION);
+		delete_option(Hooks::REFRESH_OPTION);
 	}
 
 	/**
@@ -76,6 +82,10 @@ final class Lifecycle
 
 		// File d'attente du préchargement.
 		Preload\Queue::install();
+		Vitals\Store::install();
+
+		// Cache navigateur des fichiers statiques (.htaccess sur Apache).
+		BrowserCache::sync();
 
 		if (DropIn::hasConflict()) {
 			set_transient(self::NOTICE_TRANSIENT, 'conflict', DAY_IN_SECONDS);
@@ -99,6 +109,26 @@ final class Lifecycle
 	 * Après une mise à jour du plugin (fichiers remplacés par FTP), le
 	 * drop-in et la configuration sont régénérés au premier passage en admin.
 	 */
+	/**
+	 * Ajustements des réglages enregistrés lors d'une mise à jour.
+	 *
+	 * 1.3.0 : la vitesse du préchargement devient un plafond adapté au serveur ;
+	 * l'ancienne valeur par défaut (20 pages par minute) passe à la nouvelle (45).
+	 * Une valeur choisie à la main n'est pas modifiée.
+	 */
+	private static function migrateSettings(string $previous): void
+	{
+		if ($previous === '' || version_compare($previous, '1.3.0', '>=')) {
+			return;
+		}
+
+		$settings = get_option(Settings::OPTION);
+		if (is_array($settings) && (int) ($settings['preload_rate'] ?? 0) === 20) {
+			$settings['preload_rate'] = 45;
+			update_option(Settings::OPTION, $settings);
+		}
+	}
+
 	public static function maybeUpgrade(): void
 	{
 		// admin_init est aussi déclenché par admin-ajax.php, y compris pour des visiteurs anonymes :
@@ -109,8 +139,16 @@ final class Lifecycle
 
 		// Table du préchargement (no-op si elle est à jour).
 		Preload\Queue::install();
+		Vitals\Store::install();
 
-		$versionChanged = get_option(self::VERSION_OPTION) !== VERSION;
+		// Cache navigateur : règles absentes alors que le réglage est actif (activation par WP-CLI,
+		// où Apache n'est pas détecté ; .htaccess remplacé par un déploiement) : elles sont réécrites.
+		if (BrowserCache::isEnabled() && BrowserCache::isApache() && !BrowserCache::isWritten()) {
+			BrowserCache::sync();
+		}
+
+		$previous       = (string) get_option(self::VERSION_OPTION);
+		$versionChanged = $previous !== VERSION;
 
 		if (!$versionChanged) {
 			$problem = get_transient(self::NOTICE_TRANSIENT);
@@ -136,6 +174,8 @@ final class Lifecycle
 		if ($versionChanged) {
 			// Mémorisée même en cas d'échec, pour ne pas vider le cache à chaque page.
 			update_option(self::VERSION_OPTION, VERSION, false);
+			self::migrateSettings($previous);
+			// Vidage complet : le préchargement repart si le réglage « Relancer automatiquement » est actif.
 			Purger::queueAll();
 		}
 	}

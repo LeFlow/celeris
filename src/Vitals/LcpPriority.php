@@ -1,0 +1,229 @@
+<?php
+/**
+ * Priorité de chargement de l'image principale (LCP) observée chez les visiteurs.
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris\Vitals;
+
+use Celeris\Config;
+use Celeris\Optimizer\LcpGuess;
+use Celeris\Settings;
+
+defined('ABSPATH') || exit;
+
+/**
+ * L'image réellement mesurée comme plus grand élément affiché (LCP) chez les
+ * visiteurs est chargée en priorité :
+ * - balise <img> : fetchpriority="high", jamais de chargement différé ;
+ * - image de fond (rangée, bandeau) : <link rel="preload" as="image" fetchpriority="high">
+ *   dans le <head>, sauf si la page la précharge déjà.
+ *
+ * Retenue seulement si elle est l'élément LCP d'au moins la moitié des visites
+ * d'un appareil (5 mesures minimum) sur les 28 derniers jours ; deux images au plus
+ * (une pour mobile, une pour ordinateur, si elles diffèrent).
+ *
+ * Les mesures arrivent par une route publique et peuvent être falsifiées : une image
+ * mesurée n'est utilisée que si la page générée la contient déjà (même adresse, à
+ * l'identique), et seulement sur le domaine du site ou un domaine déclaré par
+ * l'administrateur. Une fausse mesure ne peut donc ni ajouter une image à la page ni
+ * faire contacter un autre domaine par les visiteurs.
+ */
+final class LcpPriority
+{
+	/**
+	 * Images LCP de la page en cours de génération.
+	 *
+	 * @return list<string> Chemins (images du site) ou //domaine/chemin.
+	 */
+	public static function sources(): array
+	{
+		static $sources = null;
+
+		if ($sources !== null) {
+			return $sources;
+		}
+
+		$settings = Settings::get();
+		if (empty($settings['vitals_enabled']) || empty($settings['lcp_priority'])) {
+			return $sources = [];
+		}
+
+		$path = (string) wp_parse_url(isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '/', PHP_URL_PATH);
+
+		// Mesures enregistrées avant ces contrôles : soumises aux mêmes règles que les nouvelles.
+		return $sources = $path === '' ? [] : array_values(array_filter(Store::lcpSources($path), [self::class, 'allowed']));
+	}
+
+	/**
+	 * Image mesurée utilisable : fichier (pas un dossier) du site ou d'un domaine déclaré.
+	 */
+	private static function allowed(string $source): bool
+	{
+		if (str_ends_with($source, '/')) {
+			return false;
+		}
+
+		if (str_starts_with($source, '//')) {
+			return Beacon::allowedHost((string) wp_parse_url('https:' . $source, PHP_URL_HOST));
+		}
+
+		return str_starts_with($source, '/') && strlen($source) > 1;
+	}
+
+	/**
+	 * Forme comparable d'une adresse d'image : chemin seul pour le site, //domaine/chemin
+	 * sinon (domaine en minuscules), sans paramètres, caractères encodés décodés.
+	 */
+	private static function normalize(string $url): ?string
+	{
+		$url = trim(html_entity_decode($url, ENT_QUOTES));
+		if ($url === '' || (!str_starts_with($url, '/') && preg_match('#^https?://#i', $url) !== 1)) {
+			return null;
+		}
+
+		$source = LcpGuess::source($url);
+		if ($source === null) {
+			return null;
+		}
+
+		$source = (string) preg_replace('/[?#].*$/s', '', $source);
+		if (str_starts_with($source, '//')) {
+			$slash  = strpos($source, '/', 2);
+			$source = $slash === false ? strtolower($source) : strtolower(substr($source, 0, $slash)) . substr($source, $slash);
+		}
+
+		return rawurldecode($source);
+	}
+
+	/**
+	 * Image LCP affichée par la balise <img> (src, srcset ou data-src), ou null.
+	 *
+	 * @param list<string> $sources
+	 */
+	public static function match(\WP_HTML_Tag_Processor $processor, array $sources): ?string
+	{
+		$urls = [];
+		foreach (['src', 'data-src'] as $attribute) {
+			$value = $processor->get_attribute($attribute);
+			if (is_string($value)) {
+				$urls[] = $value;
+			}
+		}
+		foreach (['srcset', 'data-srcset'] as $attribute) {
+			$value = $processor->get_attribute($attribute);
+			if (is_string($value)) {
+				// Candidats séparés par des virgules : adresse, puis largeur ou densité éventuelle.
+				foreach (explode(',', $value) as $candidate) {
+					$urls[] = (string) strtok(trim($candidate), " \t\n\r\f");
+				}
+			}
+		}
+
+		$found = [];
+		foreach ($urls as $url) {
+			$normalized = self::normalize($url);
+			if ($normalized !== null) {
+				$found[$normalized] = true;
+			}
+		}
+
+		// Même adresse, à l'identique : un morceau d'adresse (« /wp-content/ ») ne désigne pas une image.
+		foreach ($sources as $source) {
+			if ($source !== '' && isset($found[rawurldecode($source)])) {
+				return $source;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Chargement prioritaire, jamais différé.
+	 */
+	public static function prioritize(\WP_HTML_Tag_Processor $processor): void
+	{
+		$processor->set_attribute('fetchpriority', 'high');
+
+		$loading = $processor->get_attribute('loading');
+		if (is_string($loading) && strtolower($loading) === 'lazy') {
+			$processor->remove_attribute('loading');
+		}
+	}
+
+	/**
+	 * Images LCP sans balise <img> (images de fond) : préchargées depuis le <head>.
+	 *
+	 * @param list<string> $sources Images non trouvées dans une balise <img>.
+	 */
+	public static function preloadBackgrounds(string $html, array $sources): string
+	{
+		$head = stripos($html, '</head>');
+		if ($sources === [] || $head === false) {
+			return $html;
+		}
+
+		$links = '';
+		foreach ($sources as $source) {
+			// Déjà préchargée par le thème ou une extension : rien à ajouter.
+			if (preg_match('#<link\b[^>]*\brel=["\']?preload\b[^>]*' . preg_quote($source, '#') . '#i', substr($html, 0, $head)) === 1) {
+				continue;
+			}
+
+			// Image absente de la page : jamais ajoutée d'après les seules mesures, qui peuvent être falsifiées.
+			if (!self::inPage($html, $source)) {
+				continue;
+			}
+
+			$links .= sprintf('<link rel="preload" as="image" href="%s" fetchpriority="high" data-celeris="lcp">', esc_url(self::absolute($source))) . "\n";
+		}
+
+		return $links === '' ? $html : substr_replace($html, $links, $head, 0);
+	}
+
+	/**
+	 * L'image figure dans la page : attribut, style, ou données d'un script (barres
+	 * obliques échappées « \/ »), adresse complète et non simple début d'une autre.
+	 */
+	private static function inPage(string $html, string $source): bool
+	{
+		// Avant l'adresse : pas d'autre caractère de chemin, sauf le domaine du site pour un chemin.
+		$before = ['(?<![\w%.~/-])'];
+		if (!str_starts_with($source, '//')) {
+			$home = (string) wp_parse_url(home_url(), PHP_URL_HOST);
+			$port = wp_parse_url(home_url(), PHP_URL_PORT);
+			foreach (array_unique(array_filter([Config::host(), strtolower($home)])) as $host) {
+				$before[] = '(?<=' . preg_quote($host . ($port ? ':' . $port : ''), '#') . ')';
+			}
+		}
+
+		foreach (array_unique([$source, rawurldecode($source)]) as $form) {
+			foreach ([$form, str_replace('/', '\/', $form)] as $needle) {
+				$pattern = '#(?:' . implode('|', $before) . ')' . preg_quote($needle, '#') . '(?![\w%.~/-])#';
+				if (preg_match($pattern, $html) === 1) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * URL complète d'une image enregistrée sous forme de chemin ou de //domaine/chemin.
+	 */
+	private static function absolute(string $source): string
+	{
+		if (str_starts_with($source, '//')) {
+			return 'https:' . $source;
+		}
+
+		$origin = (string) wp_parse_url(home_url(), PHP_URL_SCHEME) . '://' . (string) wp_parse_url(home_url(), PHP_URL_HOST);
+		$port   = wp_parse_url(home_url(), PHP_URL_PORT);
+
+		return $origin . ($port ? ':' . $port : '') . $source;
+	}
+}

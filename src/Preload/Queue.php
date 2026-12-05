@@ -29,13 +29,10 @@ final class Queue
 
 	private const SCHEMA_OPTION = 'celeris_preload_schema';
 
-	/** Durée pendant laquelle une page en échec n'est pas redemandée (secondes). */
-	private const FAILURE_MEMORY = DAY_IN_SECONDS;
-
 	/**
-	 * Message d'échec enregistré pour une URL, ou null si elle n'est pas en échec.
+	 * Raison enregistrée pour une URL en échec ou exclue, ou null.
 	 */
-	public static function failureOf(string $url): ?string
+	public static function messageOf(string $url): ?string
 	{
 		global $wpdb;
 
@@ -44,7 +41,7 @@ final class Queue
 		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
-		$message = $wpdb->get_var($wpdb->prepare('SELECT message FROM ' . self::table() . ' WHERE url_hash = %s AND status = %d', md5($url), self::FAILED));
+		$message = $wpdb->get_var($wpdb->prepare('SELECT message FROM ' . self::table() . ' WHERE url_hash = %s AND status IN (%d, %d)', md5($url), self::FAILED, self::SKIPPED));
 
 		return is_string($message) ? $message : null;
 	}
@@ -111,30 +108,18 @@ final class Queue
 	/**
 	 * Remplace toute la file par une nouvelle liste d'URL.
 	 *
-	 * Les échecs récents (redirection, page interdite au cache…) sont
-	 * conservés tels quels : inutile de redemander ces pages à chaque cycle.
-	 * Le bouton « Réessayer » de l'administration les remet en attente.
+	 * Toutes les pages sont redemandées, y compris celles qui avaient échoué
+	 * la fois précédente.
 	 *
 	 * @param list<array{url: string, priority: int}> $items
 	 */
 	public static function replace(array $items): void
 	{
-		global $wpdb;
+		self::clear();
 
-		$table  = self::table();
-		$cutoff = gmdate('Y-m-d H:i:s', time() - self::FAILURE_MEMORY);
-
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
-		$keep = $wpdb->get_col($wpdb->prepare("SELECT url_hash FROM {$table} WHERE status = %d AND updated_at > %s", self::FAILED, $cutoff));
-		$wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE NOT (status = %d AND updated_at > %s)", self::FAILED, $cutoff));
-		// phpcs:enable
-
-		$keep       = array_flip(is_array($keep) ? $keep : []);
 		$byPriority = [];
 		foreach ($items as $item) {
-			if (!isset($keep[md5($item['url'])])) {
-				$byPriority[$item['priority']][] = $item['url'];
-			}
+			$byPriority[$item['priority']][] = $item['url'];
 		}
 		ksort($byPriority);
 
@@ -174,6 +159,34 @@ final class Queue
 	}
 
 	/**
+	 * Ajoute des URL en attente, sans toucher à celles déjà présentes dans la
+	 * file (quel que soit leur état).
+	 *
+	 * @param list<string> $urls
+	 */
+	public static function addMissing(array $urls, int $priority = 10): void
+	{
+		global $wpdb;
+
+		$now = current_time('mysql', true);
+
+		foreach (array_chunk(array_values(array_unique($urls)), 200) as $chunk) {
+			$placeholders = [];
+			$values       = [];
+
+			foreach ($chunk as $url) {
+				$placeholders[] = '(%s, %s, %d, %d, %s, %s)';
+				array_push($values, $url, md5($url), $priority, self::PENDING, '', $now);
+			}
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne, valeurs préparées.
+			$sql = 'INSERT IGNORE INTO ' . self::table() . ' (url, url_hash, priority, status, message, updated_at) VALUES ' . implode(', ', $placeholders);
+
+			$wpdb->query($wpdb->prepare($sql, $values)); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		}
+	}
+
+	/**
 	 * Prochaines URL à traiter.
 	 *
 	 * @return list<object{id: string, url: string}>
@@ -186,6 +199,21 @@ final class Queue
 		$rows = $wpdb->get_results($wpdb->prepare('SELECT id, url FROM ' . self::table() . ' WHERE status = %d ORDER BY priority ASC, id ASC LIMIT %d', self::PENDING, $limit));
 
 		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * Au moins une URL en attente.
+	 */
+	public static function hasPending(): bool
+	{
+		global $wpdb;
+
+		if (!self::exists()) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
+		return $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . self::table() . ' WHERE status = %d LIMIT 1', self::PENDING)) !== null;
 	}
 
 	public static function mark(int $id, int $status, string $message = ''): void
@@ -211,6 +239,31 @@ final class Queue
 				['%d']
 			);
 		}
+	}
+
+	/**
+	 * Remet en attente les URL déjà traitées qui commencent par une adresse
+	 * (pages placées sous une adresse vidée avec tout son contenu).
+	 */
+	public static function requeuePrefix(string $prefix, int $priority = 10): void
+	{
+		global $wpdb;
+
+		if ($prefix === '') {
+			return;
+		}
+
+		$wpdb->query(
+			$wpdb->prepare(
+				'UPDATE ' . self::table() . " SET status = %d, message = '', priority = LEAST(priority, %d), updated_at = %s WHERE status IN (%d, %d) AND url LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
+				self::PENDING,
+				$priority,
+				current_time('mysql', true),
+				self::DONE,
+				self::FAILED,
+				$wpdb->esc_like($prefix) . '%'
+			)
+		);
 	}
 
 	/**
@@ -270,6 +323,16 @@ final class Queue
 	 */
 	public static function failures(int $limit = 50): array
 	{
+		return self::listByStatus(self::FAILED, $limit);
+	}
+
+	/**
+	 * Dernières URL d'un état (en échec, exclues), avec leur raison.
+	 *
+	 * @return list<array{url: string, message: string}>
+	 */
+	public static function listByStatus(int $status, int $limit = 50): array
+	{
 		global $wpdb;
 
 		if (!self::exists()) {
@@ -277,7 +340,7 @@ final class Queue
 		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
-		$rows = $wpdb->get_results($wpdb->prepare('SELECT url, message FROM ' . self::table() . ' WHERE status = %d ORDER BY updated_at DESC LIMIT %d', self::FAILED, $limit), ARRAY_A);
+		$rows = $wpdb->get_results($wpdb->prepare('SELECT url, message FROM ' . self::table() . ' WHERE status = %d ORDER BY updated_at DESC LIMIT %d', $status, $limit), ARRAY_A);
 
 		return array_map(
 			static fn(array $row): array => ['url' => (string) $row['url'], 'message' => (string) $row['message']],

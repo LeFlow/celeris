@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Celeris\Admin;
 
+use Celeris\Nonces;
 use Celeris\Config;
 use Celeris\Engine\PageCache;
 use Celeris\Engine\Request;
@@ -46,14 +47,15 @@ final class Inspector
 		foreach ($iterator as $item) {
 			/** @var \SplFileInfo $item */
 			$name = $item->getFilename();
-			if (!$item->isFile() || ($name !== 'index.html' && $name !== 'index-https.html')) {
+			// index.html, index-https.html, leurs versions mobiles (-mobile) et « .noindex.html » (en-tête X-Robots-Tag).
+			if (!$item->isFile() || preg_match('/^index(-https)?(-mobile)?(\.noindex)?\.html$/', $name, $matches) !== 1) {
 				continue;
 			}
 
 			// Chemin du dossier relatif à la racine de l'hôte = chemin de l'URL.
 			$dir  = wp_normalize_path($item->getPath());
 			$path = substr($dir, strlen(wp_normalize_path(untrailingslashit($root))));
-			$url  = ($name === 'index-https.html' ? 'https://' : 'http://') . $host . rtrim($path, '/') . '/';
+			$url  = (($matches[1] ?? '') !== '' ? 'https://' : 'http://') . $host . rtrim($path, '/') . '/';
 
 			if ($search !== '' && stripos($url, $search) === false) {
 				continue;
@@ -65,6 +67,7 @@ final class Inspector
 				'size'     => $item->getSize(),
 				'modified' => $modified,
 				'expired'  => $lifespan > 0 && $modified + $lifespan < time(),
+				'mobile'   => ($matches[2] ?? '') !== '',
 			];
 		}
 
@@ -146,7 +149,8 @@ final class Inspector
 
 		// 2. Fichier en cache.
 		$file = $request->cacheFile($config['cache_dir']);
-		if ($file !== null && is_file($file)) {
+		$file = $file !== null ? PageCache::storedFile($file) : null;
+		if ($file !== null) {
 			$age = time() - (int) filemtime($file);
 			$expired = $config['lifespan'] > 0 && $age > $config['lifespan'];
 			$checks[] = self::check(
@@ -161,6 +165,41 @@ final class Inspector
 			);
 		} else {
 			$checks[] = self::check('info', __('Cached copy', 'celeris-cache'), __('This page is not in the cache yet.', 'celeris-cache'));
+		}
+
+		// Version mobile séparée (réglage du même nom).
+		if (!empty($config['mobile_separate']) && $bypass === null) {
+			$mobile = new Request(
+				[
+					'REQUEST_METHOD'  => 'GET',
+					'HTTP_HOST'       => $host,
+					'REQUEST_URI'     => $path . ($query !== '' ? '?' . $query : ''),
+					'QUERY_STRING'    => $query,
+					'HTTPS'           => $https ? 'on' : '',
+					'HTTP_USER_AGENT' => Request::MOBILE_USER_AGENT,
+				],
+				[],
+				$config
+			);
+			$mobileFile = $mobile->cacheFile($config['cache_dir']);
+			$mobileFile = $mobileFile !== null ? PageCache::storedFile($mobileFile) : null;
+			// Mêmes états que la copie principale : présente, expirée ou absente.
+			if ($mobileFile !== null) {
+				$mobileAge     = time() - (int) filemtime($mobileFile);
+				$mobileExpired = $config['lifespan'] > 0 && $mobileAge > $config['lifespan'];
+				$checks[]      = self::check(
+					$mobileExpired ? 'warn' : 'ok',
+					__('Mobile copy', 'celeris-cache'),
+					sprintf(
+						/* translators: 1: human-readable duration, 2: file size. */
+						$mobileExpired ? __('Expired copy, generated %1$s ago (%2$s). It will be regenerated on the next visit.', 'celeris-cache') : __('Generated %1$s ago (%2$s).', 'celeris-cache'),
+						human_time_diff(time() - $mobileAge),
+						size_format((int) filesize($mobileFile))
+					)
+				);
+			} else {
+				$checks[] = self::check('info', __('Mobile copy', 'celeris-cache'), __('The mobile version of this page is not in the cache yet.', 'celeris-cache'));
+			}
 		}
 
 		// 3. Test réel : deux requêtes anonymes (la première peut remplir le cache).
@@ -189,16 +228,34 @@ final class Inspector
 					$first['status']
 				));
 			} else {
-				$second = $first['state'] === 'HIT' ? $first : self::fetch($url);
+				// STALE : copie expirée servie en attendant sa régénération (réglage du cache).
+				$served = ['HIT', 'STALE'];
+				$second = in_array($first['state'], $served, true) ? $first : self::fetch($url);
 
-				if ($second['state'] === 'HIT') {
-					$verdict  = 'cached';
-					$checks[] = self::check('ok', __('Live test', 'celeris-cache'), sprintf(
-						/* translators: 1: response time without cache, 2: response time with cache. */
-						__('The page is served from the cache. Response time: %1$s without cache, %2$s with cache.', 'celeris-cache'),
-						self::duration($first['time']),
-						self::duration($second['time'])
-					));
+				if (in_array($second['state'], $served, true)) {
+					$verdict = 'cached';
+
+					// Temps sans cache : la première requête si elle a généré la page, sinon une requête
+					// qui contourne le cache (paramètre d'URL inconnu : page générée, jamais enregistrée).
+					$uncached = $first;
+					if (in_array($first['state'], $served, true)) {
+						$uncached = self::fetch(add_query_arg('celeris-diagnostic', (string) wp_rand(), $url));
+					}
+					$generated = $uncached['error'] === '' && $uncached['status'] === 200 && !in_array($uncached['state'], $served, true);
+
+					$checks[] = self::check('ok', __('Live test', 'celeris-cache'), ($generated
+						? sprintf(
+							/* translators: 1: response time without cache, 2: response time with cache. */
+							__('The page is served from the cache. Response time: %1$s without cache, %2$s with cache.', 'celeris-cache'),
+							self::duration($uncached['time']),
+							self::duration($second['time'])
+						)
+						: sprintf(
+							/* translators: %s: response time with cache. */
+							__('The page is served from the cache. Response time with cache: %s.', 'celeris-cache'),
+							self::duration($second['time'])
+						)
+					) . ($second['state'] === 'STALE' ? ' ' . __('The copy served has expired: it is served while preloading regenerates it.', 'celeris-cache') : ''));
 				} elseif ($second['reason'] !== '') {
 					$checks[] = self::check('ko', __('Live test', 'celeris-cache'), self::reasonText($second['reason']));
 				} elseif ($second['state'] === '') {
@@ -208,6 +265,21 @@ final class Inspector
 					$checks[] = self::check('ko', __('Live test', 'celeris-cache'), __('The page was not stored in the cache, for an unknown reason.', 'celeris-cache'));
 				}
 			}
+		}
+
+		// 4. Jetons de sécurité dans la copie en cache (formulaires, API REST…).
+		$stored = $request->cacheFile($config['cache_dir']);
+		$stored = $stored !== null ? PageCache::storedFile($stored) : null;
+		$nonces = $stored !== null ? PageCache::pageNonces($stored) : [];
+		if ($nonces !== []) {
+			$limit    = Nonces::safeLifespan();
+			$lifespan = (int) $config['lifespan'];
+			$checks[] = self::check('info', __('Security tokens', 'celeris-cache'), sprintf(
+				/* translators: 1: list of nonce actions, 2: duration. */
+				__('The page contains security tokens (nonces: %1$s), valid for a limited time only. So that forms and actions keep working, this page is regenerated at least every %2$s, whatever the cache lifespan.', 'celeris-cache'),
+				implode(', ', $nonces),
+				human_time_diff(time() - $limit)
+			) . ($lifespan > 0 && $lifespan <= $limit ? ' ' . __('The cache lifespan set is already shorter: nothing changes for this page.', 'celeris-cache') : ''));
 		}
 
 		return ['url' => $url, 'verdict' => $verdict, 'checks' => $checks];
@@ -230,7 +302,7 @@ final class Inspector
 			'excluded-area'     => __('Administration, REST API and wp-content files are never cached.', 'celeris-cache'),
 			'excluded-file'     => __('PHP, XML, TXT and JSON files are never cached.', 'celeris-cache'),
 			'feed'              => __('RSS feeds are never cached.', 'celeris-cache'),
-			'excluded-uri'      => __('The URL matches an exclusion (Advanced rules, or WooCommerce cart, checkout and account pages).', 'celeris-cache'),
+			'excluded-uri'      => __('The URL matches an exclusion (Advanced rules, or pages excluded by a compatibility module: cart, checkout, account…).', 'celeris-cache'),
 			'query-string'      => __('The URL contains a query parameter that is not in the ignored parameters list (Advanced rules).', 'celeris-cache'),
 			'cookie'            => __('A cookie prevents caching (logged-in user, cart…).', 'celeris-cache'),
 			'not-html-document' => __('The response is not a complete HTML page.', 'celeris-cache'),
@@ -242,11 +314,14 @@ final class Inspector
 			'is_feed'           => __('RSS feeds are never cached.', 'celeris-cache'),
 			'is_preview'        => __('Previews are never cached.', 'celeris-cache'),
 			'content-type'      => __('The response is not an HTML page.', 'celeris-cache'),
-			'no-store'          => __('The response forbids caching (Cache-Control: no-store or private header), as WooCommerce does on cart and account pages.', 'celeris-cache'),
+			'no-store'          => __('The response forbids caching (Cache-Control: no-store or private header), as online shops do on cart and account pages.', 'celeris-cache'),
 			'redirect'          => __('The response is a redirection.', 'celeris-cache'),
+			'vary-language'     => __('The page changes with the language of the browser (Vary: Accept-Language header): one copy cannot suit every visitor.', 'celeris-cache'),
+			'language-mismatch' => __('The page is displayed in another language than the one its language links (hreflang) declare for its address, probably chosen from the language of the browser: it is not cached, so that it is never served to everyone in this language.', 'celeris-cache'),
 			'noindex'           => __('The page asks not to be indexed by search engines (X-Robots-Tag header): it is not cached, so that this instruction is kept.', 'celeris-cache'),
 			'protocol'          => __('The protocol of the request (http or https) does not match the one detected by WordPress. Behind a proxy, check that WordPress recognises HTTPS.', 'celeris-cache'),
 			'set-cookie'        => __('The response sets a login or cart cookie.', 'celeris-cache'),
+			'form-cookie'       => __('The page contains a form and the response sets a cookie that only the server can set (HttpOnly): a cached copy would not set it and the form would fail.', 'celeris-cache'),
 			'filter'            => __('An integration or an optimisation in progress excluded this page (form protected against spam, Google Fonts being downloaded…). Try again in a moment.', 'celeris-cache'),
 		];
 

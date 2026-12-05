@@ -15,6 +15,18 @@ defined('WP_UNINSTALL_PLUGIN') || exit;
 delete_option('celeris_cache_settings');
 delete_option('celeris_cache_version');
 delete_option('celeris_cache_last_purge');
+delete_option('celeris_cache_conflict_seen');
+delete_option('celeris_config_refresh');
+delete_option('celeris_recipes_compiled');
+delete_option('celeris_site_recipe');
+delete_option('celeris_recipes_checked');
+delete_option('celeris_recipes_kept');
+delete_option('celeris_update_watch');
+wp_clear_scheduled_hook('celeris_update_watch');
+wp_clear_scheduled_hook('celeris_update_watch', ['soon']);
+wp_clear_scheduled_hook('celeris_update_watch', ['baseline']);
+delete_option('celeris_webp_skipped');
+delete_option('celeris_webp_finished');
 delete_transient('celeris_cache_setup_notice');
 wp_clear_scheduled_hook('celeris_cache_purge_expired');
 wp_clear_scheduled_hook('celeris_preload_batch');
@@ -22,9 +34,24 @@ wp_clear_scheduled_hook('celeris_db_cleanup');
 delete_option('celeris_db_last_cleanup');
 delete_option('celeris_preload_sync');
 delete_option('celeris_preload_lock');
+// Règles du cache navigateur retirées de .htaccess (normalement déjà fait à la désactivation).
+require_once __DIR__ . '/src/BrowserCache.php';
+\Celeris\BrowserCache::remove();
+delete_transient('celeris_browser_cache_check');
+
 delete_option('celeris_preload_finished');
+delete_option('celeris_preload_full');
+delete_option('celeris_preload_key');
+delete_option('celeris_preload_kick');
+delete_option('celeris_preload_beat');
+delete_option('celeris_preload_stalled');
 delete_option('celeris_preload_schema');
+delete_option('celeris_vitals_schema');
+delete_option('celeris_vitals_quota');
 
 // File d'attente du préchargement.
 global $wpdb;
 $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . 'celeris_preload'); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+// Mesures Core Web Vitals.
+$wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . 'celeris_vitals'); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -19,6 +19,15 @@ namespace Celeris\Engine;
 final class Request
 {
 	/**
+	 * Navigateur mobile utilisé par le préchargement pour générer la version
+	 * mobile des pages (reconnu comme mobile par WordPress et par isMobile()).
+	 */
+	public const MOBILE_USER_AGENT = 'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Celeris preload';
+
+	/** Repères d'un navigateur mobile dans User-Agent, comme wp_is_mobile() de WordPress. */
+	private const MOBILE_MARKERS = ['Mobile', 'Android', 'Silk/', 'Kindle', 'BlackBerry', 'Opera Mini', 'Opera Mobi'];
+
+	/**
 	 * @param array<string, mixed> $server  Équivalent de $_SERVER.
 	 * @param array<string, mixed> $cookies Équivalent de $_COOKIE.
 	 * @param array<string, mixed> $config  Configuration générée par le plugin.
@@ -48,7 +57,7 @@ final class Request
 	 *
 	 * @param array<string, mixed> $config Configuration générée par le plugin.
 	 */
-	public static function forUrl(string $url, array $config): ?self
+	public static function forUrl(string $url, array $config, bool $mobile = false): ?self
 	{
 		$parts = parse_url($url);
 		if (!is_array($parts) || empty($parts['host'])) {
@@ -65,7 +74,7 @@ final class Request
 				'REQUEST_URI'    => $path . ($query !== '' ? '?' . $query : ''),
 				'QUERY_STRING'   => $query,
 				'HTTPS'          => ($parts['scheme'] ?? 'http') === 'https' ? 'on' : '',
-			],
+			] + ($mobile ? ['HTTP_USER_AGENT' => self::MOBILE_USER_AGENT] : []),
 			[],
 			$config
 		);
@@ -162,6 +171,53 @@ final class Request
 	}
 
 	/**
+	 * Visiteur sur un appareil mobile, selon la même règle que wp_is_mobile()
+	 * de WordPress (sans son filtre, indisponible avant le chargement de
+	 * WordPress) : en-tête Sec-CH-UA-Mobile s'il est présent, sinon repères
+	 * dans User-Agent. La version mobile d'une page est ainsi celle que
+	 * WordPress a produite pour un mobile.
+	 */
+	public function isMobile(): bool
+	{
+		if (array_key_exists('HTTP_SEC_CH_UA_MOBILE', $this->server)) {
+			return $this->serverString('HTTP_SEC_CH_UA_MOBILE') === '?1';
+		}
+
+		$agent = $this->serverString('HTTP_USER_AGENT');
+		if ($agent === '') {
+			return false;
+		}
+
+		foreach (self::MOBILE_MARKERS as $marker) {
+			if (str_contains($agent, $marker)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** Repère de l'agent du préchargement de Celeris (versions ordinateur et mobile). */
+	public const PRELOAD_AGENT = 'Celeris preload';
+
+	/**
+	 * Requête du préchargement de Celeris : elle doit régénérer une page
+	 * expirée, pas recevoir l'ancienne copie.
+	 */
+	public function isPreload(): bool
+	{
+		return str_contains($this->serverString('HTTP_USER_AGENT'), self::PRELOAD_AGENT);
+	}
+
+	/**
+	 * Version mobile séparée pour cette requête (réglage actif et visiteur mobile).
+	 */
+	public function usesMobileCopy(): bool
+	{
+		return !empty($this->config['mobile_separate']) && $this->isMobile();
+	}
+
+	/**
 	 * Méthode HTTP en majuscules.
 	 */
 	public function method(): string
@@ -243,18 +299,18 @@ final class Request
 			return null;
 		}
 
-		return self::fileFor($cacheDir, $host, $path, $this->isHttps());
+		return self::fileFor($cacheDir, $host, $path, $this->isHttps(), $this->usesMobileCopy());
 	}
 
 	/**
-	 * Fichier de cache pour un hôte, un chemin et un protocole donnés.
+	 * Fichier de cache pour un hôte, un chemin, un protocole et un type d'appareil donnés.
 	 *
 	 * Le format doit rester identique à celui de l'extrait nginx :
-	 * <cache>/<hôte><chemin>/index[-https].html
+	 * <cache>/<hôte><chemin>/index[-https][-mobile].html
 	 */
-	public static function fileFor(string $cacheDir, string $host, string $path, bool $https): string
+	public static function fileFor(string $cacheDir, string $host, string $path, bool $https, bool $mobile = false): string
 	{
-		return rtrim($cacheDir, '/') . '/' . $host . rtrim($path, '/') . '/index' . ($https ? '-https' : '') . '.html';
+		return rtrim($cacheDir, '/') . '/' . $host . rtrim($path, '/') . '/index' . ($https ? '-https' : '') . ($mobile ? '-mobile' : '') . '.html';
 	}
 
 	/**

@@ -1,0 +1,14 @@
+{
+  "id": "plugin-elementor-backgrounds",
+  "type": "plugin",
+  "name": "Elementor: background images",
+  "detect": { "plugin": "elementor/elementor.php" },
+  "verified": { "version": "4.4.2", "date": "2026-11-25", "source": "modules/lazyload/module.php: from the 2nd, 3rd or 4th container (screen height), background images are hidden until an inline script (lazyloadRunObserver) adds e-lazyloaded" },
+  "summary": "Background images of Elementor containers are shown as soon as the page opens. Very light: one small inline script.",
+  "without": "Background images of Elementor containers are missing until the visitor first moves the mouse, scrolls or touches the screen.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": ["lazyloadRunObserver"]
+  },
+  "wp_rocket": ["a8fc9fd1-f6d3-41eb-abe9-ef176de6d7e2"]
+}

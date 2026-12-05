@@ -32,13 +32,16 @@ final class Purger
 	/** @var array<string, true> */
 	private static array $pendingUrls = [];
 
+	/** @var array<string, true> */
+	private static array $pendingTrees = [];
+
 	private static bool $shutdownHooked = false;
 
 	/**
 	 * Programme le vidage complet du cache.
 	 *
 	 * @param bool $rebuildConfig Réécrire aussi la configuration du drop-in
-	 *                            (pages WooCommerce, permaliens… ont pu changer).
+	 *                            (pages exclues, permaliens… ont pu changer).
 	 */
 	public static function queueAll(bool $rebuildConfig = false): void
 	{
@@ -64,6 +67,19 @@ final class Purger
 	}
 
 	/**
+	 * Programme le vidage d'une adresse et de toutes les pages placées sous elle
+	 * (ex. toutes les pages d'une langue servie sous /en/).
+	 */
+	public static function queueTree(string $url): void
+	{
+		if ($url !== '') {
+			self::$pendingTrees[$url] = true;
+		}
+
+		self::hookShutdown();
+	}
+
+	/**
 	 * Programme le vidage des pages liées à un contenu.
 	 */
 	public static function queuePost(int $postId): void
@@ -79,11 +95,68 @@ final class Purger
 		}
 
 		$type = get_post_type_object($post->post_type);
-		if ($type === null || !$type->public) {
+		if ($type === null) {
+			return;
+		}
+
+		if (self::isSharedContentEdit($post, $type)) {
+			self::queueAll();
+			return;
+		}
+
+		if (!$type->public) {
 			return;
 		}
 
 		self::queueUrls(Urls::forPost($post));
+	}
+
+	/**
+	 * Élément commun à plusieurs pages, modifié dans l'administration.
+	 *
+	 * Un contenu sans page à lui (is_post_type_viewable() faux) mais
+	 * modifiable dans l'administration (show_ui) n'existe que pour être
+	 * inséré dans d'autres pages : en-tête, pied de page, bloc, modèle,
+	 * formulaire, bannière… On ne sait pas lesquelles : tout le cache est vidé.
+	 *
+	 * Seulement quand la modification vient d'un utilisateur qui a le droit de
+	 * modifier ce contenu, hors tâche planifiée : une commande passée, un
+	 * formulaire envoyé par un visiteur ou un traitement automatique ne vident
+	 * rien.
+	 */
+	/**
+	 * Types de contenus sans page à eux, modifiables dans l'administration
+	 * (affichage dans les réglages).
+	 *
+	 * @return list<string>
+	 */
+	public static function sharedContentTypes(): array
+	{
+		$types = [];
+
+		foreach (get_post_types([], 'objects') as $type) {
+			if ($type->show_ui && !is_post_type_viewable($type)) {
+				$types[] = $type->name;
+			}
+		}
+
+		return $types;
+	}
+
+	private static function isSharedContentEdit(\WP_Post $post, \WP_Post_Type $type): bool
+	{
+		$shared = $type->show_ui
+			&& !is_post_type_viewable($type)
+			&& !wp_doing_cron()
+			&& current_user_can('edit_post', $post->ID);
+
+		/**
+		 * Modification d'un élément commun qui vide tout le cache.
+		 *
+		 * @param bool     $shared Vrai si tout le cache est vidé.
+		 * @param \WP_Post $post   Contenu modifié.
+		 */
+		return (bool) apply_filters('celeris_cache_shared_content_edit', $shared, $post);
 	}
 
 	/**
@@ -97,7 +170,22 @@ final class Purger
 
 		if (self::$pendingAll) {
 			self::purgeAll();
-		} elseif (self::$pendingUrls !== []) {
+		} else {
+			foreach (array_keys(self::$pendingTrees) as $url) {
+				self::purgeTree($url);
+			}
+		}
+
+		if (!self::$pendingAll && self::$pendingUrls !== []) {
+			// Traductions : versions des pages dans les autres langues, lues dans leurs copies
+			// en cache (liens hreflang) avant de les supprimer. Un seul niveau : chaque page
+			// liste toutes ses langues.
+			foreach (array_keys(self::$pendingUrls) as $url) {
+				foreach (Alternates::ofCachedUrl((string) $url) as $alternate) {
+					self::$pendingUrls[$alternate] = true;
+				}
+			}
+
 			// URL à vider à chaque modification (réglage « Toujours vider ces URL »).
 			foreach (Settings::get()['always_purge_urls'] as $url) {
 				self::$pendingUrls[Settings::resolveUrl($url)] = true;
@@ -111,6 +199,7 @@ final class Purger
 		self::$pendingAll    = false;
 		self::$pendingConfig = false;
 		self::$pendingUrls   = [];
+		self::$pendingTrees  = [];
 	}
 
 	/**
@@ -177,6 +266,57 @@ final class Purger
 	}
 
 	/**
+	 * Vide immédiatement une adresse et toutes les pages placées sous elle.
+	 * L'accueil du site (ou une adresse au-dessus) revient à un vidage complet.
+	 *
+	 * @return bool false si l'adresse n'appartient pas au site.
+	 */
+	public static function purgeTree(string $url): bool
+	{
+		$parts = wp_parse_url($url);
+		if (!is_array($parts)) {
+			return false;
+		}
+
+		$host = Request::normalizeHost((string) ($parts['host'] ?? ''));
+		$path = Request::normalizePath((string) ($parts['path'] ?? '/'));
+
+		if ($host !== Config::host() || $path === null) {
+			return false;
+		}
+
+		$dir  = wp_normalize_path(rtrim(dirname(Request::fileFor(Config::cacheDir(), $host, $path, false)), '/\\'));
+		$home = wp_normalize_path(rtrim(Config::hostCacheDir() . trim(Config::homePath(), '/'), '/\\'));
+
+		// Pas plus bas que l'accueil : c'est alors tout le site.
+		if ($dir === $home || !str_starts_with($dir . '/', $home . '/')) {
+			self::purgeAll();
+			return true;
+		}
+
+		self::touchMarker();
+
+		if (is_dir($dir)) {
+			// Renommage d'abord, comme pour le vidage complet : les pages disparaissent d'un coup.
+			$trash = Config::cacheDir() . '.trash-' . $host . '-' . bin2hex(random_bytes(4));
+			if (@rename($dir, $trash)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				Filesystem::deleteTree($trash);
+			} else {
+				Filesystem::deleteTree($dir);
+			}
+		}
+
+		/**
+		 * Après le vidage d'une adresse et de toutes les pages placées sous elle.
+		 *
+		 * @param string $url Adresse vidée.
+		 */
+		do_action('celeris_cache_purged_tree', $url);
+
+		return true;
+	}
+
+	/**
 	 * Supprime les pages expirées (tâche planifiée horaire).
 	 *
 	 * Nécessaire quand nginx sert les fichiers directement : il ne connaît
@@ -184,22 +324,32 @@ final class Purger
 	 */
 	public static function purgeExpired(): void
 	{
-		$lifespan = Settings::get()['lifespan_hours'] * HOUR_IN_SECONDS;
+		$settings = Settings::get();
+		$lifespan = $settings['lifespan_hours'] * HOUR_IN_SECONDS;
+		// Pages expirées encore servies le temps de leur régénération : supprimées seulement après ce délai.
+		$grace = $lifespan > 0 ? Config::staleGrace($settings) : 0;
 
-		$deleted = Filesystem::deleteOlderThan(Config::hostCacheDir(), $lifespan);
+		$deleted = Filesystem::deleteOlderThan(Config::hostCacheDir(), $lifespan > 0 ? $lifespan + $grace : 0);
+
+		// Pages contenant des jetons de sécurité : durée de vie plus courte (voir Nonces).
+		$deleted += Filesystem::deleteNoncePagesOlderThan(Config::hostCacheDir(), Nonces::safeLifespan());
 
 		// Restes d'un vidage complet interrompu.
 		foreach (glob(Config::cacheDir() . '.trash-*', GLOB_ONLYDIR) ?: [] as $trash) {
 			Filesystem::deleteTree($trash);
 		}
 
-		if ($deleted > 0) {
+		// Pages expirées gardées (servies en attendant) : le préchargement doit les régénérer.
+		$stale = $grace > 0 ? Filesystem::countPagesOlderThan(Config::hostCacheDir(), $lifespan) : 0;
+
+		if ($deleted > 0 || $stale > 0) {
 			/**
 			 * Après la suppression des pages expirées : déclenche le préchargement.
 			 *
 			 * @param int $deleted Nombre de fichiers supprimés.
+			 * @param int $stale   Nombre de pages expirées encore servies, à régénérer.
 			 */
-			do_action('celeris_cache_purged_expired', $deleted);
+			do_action('celeris_cache_purged_expired', $deleted, $stale);
 		}
 	}
 
@@ -207,8 +357,9 @@ final class Purger
 	 * Types de contenus affichés sur tout le site (blocs réutilisables,
 	 * modèles, menus) : leur modification vide tout le cache.
 	 *
-	 * Complétés par les modules de compatibilité (thèmes, constructeurs)
-	 * et par le réglage « Types de contenus qui vident tout le cache ».
+	 * Complétés par le réglage « Types de contenus qui vident tout le cache »
+	 * et le filtre celeris_cache_global_post_types. Les éléments sans page à
+	 * eux (thèmes, constructeurs) sont traités par isSharedContentEdit().
 	 *
 	 * @return list<string>
 	 */
@@ -241,7 +392,7 @@ final class Purger
 	{
 		if (!self::$shutdownHooked) {
 			// Deux passages : tôt (avant l'envoi de la page) et tout à la fin, pour les vidages
-			// demandés par d'autres fonctions de shutdown (ex. synchronisation de stock WooCommerce).
+			// demandés par d'autres fonctions de shutdown (ex. synchronisation de stock d'une boutique).
 			add_action('shutdown', [self::class, 'flush'], 0);
 			add_action('shutdown', [self::class, 'flush'], PHP_INT_MAX - 1);
 			self::$shutdownHooked = true;
@@ -255,7 +406,7 @@ final class Purger
 	{
 		$marker = \Celeris\Engine\PageCache::purgeMarker(Config::cacheDir(), Config::host());
 
-		if (wp_mkdir_p(Config::cacheDir())) {
+		if (\Celeris\Engine\PageCache::makeDir(Config::cacheDir())) {
 			@touch($marker); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		}
 	}

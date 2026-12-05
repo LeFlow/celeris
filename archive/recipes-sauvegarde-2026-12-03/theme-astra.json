@@ -1,0 +1,14 @@
+{
+  "id": "theme-astra",
+  "type": "theme",
+  "name": "Astra: header on mobile",
+  "detect": { "theme": "astra" },
+  "verified": { "version": "4.14.3", "date": "2026-11-25", "source": "inc/markup-extras.php: the header layout class (ast-header-break-point or ast-desktop) is chosen on the server from the visitor's device (wp_is_mobile); a cached page is the same for every device. inc/core/class-astra-enqueue-scripts.php (set_header_break_point_early, since Astra 4.13.1): a tiny inline script corrects the class from the screen width before the first display, written for cached pages and deferred scripts. Without it, mobile visitors see the desktop header until their first interaction. The full theme script (frontend.min.js) can stay delayed: the mobile menu opens at the first tap." },
+  "summary": "The header has its mobile layout (logo spacing, menu button) as soon as the page opens. Very light: a tiny inline script that Astra (4.13.1 or later) provides for cached pages.",
+  "without": "On mobile, the header may keep its computer layout until the visitor's first gesture, then change.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": ["apply(isMobile)"]
+  },
+  "wp_rocket": ["03a9cc62-c167-447d-beb2-65c76c96b056"]
+}

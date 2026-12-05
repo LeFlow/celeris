@@ -40,6 +40,11 @@ final class RestController
 			'/settings/reset' => ['POST', 'resetSettings'],
 			'/settings/export' => ['GET', 'exportSettings'],
 			'/settings/import' => ['POST', 'importSettings'],
+			'/settings/import-rocket' => ['POST', 'importRocket'],
+			'/browser-cache'  => ['GET', 'browserCache'],
+			'/browser-cache/check' => ['POST', 'browserCacheCheck'],
+			'/vitals'         => ['GET', 'vitals'],
+			'/vitals/clear'   => ['POST', 'clearVitals'],
 			'/purge'          => ['POST', 'purge'],
 			'/pages'          => ['GET', 'pages'],
 			'/diagnose'       => ['POST', 'diagnose'],
@@ -55,6 +60,14 @@ final class RestController
 			'/preload/stop'   => ['POST', 'preloadStop'],
 			'/preload/retry'  => ['POST', 'preloadRetry'],
 			'/preload/tick'   => ['POST', 'preloadTick'],
+			'/assistant/start'  => ['POST', 'assistantStart'],
+			'/assistant/save'   => ['POST', 'assistantSave'],
+			'/assistant/delete' => ['POST', 'assistantDelete'],
+			'/assistant/checked' => ['POST', 'assistantChecked'],
+			'/recipes/kept/delete' => ['POST', 'keptDelete'],
+			'/webp'             => ['GET', 'webpStatus'],
+			'/webp/run'         => ['POST', 'webpRun'],
+			'/webp/delete'      => ['POST', 'webpDelete'],
 		];
 
 		foreach ($routes as $route => [$method, $callback]) {
@@ -129,6 +142,175 @@ final class RestController
 		return new \WP_REST_Response([
 			'settings' => Settings::get(),
 			'message'  => __('The settings have been imported.', 'celeris-cache'),
+		]);
+	}
+
+	/**
+	 * Import d'un export WP Rocket : aperçu (apply = false), puis application.
+	 * Corps : { settings: contenu du fichier, apply: bool }.
+	 */
+	public static function importRocket(\WP_REST_Request $request): \WP_REST_Response
+	{
+		$body     = $request->get_json_params();
+		$contents = is_array($body) ? ($body['settings'] ?? null) : null;
+
+		if (!RocketImport::isRocketExport($contents)) {
+			return new \WP_REST_Response(['message' => __('The file is neither a Celeris nor a WP Rocket settings export.', 'celeris-cache')], 400);
+		}
+
+		$apply  = !empty($body['apply']);
+		$report = RocketImport::run($contents, $apply);
+
+		return new \WP_REST_Response([
+			'report'   => $report,
+			'settings' => Settings::get(),
+			'message'  => $apply
+				? __('The WP Rocket settings have been imported.', 'celeris-cache')
+				: __('Preview of the import: nothing has been changed yet.', 'celeris-cache'),
+		]);
+	}
+
+	/**
+	 * Cache navigateur : en-têtes réellement servis (dernier contrôle, une heure au plus).
+	 */
+	public static function browserCache(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(\Celeris\BrowserCache::check());
+	}
+
+	/**
+	 * Cache navigateur : nouveau contrôle immédiat.
+	 */
+	public static function browserCacheCheck(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(\Celeris\BrowserCache::check(true));
+	}
+
+	/**
+	 * Mesures Core Web Vitals des visiteurs.
+	 */
+	public static function vitals(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(\Celeris\Vitals\Store::report());
+	}
+
+	/**
+	 * Assistant de compatibilité : jeton d'analyse et paramètres des pages sondées.
+	 */
+	public static function assistantStart(): \WP_REST_Response
+	{
+		return new \WP_REST_Response([
+			'token'     => \Celeris\Recipes\Assistant::createToken(),
+			'param'     => \Celeris\Recipes\Assistant::PARAM,
+			'paramMode' => \Celeris\Recipes\Assistant::PARAM_MODE,
+			'paramKeep' => \Celeris\Recipes\Assistant::PARAM_KEEP,
+			'paramBare' => \Celeris\Recipes\Assistant::PARAM_BARE,
+			'home'      => home_url('/'),
+		]);
+	}
+
+	/**
+	 * Assistant : enregistre la recette proposée (sans l'activer).
+	 */
+	public static function assistantSave(\WP_REST_Request $request): \WP_REST_Response
+	{
+		$recipe = \Celeris\Recipes\Assistant::save($request->get_param('keywords'), $request->get_param('report'));
+
+		// Écarts restants couverts par la recette du site : les recettes appliquées pendant l'analyse sont contrôlées.
+		if (empty($request->get_param('bare'))) {
+			\Celeris\Recipes\Recipes::recordSiteCheck();
+		}
+
+		// Analyse faite : référence des scripts des pages pour la surveillance des mises à jour.
+		\Celeris\Recipes\UpdateWatch::recordAnalysis();
+
+		return new \WP_REST_Response([
+			'message' => __('The recipe of the site has been saved. To apply it, disable its switch, save, then check your pages.', 'celeris-cache'),
+			'recipe'  => $recipe,
+		]);
+	}
+
+	/**
+	 * Assistant : analyse sans aucun écart, faite avec les recettes activées.
+	 * Les recettes appliquées sont notées comme contrôlées sur ce site, avec
+	 * la version installée de leur plugin ou thème.
+	 */
+	public static function assistantChecked(\WP_REST_Request $request): \WP_REST_Response
+	{
+		// Analyse sans écart : référence des scripts des pages pour la surveillance des mises à jour.
+		\Celeris\Recipes\UpdateWatch::recordAnalysis();
+
+		if (!empty($request->get_param('bare'))) {
+			return new \WP_REST_Response(['recorded' => false]);
+		}
+
+		\Celeris\Recipes\Recipes::recordSiteCheck();
+
+		return new \WP_REST_Response(['recorded' => true]);
+	}
+
+	/**
+	 * Assistant : supprime la recette du site.
+	 */
+	public static function assistantDelete(): \WP_REST_Response
+	{
+		\Celeris\Recipes\Assistant::delete();
+
+		return new \WP_REST_Response(['message' => __('The recipe of the site has been deleted.', 'celeris-cache')]);
+	}
+
+	/**
+	 * Supprime les ajouts conservés des recettes retirées du catalogue.
+	 */
+	public static function keptDelete(): \WP_REST_Response
+	{
+		\Celeris\Recipes\Recipes::deleteKept();
+
+		return new \WP_REST_Response(['message' => __('What was kept from the removed recipes has been deleted.', 'celeris-cache')]);
+	}
+
+	/**
+	 * Copies WebP des images existantes : état.
+	 */
+	public static function webpStatus(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(\Celeris\Optimizer\WebpCopies::status());
+	}
+
+	/**
+	 * Copies WebP : un lot de conversion pendant que l'écran est ouvert.
+	 */
+	public static function webpRun(): \WP_REST_Response
+	{
+		$result = \Celeris\Optimizer\WebpCopies::batch(12.0);
+		if (!$result['finished']) {
+			\Celeris\Optimizer\WebpCopies::schedule(60);
+		}
+
+		// Livraison contrôlée seulement à la fin (deux requêtes au site).
+		return new \WP_REST_Response(['batch' => $result] + \Celeris\Optimizer\WebpCopies::status($result['finished']));
+	}
+
+	/**
+	 * Copies WebP : suppression de toutes les copies.
+	 */
+	public static function webpDelete(): \WP_REST_Response
+	{
+		$deleted = \Celeris\Optimizer\WebpCopies::deleteAll();
+
+		return new \WP_REST_Response([
+			/* translators: %d: number of files. */
+			'message' => sprintf(_n('%d WebP copy deleted.', '%d WebP copies deleted.', $deleted, 'celeris-cache'), $deleted),
+		] + \Celeris\Optimizer\WebpCopies::status());
+	}
+
+	public static function clearVitals(): \WP_REST_Response
+	{
+		\Celeris\Vitals\Store::clear();
+
+		return new \WP_REST_Response([
+			'message' => __('The measurements have been deleted.', 'celeris-cache'),
+			'vitals'  => \Celeris\Vitals\Store::report(),
 		]);
 	}
 
@@ -314,20 +496,21 @@ final class RestController
 	}
 
 	/**
-	 * Fait avancer le préchargement pendant que l'écran est ouvert, sans
-	 * attendre WP-Cron (désactivé sur certains serveurs).
+	 * Suivi de la progression : relance la chaîne de lots si elle s'est
+	 * arrêtée, ou fait avancer le préchargement si le serveur bloque les
+	 * appels du site à lui-même.
 	 */
 	public static function preloadTick(): \WP_REST_Response
 	{
 		// Respecte la vitesse réglée : l'écran appelle cette route toutes les 3 s (20 fois par minute).
 		$perTick = max(1, (int) ceil(Settings::get()['preload_rate'] / 20));
-		Preloader::runBatch(8.0, $perTick);
+		Preloader::tick($perTick);
 
 		return new \WP_REST_Response(self::preloadData());
 	}
 
 	/**
-	 * État du préchargement, avec les raisons d'échec en clair.
+	 * État du préchargement, avec les raisons d'échec et d'exclusion en clair.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -335,31 +518,92 @@ final class RestController
 	{
 		$data = Preloader::status();
 
-		$data['failures'] = array_map(
-			static function (array $failure): array {
-				$message = $failure['message'];
-
-				// Codes techniques (redirect, no-store…) : explication en clair.
-				if (preg_match('/^[a-z_-]+$/', $message) === 1) {
-					$message = $message === 'not-stored'
-						? __('The page was not stored in the cache, for an unknown reason.', 'celeris-cache')
-						: Inspector::reasonText($message);
-				} elseif (str_starts_with($message, 'HTTP 3')) {
-					/* translators: %s: HTTP status and redirection target. */
-					$message = sprintf(__('Redirected for anonymous visitors (%s): pages reserved to logged-in users cannot be cached.', 'celeris-cache'), $message);
-				}
-
-				return ['url' => $failure['url'], 'message' => $message];
-			},
-			$data['failures']
-		);
+		foreach (['failures', 'excluded'] as $list) {
+			$data[$list] = array_map(
+				static fn(array $row): array => ['url' => $row['url'], 'message' => self::preloadReason($row['message'])],
+				$data[$list]
+			);
+		}
 
 		return $data;
 	}
 
+	/**
+	 * Raison d'échec ou d'exclusion du préchargement, en clair.
+	 */
+	private static function preloadReason(string $message): string
+	{
+		// Codes techniques (redirect, no-store…).
+		if (preg_match('/^[a-z_-]+$/', $message) === 1) {
+			return $message === 'not-stored'
+				? __('The page was not stored in the cache, for an unknown reason.', 'celeris-cache')
+				: Inspector::reasonText($message);
+		}
+
+		if (!str_starts_with($message, 'HTTP 3')) {
+			return $message;
+		}
+
+		// « HTTP 301 → https://… » : destination de la redirection.
+		$target     = trim((string) (explode('→', $message, 2)[1] ?? ''));
+		$targetHost = strtolower((string) wp_parse_url($target, PHP_URL_HOST));
+		$siteHost   = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+
+		if ($targetHost !== '' && $targetHost !== $siteHost) {
+			/* translators: %s: HTTP status and redirection target. */
+			return sprintf(__('Redirected to another site (%s). A redirection is never cached. If this is not expected, check the redirection rules of the site (redirection plugin, .htaccess, nginx).', 'celeris-cache'), $message);
+		}
+
+		if (self::isLoginUrl($target)) {
+			/* translators: %s: HTTP status and redirection target. */
+			return sprintf(__('Redirected for anonymous visitors (%s): pages reserved to logged-in users cannot be cached.', 'celeris-cache'), $message);
+		}
+
+		/* translators: %s: HTTP status and redirection target. */
+		return sprintf(__('Redirected (%s). A redirection is never cached; if this address is no longer used, this is not a problem.', 'celeris-cache'), $message);
+	}
+
+	/**
+	 * Destination de connexion : wp-login.php, adresse ajoutée par le filtre
+	 * celeris_login_urls, ou adresse qui contient un mot de connexion ou
+	 * d'espace client (mon-compte, login…).
+	 */
+	private static function isLoginUrl(string $url): bool
+	{
+		$path = (string) wp_parse_url($url, PHP_URL_PATH);
+		if ($path === '') {
+			return false;
+		}
+
+		/**
+		 * Adresses des pages de connexion (en plus de wp-login.php).
+		 *
+		 * @param list<string> $urls
+		 */
+		$urls   = (array) apply_filters('celeris_login_urls', [wp_login_url()]);
+		$logins = array_map(static fn($login): string => (string) wp_parse_url((string) $login, PHP_URL_PATH), $urls);
+
+		// Jamais l'accueil (une page de connexion absente peut renvoyer l'accueil).
+		foreach (array_filter(array_map('untrailingslashit', $logins)) as $login) {
+			if (untrailingslashit($path) === $login) {
+				return true;
+			}
+		}
+
+		// Page de connexion d'une boutique ou d'un espace membre, reconnue à son adresse.
+		$words = preg_split('/[^a-z0-9]+/', strtolower(remove_accents(rawurldecode($path))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+		return array_intersect($words, self::LOGIN_WORDS) !== [];
+	}
+
+	/** Mots des adresses de connexion et d'espace client (mots entiers du chemin). */
+	private const LOGIN_WORDS = ['login', 'signin', 'connexion', 'connect', 'account', 'compte', 'member', 'members', 'membre', 'membres', 'espace', 'client', 'customer', 'anmelden', 'konto'];
+
 	public static function repair(): \WP_REST_Response
 	{
 		delete_transient(Lifecycle::NOTICE_TRANSIENT);
+		// Dossiers de cache des autres outils vus à cet instant : plus signalés tant qu'ils ne changent pas.
+		\Celeris\Compat\Conflicts::resetSeen();
 		$ok = Lifecycle::setup();
 		Purger::purgeAll();
 

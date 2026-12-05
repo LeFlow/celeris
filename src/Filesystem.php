@@ -120,6 +120,74 @@ final class Filesystem
 	}
 
 	/**
+	 * Nombre de pages (fichiers .html) plus anciennes que la durée indiquée.
+	 */
+	public static function countPagesOlderThan(string $dir, int $seconds): int
+	{
+		$dir = rtrim($dir, '/\\');
+
+		if ($seconds <= 0 || !is_dir($dir)) {
+			return 0;
+		}
+
+		$limit = time() - $seconds;
+		$count = 0;
+
+		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+
+		foreach ($iterator as $item) {
+			/** @var \SplFileInfo $item */
+			if ($item->isFile() && str_ends_with($item->getFilename(), '.html') && $item->getMTime() < $limit) {
+				++$count;
+			}
+		}
+
+		return $count;
+	}
+
+	/**
+	 * Supprime les pages accompagnées d'un fichier « .nonces » (jetons de sécurité)
+	 * plus anciennes que la durée indiquée, avec leur version gzip.
+	 *
+	 * @return int Nombre de pages supprimées.
+	 */
+	public static function deleteNoncePagesOlderThan(string $dir, int $seconds): int
+	{
+		$dir = rtrim($dir, '/\\');
+
+		if ($seconds <= 0 || !is_dir($dir) || !self::isManagedPath($dir . '/')) {
+			return 0;
+		}
+
+		$limit   = time() - $seconds;
+		$deleted = 0;
+
+		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+
+		foreach ($iterator as $item) {
+			/** @var \SplFileInfo $item */
+			$marker = $item->getPathname();
+			if (!$item->isFile() || !str_ends_with($marker, '.nonces')) {
+				continue;
+			}
+
+			$page = substr($marker, 0, -strlen('.nonces'));
+			if (is_file($page) && (int) filemtime($page) >= $limit) {
+				continue;
+			}
+
+			foreach ([$page, $page . '.gz', $marker] as $file) {
+				if (is_file($file)) {
+					@unlink($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- suppression concurrente possible.
+				}
+			}
+			++$deleted;
+		}
+
+		return $deleted;
+	}
+
+	/**
 	 * Taille et nombre de pages du cache (pour l'écran d'administration).
 	 *
 	 * @return array{files: int, bytes: int}

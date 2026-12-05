@@ -1,0 +1,14 @@
+{
+  "id": "plugin-spectra-animations",
+  "type": "plugin",
+  "name": "Spectra: animations",
+  "detect": { "plugin": "ultimate-addons-for-gutenberg/ultimate-addons-for-gutenberg.php" },
+  "verified": { "version": "2.20.7", "date": "2026-11-25", "source": "classes/class-uagb-init-blocks.php: a block with an animation (UAGAnimationType) gets a data-aos wrapper, kept at opacity 0 until assets/js/aos.min.js and assets/js/spectra-animations.min.js (handles uagb-aos-js, uagb-animation-js; no jQuery) add aos-animate" },
+  "summary": "Blocks with a Spectra animation are visible as soon as the page opens. Light: two small scripts without jQuery, only on the pages that use animations.",
+  "without": "Animated blocks stay invisible until the visitor's first gesture.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": ["uagb-aos-js", "uagb-animation-js"]
+  },
+  "pages_containing": ["uagb-aos-js"]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "plugin-slider-revolution",
+  "type": "plugin",
+  "name": "Slider Revolution: slideshows",
+  "detect": { "plugin": "revslider/revslider.php" },
+  "verified": { "version": "6.8.1", "date": "2026-11-25", "source": "Slideshows of the version 6 engine (includes/output.sr6.class.php, markup <rs-module-wrap>): sr6/assets/js/rbtools.min.js and rs6.min.js (with jQuery), add-ons in their own plugins (revslider-<name>-addon), inline scripts setREVStartSize (size of the slideshow), window.RS_MODULES (start) and revslider_showDoubleJqueryError. Delayed: the slideshow has no height and stays hidden until the first interaction, then pushes the content down. Checked on the test site with a slideshow exported from a site: without this recipe, empty first screen; with it, identical to the page without delayed scripts. WP Rocket 3.24.1 one-click exclusion « Revolution Slider » applies the same keywords to every page." },
+  "summary": "Slideshows are displayed and start as soon as the page opens. jQuery and the slideshow scripts then run while the page loads, only on the pages with a slideshow.",
+  "without": "Slideshows stay hidden, without height, until the visitor's first gesture, then appear and push the content down.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["/wp-includes/js/jquery/jquery", "/revslider/sr6/assets/js/", "/plugins/revslider-", "setREVStartSize", "RS_MODULES", "revslider_showDoubleJqueryError"]
+  },
+  "pages_containing": ["<rs-module-wrap"],
+  "wp_rocket": ["b4055250-5813-400f-b663-d390fee989e4"]
+}

@@ -51,12 +51,14 @@ final class Heartbeat
 			return 'editor';
 		}
 
-		// Commande WooCommerce (HPOS) en modification : le verrou anti-modification
-		// simultanée passe par Heartbeat, comme dans l'éditeur.
-		// phpcs:ignore WordPress.Security.NonceVerification -- simple lecture du contexte.
-		$page   = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
-		$action = isset($_GET['action']) ? sanitize_key(wp_unslash($_GET['action'])) : '';
-		if ($pagenow === 'admin.php' && $page === 'wc-orders' && in_array($action, ['edit', 'new'], true)) {
+		/**
+		 * Écran d'administration qui modifie un contenu hors de l'éditeur de
+		 * WordPress (commande d'une boutique…) : son verrou anti-modification
+		 * simultanée passe par Heartbeat, il est traité comme l'éditeur.
+		 *
+		 * @param bool $editor
+		 */
+		if ((bool) apply_filters('celeris_heartbeat_is_editor', false)) {
 			return 'editor';
 		}
 

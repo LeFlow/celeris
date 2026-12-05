@@ -1,0 +1,13 @@
+{
+  "id": "service-google-analytics",
+  "type": "service",
+  "name": "Google Analytics (analytics.js)",
+  "verified": { "date": "2026-11-25", "source": "Universal Analytics loader (google-analytics.com/analytics.js, ga() calls); WP Rocket 3.24.1 one-click exclusion « Google Analytics »" },
+  "summary": "Visits are counted as soon as the page opens, even when the visitor leaves without any gesture. The statistics script runs while the page loads.",
+  "without": "Visitors who leave without any gesture are not counted: statistics lower than reality.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["google-analytics.com/analytics.js", "ga('", "ga( '"]
+  },
+  "wp_rocket": ["2499bb90-0753-4b2b-9bd4-1525f94c7437"]
+}

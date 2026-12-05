@@ -1,0 +1,15 @@
+{
+  "id": "plugin-wp-go-maps",
+  "type": "plugin",
+  "name": "WP Go Maps: map at page load",
+  "detect": { "plugin": "wp-google-maps/wpGoogleMaps.php" },
+  "verified": { "version": "10.2.06", "date": "2026-11-25", "source": "js/v8/wp-google-maps.min.js and the libraries of lib/ (with jQuery, settings in wpgmza-js-extra and wpgmza_data-js-extra) draw the map, with the Google Maps engine (maps.google.com/maps/api/js) or OpenLayers. Delayed: the map keeps its size (no layout shift) but stays blank until the first interaction." },
+  "summary": "Maps are drawn as soon as the page opens. jQuery and the map engine then load while the page loads, only on the pages with a map. Useful only when a map is in the first screen.",
+  "without": "Maps are drawn at the visitor's first gesture: lighter, and enough for a map lower in the page.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["/wp-includes/js/jquery/jquery", "/plugins/wp-google-maps/", "wpgmza", "maps.google.com/maps/api/js", "maps.googleapis.com"]
+  },
+  "pages_containing": ["wpgmza-js-extra"],
+  "wp_rocket": ["6a28aae5-ef91-43fc-8204-92e3a25642b4"]
+}

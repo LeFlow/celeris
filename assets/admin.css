@@ -574,6 +574,42 @@
 	border-top: 1px solid #f0f0f1;
 }
 
+.cel-legend {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid #f0f0f1;
+	color: #646970;
+	font-size: 12px;
+}
+
+.cel-legend-title {
+	margin: 0 0 6px;
+	font-weight: 600;
+}
+
+.cel-legend ul {
+	margin: 0;
+}
+
+.cel-legend li {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin-bottom: 4px;
+}
+
+.cel-legend .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	flex: none;
+}
+
+.cel-legend .is-ok .dashicons { color: var(--cel-ok); }
+.cel-legend .is-ko .dashicons { color: var(--cel-ko); }
+.cel-legend .is-warn .dashicons { color: var(--cel-warn); }
+.cel-legend .is-info .dashicons { color: var(--cel-accent); }
+
 /* Outils ------------------------------------------------------------- */
 
 .cel-steps {
@@ -954,6 +990,18 @@
 	color: var(--cel-warn);
 }
 
+.cel-notice-inline p {
+	margin: 0 0 6px;
+}
+
+.cel-notice-inline p:last-child {
+	margin-bottom: 0;
+}
+
+.cel-notice-inline code {
+	word-break: break-all;
+}
+
 .cel-table-failures td {
 	vertical-align: top;
 }
@@ -961,6 +1009,96 @@
 .cel-table-failures td:first-child {
 	width: 40%;
 	word-break: break-all;
+}
+
+.cel-excluded summary {
+	color: var(--cel-muted);
+}
+
+/* Core Web Vitals ----------------------------------------------------- */
+
+.cel-vitals-site {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 16px;
+	margin: 12px 0 20px;
+}
+
+.cel-vitals-device {
+	border: 1px solid var(--cel-border);
+	border-radius: var(--cel-radius);
+	padding: 14px 18px;
+}
+
+.cel-vitals-device h4 {
+	margin: 0 0 10px;
+}
+
+.cel-vitals-device dl {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 6px 14px;
+	margin: 0;
+}
+
+.cel-vitals-device dt {
+	font-weight: 600;
+}
+
+.cel-vitals-device dd {
+	margin: 0;
+}
+
+.cel-cwv {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 999px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.cel-cwv.is-good { color: var(--cel-ok); background: var(--cel-ok-soft); }
+.cel-cwv.is-ni { color: var(--cel-warn); background: var(--cel-warn-soft); }
+.cel-cwv.is-poor { color: var(--cel-ko); background: var(--cel-ko-soft); }
+
+.cel-table-vitals td {
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+.cel-table-vitals td:first-child {
+	width: 40%;
+}
+
+.cel-table-vitals + .description {
+	margin-top: 12px;
+}
+
+/* Import WP Rocket ---------------------------------------------------- */
+
+.cel-import-report {
+	margin-top: 20px;
+}
+
+.cel-import-report h4 {
+	margin: 20px 0 8px;
+}
+
+.cel-import-skipped-title {
+	color: var(--cel-warn);
+}
+
+.cel-table-import td {
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+.cel-table-import td:first-child {
+	width: 30%;
+}
+
+.cel-import-note {
+	color: var(--cel-muted);
 }
 
 /* Maintenance -------------------------------------------------------- */
@@ -1038,4 +1176,383 @@
 
 .cel-autoload-total.is-ko {
 	color: var(--cel-ko);
+}
+
+/* Cache navigateur : état des en-têtes réellement servis. */
+.cel-browser-cache {
+	margin: 0 0 12px;
+}
+
+.cel-browser-cache-state {
+	margin: 0 0 8px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--cel-warn-soft);
+}
+
+.cel-browser-cache-state.is-ok {
+	background: var(--cel-ok-soft);
+}
+
+.cel-browser-cache-state .button-link {
+	margin-left: 6px;
+}
+
+/* Assistant de compatibilité */
+.cel-assistant-status {
+	min-height: 1.5em;
+	color: var(--cel-muted);
+}
+
+.cel-assistant-stage {
+	margin: 8px 0 12px;
+}
+
+.cel-assistant-frame {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--cel-border);
+	border-radius: 6px;
+	background: #fff;
+	pointer-events: none;
+}
+
+.cel-assistant-frame iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border: 0;
+	transform-origin: 0 0;
+	pointer-events: none;
+}
+
+.cel-assistant-page {
+	margin: 6px 0;
+}
+
+.cel-assistant-page summary {
+	cursor: pointer;
+	font-weight: 600;
+	word-break: break-all;
+}
+
+.cel-assistant-page .description,
+.cel-assistant-page .cel-chips {
+	margin: 4px 0 4px 16px;
+}
+
+.cel-assistant-summary {
+	margin-top: 12px;
+	font-weight: 600;
+}
+
+/* Recherche dans l'écran (en-tête) */
+.cel-search {
+	position: relative;
+	flex: 1 1 320px;
+	max-width: 620px;
+	display: flex;
+	align-items: center;
+}
+
+.cel-search > .dashicons {
+	position: absolute;
+	left: 10px;
+	color: var(--cel-muted);
+	pointer-events: none;
+}
+
+.cel-search .cel-search-input {
+	width: 100%;
+	min-height: 38px;
+	padding: 6px 40px 6px 36px;
+	border: 1px solid var(--cel-border);
+	border-radius: 8px;
+	background: #f6f7f7;
+	font-size: 14px;
+}
+
+.cel-search .cel-search-input:focus {
+	background: #fff;
+	border-color: var(--cel-accent);
+	box-shadow: 0 0 0 1px var(--cel-accent);
+	outline: none;
+}
+
+.cel-search-key {
+	position: absolute;
+	right: 10px;
+	padding: 0 6px;
+	border: 1px solid var(--cel-border);
+	border-radius: 4px;
+	background: #fff;
+	color: var(--cel-muted);
+	font-size: 11px;
+	line-height: 18px;
+	pointer-events: none;
+}
+
+.cel-search-input:focus ~ .cel-search-key {
+	display: none;
+}
+
+.cel-search-results {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	right: 0;
+	z-index: 1000;
+	max-height: 70vh;
+	overflow-y: auto;
+	margin: 0;
+	padding: 6px;
+	list-style: none;
+	background: #fff;
+	border: 1px solid var(--cel-border);
+	border-radius: 10px;
+	box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+.cel-search-result {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.cel-search-result.is-active,
+.cel-search-result:hover {
+	background: var(--cel-accent-soft);
+}
+
+.cel-search-path {
+	display: block;
+	font-size: 12px;
+	color: var(--cel-muted);
+}
+
+.cel-search-path strong {
+	color: var(--cel-text);
+	font-size: 13px;
+}
+
+.cel-search-snippet {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+	color: var(--cel-muted);
+}
+
+.cel-search-snippet mark {
+	background: #fde68a;
+	color: inherit;
+	border-radius: 2px;
+}
+
+.cel-search-empty {
+	margin: 0;
+	padding: 10px;
+	color: var(--cel-muted);
+}
+
+/* Réglage ouvert depuis la recherche : brièvement mis en évidence. */
+.cel-search-hit {
+	animation: cel-search-hit 2.4s ease-out;
+	border-radius: 8px;
+}
+
+@keyframes cel-search-hit {
+	0%, 35% {
+		background: var(--cel-accent-soft);
+		box-shadow: 0 0 0 4px var(--cel-accent-soft);
+	}
+	100% {
+		background: transparent;
+		box-shadow: 0 0 0 4px transparent;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cel-search-hit {
+		animation: none;
+		outline: 2px solid var(--cel-accent);
+	}
+}
+
+/* Assistant : explication, choix des pages, progression, résultats */
+.cel-assistant-intro {
+	margin-bottom: 16px;
+	padding: 12px 16px;
+	background: var(--cel-accent-soft);
+	border-radius: 8px;
+}
+
+.cel-assistant-intro p {
+	margin: 0 0 8px;
+}
+
+.cel-assistant-steps {
+	margin: 0 0 8px 20px;
+}
+
+.cel-assistant-steps li {
+	margin-bottom: 4px;
+}
+
+.cel-assistant-pages {
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+}
+
+.cel-assistant-page-choice {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 4px 0;
+}
+
+.cel-assistant-page-choice code {
+	font-size: 12px;
+	color: var(--cel-muted);
+	background: transparent;
+}
+
+.cel-assistant-other {
+	margin-top: 10px;
+}
+
+.cel-assistant-pages textarea {
+	max-width: 680px;
+}
+
+.cel-assistant-bare-help {
+	display: block;
+	margin: 2px 0 0 24px;
+}
+
+.cel-assistant-progress {
+	height: 6px;
+	max-width: 680px;
+	margin: 4px 0;
+	background: var(--cel-border);
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+.cel-assistant-progress span {
+	display: block;
+	width: 0;
+	height: 100%;
+	background: var(--cel-accent);
+	transition: width 0.4s ease;
+}
+
+.cel-assistant-page summary .dashicons {
+	margin-right: 4px;
+	vertical-align: text-bottom;
+}
+
+.cel-assistant-page.is-ok summary .dashicons {
+	color: var(--cel-ok);
+}
+
+.cel-assistant-page.is-found summary .dashicons {
+	color: var(--cel-warn);
+}
+
+.cel-assistant-page.is-error summary .dashicons {
+	color: var(--cel-ko);
+}
+
+.cel-assistant-verdict {
+	font-weight: 400;
+	color: var(--cel-muted);
+}
+
+.cel-assistant-url {
+	margin: 4px 0 4px 24px;
+	font-size: 12px;
+	color: var(--cel-muted);
+	word-break: break-all;
+}
+
+.cel-assistant-page .cel-assistant-diff {
+	margin-left: 40px;
+	margin-top: 0;
+	margin-bottom: 0;
+}
+
+/* Recettes et réglages : activé / désactivé, effet sur la vitesse ------ */
+
+:is(.cel-recipe, .cel-states) .cel-field-text p.cel-recipe-state {
+	margin: 4px 0 0;
+	padding-left: 10px;
+	border-left: 3px solid var(--cel-border);
+	color: var(--cel-muted);
+	opacity: 0.7;
+}
+
+:is(.cel-recipe, .cel-states):has(.cel-switch input:checked) .cel-recipe-on,
+:is(.cel-recipe, .cel-states):not(:has(.cel-switch input:checked)) .cel-recipe-off {
+	color: var(--cel-text);
+	opacity: 1;
+}
+
+:is(.cel-recipe, .cel-states):has(.cel-switch input:checked) .cel-recipe-on {
+	border-left-color: var(--cel-ok);
+}
+
+:is(.cel-recipe, .cel-states):not(:has(.cel-switch input:checked)) .cel-recipe-off {
+	border-left-color: var(--cel-warn);
+}
+
+.cel-recipe .cel-field-text p.cel-recipe-warning {
+	margin: 6px 0 0;
+	color: var(--cel-warn);
+}
+
+.cel-chips code.cel-module-off {
+	opacity: .6;
+	text-decoration: line-through;
+}
+
+.cel-recipe .cel-field-text p.cel-recipe-checked {
+	margin: 6px 0 0;
+	color: var(--cel-ok);
+}
+
+.cel-recipe-details {
+	margin-top: 6px;
+}
+
+.cel-recipe-details summary {
+	cursor: pointer;
+	color: var(--cel-accent);
+	font-size: 12px;
+}
+
+.cel-recipe-details .cel-chips,
+.cel-recipe-details .description {
+	margin-top: 4px;
+}
+
+.cel-speed {
+	display: inline-block;
+	margin-left: 6px;
+	font-size: 11px;
+	font-weight: 600;
+	border-radius: 999px;
+	padding: 1px 8px;
+	vertical-align: 1px;
+	cursor: help;
+}
+
+.cel-speed-faster { color: var(--cel-ok); background: var(--cel-ok-soft); }
+.cel-speed-light { color: var(--cel-muted); background: #f0f0f1; }
+.cel-speed-slower { color: var(--cel-warn); background: var(--cel-warn-soft); }
+
+/* Conservé des recettes retirées : ajouts limités à certaines pages, sous leur condition. */
+.cel-chips.cel-chips-nested {
+	margin-left: 1.5em;
 }

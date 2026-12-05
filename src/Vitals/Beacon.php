@@ -1,0 +1,234 @@
+<?php
+/**
+ * Mesure des Core Web Vitals chez les visiteurs (script et réception).
+ *
+ * @package Celeris
+ */
+
+declare(strict_types=1);
+
+namespace Celeris\Vitals;
+
+use Celeris\Config;
+use Celeris\Optimizer\Optimizer;
+use Celeris\Settings;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Un petit script mesure le LCP, l'INP et le CLS de la visite (API Performance du
+ * navigateur) et les envoie au site lui-même quand le visiteur quitte la page.
+ *
+ * Ni cookie, ni identifiant, ni adresse IP enregistrée : seulement le chemin de la
+ * page, mobile ou ordinateur, les trois valeurs et l'adresse de l'image LCP.
+ * Les navigateurs qui ne mesurent pas le LCP (Safari) n'envoient rien.
+ */
+final class Beacon
+{
+	public const ROUTE = '/vitals/collect';
+
+	/** Valeurs maximales acceptées (au-delà : mesure aberrante). */
+	private const MAX_MS = 60000;
+
+	private const MAX_CLS = 10000;
+
+	public static function register(): void
+	{
+		add_action('rest_api_init', [self::class, 'routes']);
+		add_action('wp_footer', [self::class, 'printScript'], 1000);
+		add_action('admin_init', [self::class, 'privacyText']);
+	}
+
+	public static function enabled(): bool
+	{
+		return (bool) Settings::get()['vitals_enabled'];
+	}
+
+	public static function routes(): void
+	{
+		// Route publique : les pages en cache ne peuvent pas contenir de jeton valable.
+		register_rest_route(
+			\Celeris\Admin\RestController::NAMESPACE,
+			self::ROUTE,
+			[
+				'methods'             => 'POST',
+				'callback'            => [self::class, 'collect'],
+				'permission_callback' => '__return_true',
+			]
+		);
+	}
+
+	/**
+	 * Script de mesure, pour les visiteurs non connectés (ceux dont les pages sont mises en cache).
+	 */
+	public static function printScript(): void
+	{
+		if (!self::enabled() || is_user_logged_in() || !Optimizer::isFrontRequest()) {
+			return;
+		}
+
+		$config = [
+			'u' => rest_url(\Celeris\Admin\RestController::NAMESPACE . self::ROUTE),
+			'r' => (int) Settings::get()['vitals_sample'],
+		];
+
+		$script = '(function(c){'
+			. 'var P=window.PerformanceObserver;if(!P||!navigator.sendBeacon||Math.random()*100>=c.r)return;'
+			. 'var t=P.supportedEntryTypes||[],v={lcp:0,src:"",cls:t.indexOf("layout-shift")<0?null:0,inp:t.indexOf("event")<0?null:0},w=0,ws=0,wl=0,sent=0,'
+			// Appareil déterminé au chargement de la page.
+			. 'm=navigator.userAgentData&&typeof navigator.userAgentData.mobile==="boolean"?navigator.userAgentData.mobile:matchMedia("(max-width: 767px)").matches;'
+			. 'function o(n,f,x){if(t.indexOf(n)<0)return;try{var q=new P(function(l){l.getEntries().forEach(f)});x=x||{};x.type=n;x.buffered=true;q.observe(x)}catch(e){}}'
+			// Plus grand élément affiché : adresse de l'image (<img> ou image de fond), vide pour un texte.
+			. 'o("largest-contentful-paint",function(e){v.lcp=e.startTime;v.src=e.url||(e.element&&e.element.tagName==="IMG"?e.element.currentSrc||"":"");});'
+			// CLS : plus grande fenêtre de décalages (1 s entre deux, 5 s au plus), hors décalages dus à une action.
+			. 'o("layout-shift",function(e){if(e.hadRecentInput)return;if(w&&e.startTime-wl<1000&&e.startTime-ws<5000){w+=e.value}else{w=e.value;ws=e.startTime}wl=e.startTime;if(w>v.cls)v.cls=w;});'
+			// INP : interaction la plus lente de la visite. Les interactions de moins de 40 ms ne sont
+			// pas rapportées par « event » : « first-input » garantit qu'une interaction rapide compte.
+			. 'o("event",function(e){if(e.interactionId){v.i=1;if(e.duration>v.inp)v.inp=e.duration;}},{durationThreshold:40});'
+			. 'o("first-input",function(e){v.i=1;if(e.duration>v.inp)v.inp=e.duration;});'
+			. 'function s(){if(sent||!v.lcp)return;sent=1;'
+			. 'navigator.sendBeacon(c.u,new Blob([JSON.stringify({p:location.pathname,m:m?1:0,lcp:Math.round(v.lcp),cls:v.cls===null?null:Math.round(v.cls*1000),inp:v.i&&v.inp!==null?Math.round(v.inp):null,src:v.src.split("?")[0]})],{type:"text/plain"}));}'
+			. 'addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")s();});addEventListener("pagehide",s);'
+			. '})(' . wp_json_encode($config) . ');';
+
+		// data-no-delay : jamais retardé par l'option « Retarder les scripts ».
+		wp_print_inline_script_tag($script, ['id' => 'celeris-vitals', 'data-no-delay' => true]);
+	}
+
+	/**
+	 * Réception d'une mesure (envoyée en text/plain par navigator.sendBeacon).
+	 */
+	public static function collect(\WP_REST_Request $request): \WP_REST_Response
+	{
+		if (!self::enabled() || !Store::exists()) {
+			return new \WP_REST_Response(null, 204);
+		}
+
+		$data   = json_decode((string) $request->get_body(), true);
+		$sample = is_array($data) ? self::sample($data) : null;
+
+		if ($sample !== null) {
+			Store::add($sample);
+		}
+
+		return new \WP_REST_Response(null, 204);
+	}
+
+	/**
+	 * Mesure validée, ou null si elle est invalide ou ne concerne pas ce site.
+	 *
+	 * @param array<string, mixed> $data
+	 * @return array{path: string, device: int, lcp: ?int, inp: ?int, cls: ?int, lcp_src: string}|null
+	 */
+	public static function sample(array $data): ?array
+	{
+		$path = is_string($data['p'] ?? null) ? $data['p'] : '';
+		$base = untrailingslashit(Config::homePath());
+
+		if ($path === '' || strlen($path) > 191 || preg_match('~^/[^\s<>"\'\\\\?#]*$~', $path) !== 1 || ($base !== '' && !str_starts_with($path, $base . '/') && $path !== $base)) {
+			return null;
+		}
+
+		$lcp = self::int($data['lcp'] ?? null, self::MAX_MS);
+		if ($lcp === null || $lcp === 0) {
+			return null;
+		}
+
+		return [
+			'path'    => $path,
+			'device'  => (int) ($data['m'] ?? 0) === 1 ? 1 : 0,
+			'lcp'     => $lcp,
+			'inp'     => self::int($data['inp'] ?? null, self::MAX_MS),
+			'cls'     => self::int($data['cls'] ?? null, self::MAX_CLS),
+			'lcp_src' => self::source($data['src'] ?? ''),
+		];
+	}
+
+	private static function int(mixed $value, int $max): ?int
+	{
+		if (!is_int($value) && !is_float($value)) {
+			return null;
+		}
+
+		$value = (int) round($value);
+
+		return $value >= 0 && $value <= $max ? $value : null;
+	}
+
+	/**
+	 * Adresse de l'image LCP : chemin seul pour une image du site, //domaine/chemin pour
+	 * un domaine déclaré dans « Se connecter en avance à ces domaines », vide sinon.
+	 *
+	 * La route est publique : n'importe qui peut envoyer une fausse mesure. Une image d'un
+	 * domaine inconnu n'est donc jamais retenue (elle ferait contacter ce domaine par chaque
+	 * visiteur), ni un dossier (« / », « /wp-content/ ») qui désignerait n'importe quelle image.
+	 */
+	private static function source(mixed $src): string
+	{
+		if (!is_string($src) || $src === '' || strlen($src) > 2000) {
+			return '';
+		}
+
+		$parts = wp_parse_url($src);
+		if (!is_array($parts) || !isset($parts['host'], $parts['path']) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)) {
+			return '';
+		}
+
+		$path = (string) $parts['path'];
+		if (preg_match('#^/[^\s<>"\'\\\\]*$#', $path) !== 1) {
+			return '';
+		}
+
+		if (str_ends_with($path, '/')) {
+			return '';
+		}
+
+		$host = strtolower((string) $parts['host']);
+		if (!self::allowedHost($host)) {
+			return '';
+		}
+
+		$result = $host === strtolower(Config::host()) ? $path : '//' . $host . $path;
+
+		return strlen($result) <= 191 ? $result : '';
+	}
+
+	/**
+	 * Domaine dont une image peut être retenue comme image LCP : celui du site, ou un
+	 * domaine déclaré par l'administrateur dans « Se connecter en avance à ces domaines ».
+	 */
+	public static function allowedHost(string $host): bool
+	{
+		$host = strtolower($host);
+		if ($host === '') {
+			return false;
+		}
+
+		if ($host === strtolower(Config::host())) {
+			return true;
+		}
+
+		foreach ((array) Settings::get()['preconnect_domains'] as $origin) {
+			if (strtolower((string) wp_parse_url((string) $origin, PHP_URL_HOST)) === $host) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Texte proposé pour la politique de confidentialité (Réglages › Confidentialité).
+	 */
+	public static function privacyText(): void
+	{
+		if (!function_exists('wp_add_privacy_policy_content') || !self::enabled()) {
+			return;
+		}
+
+		wp_add_privacy_policy_content(
+			'Celeris Cache',
+			'<p>' . esc_html__('To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party. Measurements are deleted after 28 days.', 'celeris-cache') . '</p>'
+		);
+	}
+}

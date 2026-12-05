@@ -14,7 +14,10 @@
  *   le premier clic sur un menu ou un bouton serait perdu ;
  * - document.write, appelé après le chargement de la page, l'effacerait :
  *   le contenu est inséré après le script à la place ;
- * - un script qui ne répond pas ne bloque pas la suite (délai de garde).
+ * - un script qui ne répond pas ne bloque pas la suite (délai de garde) ;
+ * - le navigateur reprend la main régulièrement (toutes les 30 ms environ) :
+ *   une longue suite de scripts en ligne ne forme plus une seule tâche
+ *   longue, qui figerait la page juste après le premier geste (INP).
  */
 (function () {
 	'use strict';
@@ -24,6 +27,7 @@
 	var current = document.currentScript;
 	var timeout = current ? parseInt(current.getAttribute('data-timeout') || '0', 10) : 0;
 	var SCRIPT_TIMEOUT = 10000;
+	var SLICE = 30;
 	var started = false;
 	var loading = false;
 	var pendingClick = null;
@@ -81,6 +85,60 @@
 		}
 	}
 
+	function now() {
+		return window.performance && performance.now ? performance.now() : Date.now();
+	}
+
+	// Rend la main au navigateur puis continue : scheduler.yield garde la priorité de la suite,
+	// MessageChannel évite le délai minimal de setTimeout.
+	var channel = null;
+	var waiting = [];
+	function pause(callback) {
+		if (window.scheduler && typeof window.scheduler.yield === 'function') {
+			window.scheduler.yield().then(callback, callback);
+			return;
+		}
+		if (!channel && typeof MessageChannel === 'function') {
+			channel = new MessageChannel();
+			channel.port1.onmessage = function () {
+				var callbacks = waiting;
+				waiting = [];
+				callbacks.forEach(function (fn) { fn(); });
+			};
+		}
+		if (channel) {
+			waiting.push(callback);
+			channel.port2.postMessage(0);
+		} else {
+			setTimeout(callback, 0);
+		}
+	}
+
+	function preload(scripts) {
+		var head = document.head || document.documentElement;
+		var seen = {};
+
+		scripts.forEach(function (original) {
+			var src = original.getAttribute('data-celeris-src');
+			if (!src || seen[src]) {
+				return;
+			}
+			seen[src] = true;
+
+			var link = document.createElement('link');
+			link.rel = 'preload';
+			link.as = 'script';
+			// Mêmes attributs que la balise finale, sinon le navigateur téléchargerait le fichier deux fois.
+			['crossorigin', 'integrity', 'referrerpolicy'].forEach(function (name) {
+				if (original.hasAttribute(name)) {
+					link.setAttribute(name, original.getAttribute(name));
+				}
+			});
+			link.href = src;
+			head.appendChild(link);
+		});
+	}
+
 	function run() {
 		var documentAdd = document.addEventListener;
 		var windowAdd = window.addEventListener;
@@ -127,6 +185,24 @@
 		var all = Array.prototype.slice.call(document.querySelectorAll('script[type="celeris/delay"]'));
 		var scripts = all.filter(function (script) { return !script.hasAttribute('defer'); })
 			.concat(all.filter(function (script) { return script.hasAttribute('defer'); }));
+
+		// Tous les fichiers sont demandés tout de suite, en parallèle : l'exécution reste une à une,
+		// dans l'ordre, mais chaque script n'attend plus le téléchargement du précédent.
+		preload(scripts);
+
+		var sliceStart = now();
+
+		// Script suivant, dans la même tâche tant que le budget n'est pas épuisé.
+		function advance() {
+			if (now() - sliceStart < SLICE) {
+				next();
+				return;
+			}
+			pause(function () {
+				sliceStart = now();
+				next();
+			});
+		}
 
 		function next() {
 			var original = scripts.shift();
@@ -175,6 +251,8 @@
 							}
 						}
 					}
+					// Fin de téléchargement ou d'exécution : nouvelle tâche, nouveau budget.
+					sliceStart = now();
 					next();
 				};
 				script.async = false;
@@ -186,7 +264,7 @@
 			} else {
 				script.text = original.text;
 				original.parentNode.replaceChild(script, original);
-				next();
+				advance();
 			}
 		}
 

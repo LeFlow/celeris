@@ -1,0 +1,14 @@
+{
+  "id": "theme-impreza-animations",
+  "type": "theme",
+  "name": "Impreza: animations and counters",
+  "detect": { "theme": "Impreza" },
+  "verified": { "version": "9.5.1", "date": "2026-11-25", "source": "UpSolution Core 8.40.1, functions/helpers.php: an element with an animation (Design options, animation-name) gets us_animate_this; the theme stylesheet keeps [class*=us_animate_] at opacity 0 until js/us.core.min.js (with jQuery and the inline settings us-global-settings) adds start. Counters (us_counter) show their initial value until the same script runs. With the theme option that merges JS files, the script is in uploads/us-assets/. Checked on the test site: without this recipe, animated text invisible and counter at 0 before any interaction; with it, identical to the page without delayed scripts, also with reduced CSS." },
+  "summary": "Elements animated on scroll and counters display normally as soon as the page opens. The theme script and jQuery then run while the page loads, only on the pages that contain such elements: less speed gain.",
+  "without": "Until the visitor's first gesture, animated elements stay invisible and counters show their initial value.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["/wp-includes/js/jquery/jquery", "/themes/Impreza", "/us-assets/", "us-global-settings"]
+  },
+  "pages_containing": ["us_animate_this\"", "us_animate_this ", "class=\"w-counter "]
+}

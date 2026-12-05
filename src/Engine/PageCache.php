@@ -38,12 +38,36 @@ final class PageCache
 		'is_favicon',
 	];
 
+	/** En-têtes de la réponse conservés avec la page en cache et renvoyés à chaque visite. */
+	private const STORED_HEADERS = ['x-robots-tag'];
+
+	/** Nombre maximal de lignes d'en-tête lues en tête d'une page « .noindex.html ». */
+	private const MAX_STORED_HEADERS = 10;
+
 	/** Fichier dans lequel la page en cours sera enregistrée. */
 	private ?string $targetFile = null;
 
 	/**
+	 * En-têtes X-Robots-Tag de la page générée (lignes complètes « Nom: valeur »).
+	 *
+	 * @var list<string>
+	 */
+	private array $storedHeaders = [];
+
+	/** Cookie HttpOnly posé par la réponse (seul le serveur peut le poser), ou null. */
+	private ?string $serverCookie = null;
+
+	/**
 	 * @param array<string, mixed> $config Configuration générée par le plugin.
 	 */
+	/**
+	 * Durées de la génération d'une page (cache MISS, en-têtes de diagnostic
+	 * actifs) : nom => [millisecondes, libellé]. null : mesure inactive.
+	 *
+	 * @var array<string, array{0: float, 1: string}>|null
+	 */
+	private static ?array $timings = null;
+
 	public function __construct(
 		private readonly array $config,
 		private readonly Request $request,
@@ -74,12 +98,23 @@ final class PageCache
 			return;
 		}
 
-		if ($this->isFresh($file)) {
-			$this->serve($file);
+		$stored = self::storedFile($file);
+		if ($stored !== null && $this->isFresh($stored)) {
+			$this->serve($stored);
+		}
+
+		// Page expirée : l'ancienne copie reste servie le temps que le préchargement la régénère.
+		if ($stored !== null && !$this->request->isPreload() && $this->isServableStale($stored)) {
+			$this->serve($stored, 'STALE');
 		}
 
 		$this->sendStateHeader('MISS');
 		$this->targetFile = $file;
+
+		// Temps de génération détaillé (en-tête Server-Timing), avec les en-têtes de diagnostic.
+		if (!empty($this->config['debug_header'])) {
+			self::$timings = [];
+		}
 
 		// La page enregistrée sera servie pour toutes les variantes de suivi
 		// (utm_*, gclid…) : WordPress ne doit pas les voir, sinon elles se
@@ -151,10 +186,17 @@ final class PageCache
 			return $buffer;
 		}
 
+		// Sans optimisation de la page, la durée de WordPress est mesurée ici.
+		if (self::$timings !== null && !isset(self::$timings['wp'])) {
+			self::timing('wp', self::elapsed(), 'WordPress');
+		}
+
 		$reason = $this->refusalReason($buffer);
 
 		if ($reason === null) {
+			$began = microtime(true);
 			$this->store($this->targetFile, $buffer);
+			self::timing('store', (microtime(true) - $began) * 1000, 'Cache write');
 		} else {
 			// Les en-têtes ne sont pas encore partis : toute la page est dans le tampon.
 			$this->sendReasonHeader($reason);
@@ -163,15 +205,125 @@ final class PageCache
 			self::deletePage($this->targetFile);
 		}
 
+		self::sendTimings();
+
 		return $buffer;
 	}
 
 	/**
-	 * Supprime une page en cache et sa version gzip.
+	 * Mesure du temps de génération active (cache MISS, en-têtes de diagnostic).
+	 */
+	public static function timingEnabled(): bool
+	{
+		return self::$timings !== null;
+	}
+
+	/**
+	 * Ajoute une durée à l'en-tête Server-Timing (cumulée si l'étape revient).
+	 */
+	public static function timing(string $name, float $milliseconds, string $label): void
+	{
+		if (self::$timings !== null) {
+			self::$timings[$name] = [(self::$timings[$name][0] ?? 0.0) + $milliseconds, $label];
+		}
+	}
+
+	/**
+	 * Millisecondes écoulées depuis le début de la requête.
+	 */
+	public static function elapsed(): float
+	{
+		$start = (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
+
+		return max(0.0, (microtime(true) - $start) * 1000);
+	}
+
+	/**
+	 * Envoie l'en-tête Server-Timing (visible dans l'onglet Réseau du navigateur).
+	 */
+	private static function sendTimings(): void
+	{
+		if (self::$timings === null || headers_sent()) {
+			return;
+		}
+
+		self::$timings['total'] = [self::elapsed(), 'Total'];
+
+		$parts = [];
+		foreach (self::$timings as $name => [$milliseconds, $label]) {
+			$parts[] = sprintf('celeris-%s;dur=%.1F;desc="%s"', $name, $milliseconds, $label);
+		}
+
+		header('Server-Timing: ' . implode(', ', $parts), false);
+		self::$timings = null;
+	}
+
+	/**
+	 * Fichier d'une page dont la réponse porte un en-tête X-Robots-Tag
+	 * (ex. index-https.html → index-https.noindex.html).
+	 *
+	 * Nom volontairement différent : nginx (try_files) ne le sert jamais
+	 * directement, la page passe donc toujours par PHP qui renvoie l'en-tête.
+	 */
+	public static function noindexFile(string $file): string
+	{
+		return (string) preg_replace('/\.html$/', '.noindex.html', $file);
+	}
+
+	/**
+	 * Fichier listant les jetons de sécurité (nonces) présents dans une page en cache.
+	 * Sa présence limite la durée de vie de la page (voir isFresh()).
+	 */
+	public static function nonceFile(string $storedFile): string
+	{
+		return $storedFile . '.nonces';
+	}
+
+	/**
+	 * Actions des jetons présents dans une page en cache (vide si aucun).
+	 *
+	 * @return list<string>
+	 */
+	public static function pageNonces(string $storedFile): array
+	{
+		$marker = self::nonceFile($storedFile);
+		if (!is_file($marker)) {
+			return [];
+		}
+
+		$content = (string) @file_get_contents($marker); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+
+		return array_values(array_filter(array_map('trim', explode("\n", $content))));
+	}
+
+	/**
+	 * Copie existante d'une page : version normale ou version « noindex », sinon null.
+	 */
+	public static function storedFile(string $file): ?string
+	{
+		if (is_file($file)) {
+			return $file;
+		}
+
+		$noindex = self::noindexFile($file);
+
+		return is_file($noindex) ? $noindex : null;
+	}
+
+	/**
+	 * Supprime une page en cache sous toutes ses formes (normale, gzip, « noindex »).
 	 */
 	private static function deletePage(string $file): void
 	{
-		foreach ([$file, $file . '.gz'] as $path) {
+		self::unlinkFiles($file, $file . '.gz', self::noindexFile($file), self::nonceFile($file), self::nonceFile(self::noindexFile($file)));
+	}
+
+	/**
+	 * Supprime des fichiers s'ils existent.
+	 */
+	private static function unlinkFiles(string ...$paths): void
+	{
+		foreach ($paths as $path) {
 			if (is_file($path)) {
 				@unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- suppression concurrente possible.
 			}
@@ -187,20 +339,53 @@ final class PageCache
 			return false;
 		}
 
-		$lifespan = (int) ($this->config['lifespan'] ?? 0);
-		if ($lifespan <= 0) {
-			return true;
+		$mtime = filemtime($file);
+		if ($mtime === false) {
+			return false;
 		}
 
-		$mtime = filemtime($file);
+		// Page contenant des jetons de sécurité : durée de vie limitée, quel que soit le réglage.
+		// Le fichier des jetons n'est consulté que pour une page plus ancienne que cette limite.
+		$nonceLifespan = (int) ($this->config['nonce_lifespan'] ?? 0);
+		if ($nonceLifespan > 0 && $mtime + $nonceLifespan <= time() && is_file(self::nonceFile($file))) {
+			return false;
+		}
 
-		return $mtime !== false && $mtime + $lifespan > time();
+		$lifespan = (int) ($this->config['lifespan'] ?? 0);
+
+		return $lifespan <= 0 || $mtime + $lifespan > time();
+	}
+
+	/**
+	 * Page expirée encore servie en attendant sa régénération (réglage
+	 * « Servir l'ancienne copie pendant sa régénération ») : sa durée de vie
+	 * est dépassée de moins du délai prévu, et elle ne contient pas de jetons
+	 * de sécurité (ceux-ci ont leur propre limite, jamais dépassée).
+	 *
+	 * Le visiteur reçoit la page aussitôt, au lieu d'attendre sa génération ;
+	 * à l'expiration groupée des pages, le serveur n'a pas à toutes les
+	 * générer pour les visiteurs en même temps que le préchargement.
+	 */
+	private function isServableStale(string $file): bool
+	{
+		$grace    = (int) ($this->config['stale_grace'] ?? 0);
+		$lifespan = (int) ($this->config['lifespan'] ?? 0);
+
+		if ($grace <= 0 || $lifespan <= 0 || is_file(self::nonceFile($file))) {
+			return false;
+		}
+
+		$mtime = @filemtime($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- suppression concurrente possible.
+
+		return $mtime !== false && $mtime + $lifespan + $grace > time();
 	}
 
 	/**
 	 * Envoie la page en cache et termine la requête.
+	 *
+	 * @param string $state Valeur de l'en-tête de diagnostic (HIT, ou STALE pour une page expirée).
 	 */
-	private function serve(string $file): void
+	private function serve(string $file, string $state = 'HIT'): void
 	{
 		// Ouverture d'abord : si le fichier vient d'être supprimé (vidage en cours),
 		// on génère la page normalement au lieu d'envoyer une réponse vide.
@@ -214,15 +399,30 @@ final class PageCache
 			return;
 		}
 
+		$headers = [];
+		if (str_ends_with($file, '.noindex.html')) {
+			$headers = self::readStoredHeaders($handle);
+
+			// Fichier illisible ou sans page après les en-têtes : la page est régénérée.
+			$position = ftell($handle);
+			if ($headers === null || $position === false || (int) $stat['size'] <= $position) {
+				fclose($handle);
+				return;
+			}
+		}
+
 		$mtime   = (int) $stat['mtime'];
 		$charset = (string) ($this->config['charset'] ?? 'UTF-8');
 
 		header('Content-Type: text/html; charset=' . $charset);
+		foreach ($headers as $line) {
+			header($line, false);
+		}
 		header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
 		// Le navigateur doit revalider à chaque visite (réponse 304 si rien n'a changé),
 		// sinon il garderait une ancienne version après un vidage du cache.
 		header('Cache-Control: no-cache');
-		$this->sendStateHeader('HIT');
+		$this->sendStateHeader($state);
 
 		$since = $this->request->serverString('HTTP_IF_MODIFIED_SINCE');
 		if ($since !== '') {
@@ -240,6 +440,40 @@ final class PageCache
 
 		fclose($handle);
 		exit;
+	}
+
+	/**
+	 * Lit le bloc d'en-têtes placé en tête d'une page « .noindex.html »
+	 * (une ligne par en-tête, puis une ligne vide), comme en HTTP.
+	 *
+	 * @param resource $handle Fichier ouvert, positionné au début.
+	 * @return list<string>|null Lignes d'en-tête, ou null si le bloc est invalide.
+	 */
+	private static function readStoredHeaders($handle): ?array
+	{
+		$headers = [];
+
+		for ($i = 0; $i <= self::MAX_STORED_HEADERS; $i++) {
+			$line = fgets($handle, 2048);
+			if ($line === false) {
+				return null;
+			}
+
+			$line = rtrim($line, "\r\n");
+			if ($line === '') {
+				return $headers;
+			}
+
+			// Seuls les en-têtes prévus sont acceptés : le fichier ne peut pas injecter autre chose.
+			$name = strtolower(trim(explode(':', $line, 2)[0]));
+			if (!in_array($name, self::STORED_HEADERS, true) || !str_contains($line, ':')) {
+				return null;
+			}
+
+			$headers[] = $line;
+		}
+
+		return null;
 	}
 
 	/**
@@ -294,6 +528,21 @@ final class PageCache
 			return $headerReason;
 		}
 
+		// Formulaire envoyé en POST, et cookie que seul le serveur peut poser (HttpOnly) : le
+		// formulaire en a besoin à l'envoi (protection contre le spam, jeton de session…). Une
+		// copie en cache ne poserait jamais ce cookie, et l'envoi échouerait.
+		if ($this->serverCookie !== null && preg_match('#<form\b[^>]*\bmethod\s*=\s*["\']?post\b#i', $buffer) === 1) {
+			return 'form-cookie';
+		}
+
+		// Page affichée dans une autre langue que celle que ses liens hreflang déclarent pour
+		// son adresse (langue choisie selon le navigateur) : servie à tous, elle le serait dans
+		// la langue du premier visiteur.
+		$path = (string) parse_url($this->request->serverString('REQUEST_URI'), PHP_URL_PATH);
+		if (self::contradictsDeclaredLanguage($buffer, $this->request->host(), $path)) {
+			return 'language-mismatch';
+		}
+
 		if (function_exists('apply_filters')) {
 			/**
 			 * Permet d'interdire l'enregistrement d'une page dans le cache.
@@ -310,12 +559,74 @@ final class PageCache
 	}
 
 	/**
+	 * La langue de la page (<html lang>) contredit la ou les langues que ses
+	 * propres liens <link rel="alternate" hreflang> déclarent pour son adresse.
+	 *
+	 * Règle générique (aucune extension nommée) : une extension qui choisit la
+	 * langue d'après le navigateur affiche une adresse déclarée « fr » en
+	 * anglais pour un navigateur anglais. Comparaison sur la langue principale
+	 * (fr-FR = fr). Sans lien hreflang pour l'adresse, ou sans langue de page :
+	 * aucune contradiction possible.
+	 */
+	public static function contradictsDeclaredLanguage(string $html, string $host, string $path): bool
+	{
+		$end  = stripos($html, '</head>');
+		$head = $end === false ? substr($html, 0, 262144) : substr($html, 0, $end);
+
+		if (stripos($head, 'hreflang') === false || preg_match('/<html\b[^>]*?\slang\s*=\s*["\']?([a-z]{2,3})/i', $head, $match) !== 1) {
+			return false;
+		}
+
+		$pageLanguage = strtolower($match[1]);
+		$self         = self::comparablePath($path);
+		$declared     = [];
+
+		preg_match_all('/<link\b[^>]*>/i', $head, $links);
+		foreach ($links[0] as $tag) {
+			preg_match_all('/([a-z:-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))/i', $tag, $pairs, PREG_SET_ORDER);
+			$attributes = [];
+			foreach ($pairs as $pair) {
+				$attributes[strtolower($pair[1])] = html_entity_decode($pair[2] . ($pair[3] ?? '') . ($pair[4] ?? ''), ENT_QUOTES);
+			}
+
+			$rel      = ' ' . strtolower($attributes['rel'] ?? '') . ' ';
+			$hreflang = strtolower(trim($attributes['hreflang'] ?? ''));
+			$href     = trim($attributes['href'] ?? '');
+
+			if (!str_contains(preg_replace('/\s+/', ' ', $rel) ?? '', ' alternate ') || $hreflang === '' || $hreflang === 'x-default' || $href === '') {
+				continue;
+			}
+
+			$linkHost = parse_url($href, PHP_URL_HOST);
+			if (is_string($linkHost) && Request::normalizeHost($linkHost) !== $host) {
+				continue;
+			}
+
+			if (self::comparablePath((string) parse_url($href, PHP_URL_PATH)) === $self) {
+				$declared[] = explode('-', $hreflang)[0];
+			}
+		}
+
+		return $declared !== [] && !in_array($pageLanguage, $declared, true);
+	}
+
+	/**
+	 * Chemin comparable : décodé, sans barre finale.
+	 */
+	private static function comparablePath(string $path): string
+	{
+		return rtrim(rawurldecode($path), '/');
+	}
+
+	/**
 	 * Analyse les en-têtes de la réponse : seul du HTML public, sans
 	 * redirection ni cookie sensible, est enregistré.
 	 */
 	private function headersRefusalReason(): ?string
 	{
-		$cookieRegex = (string) ($this->config['rejected_cookies_regex'] ?? '');
+		$cookieRegex         = (string) ($this->config['rejected_cookies_regex'] ?? '');
+		$this->storedHeaders = [];
+		$this->serverCookie  = null;
 
 		foreach (headers_list() as $header) {
 			$parts = explode(':', $header, 2);
@@ -341,20 +652,69 @@ final class PageCache
 				case 'location':
 					return 'redirect';
 
-				// L'en-tête ne serait pas renvoyé avec la page en cache : la page deviendrait indexable.
+				// Contenu qui change selon la langue du navigateur : une seule copie ne convient pas à tous.
+				case 'vary':
+					if (stripos($value, 'accept-language') !== false) {
+						return 'vary-language';
+					}
+					break;
+
+				// Conservé avec la page et renvoyé à chaque visite : la page reste non indexable
+				// (site en préproduction, « Demander aux moteurs de ne pas indexer ce site »…).
 				case 'x-robots-tag':
-					return 'noindex';
+					$line = 'X-Robots-Tag: ' . str_replace(["\r", "\n"], '', $value);
+					if ($value === '' || strlen($line) > 1000 || count($this->storedHeaders) >= self::MAX_STORED_HEADERS) {
+						return 'noindex';
+					}
+					$this->storedHeaders[] = $line;
+					break;
 
 				case 'set-cookie':
 					$cookieName = trim(explode('=', $value, 2)[0]);
 					if ($cookieRegex !== '' && preg_match($cookieRegex, $cookieName) === 1) {
 						return 'set-cookie';
 					}
+					if ($this->serverCookie === null && self::isServerOnlyCookie($cookieName, $value)) {
+						$this->serverCookie = $cookieName;
+					}
 					break;
 			}
 		}
 
 		return null;
+	}
+
+	/**
+	 * Cookie que seul le serveur peut poser (attribut HttpOnly : les scripts de
+	 * la page ne peuvent ni le lire ni le créer). Ne comptent pas : la
+	 * suppression d'un cookie (valeur vide, Max-Age=0, date passée) et le
+	 * cookie de session PHP (session vide : règle des sessions ; remplie :
+	 * déjà refusée). Les cookies lisibles par les scripts (langue, compteurs
+	 * de vues…) ne sont pas concernés.
+	 */
+	private static function isServerOnlyCookie(string $name, string $value): bool
+	{
+		if ($name === '' || preg_match('/;\s*httponly\s*(;|$)/i', $value) !== 1) {
+			return false;
+		}
+
+		if (function_exists('session_name') && $name === session_name()) {
+			return false;
+		}
+
+		$content = trim(explode(';', explode('=', $value, 2)[1] ?? '', 2)[0]);
+		if ($content === '' || $content === 'deleted' || preg_match('/;\s*max-age\s*=\s*(-?\d+)/i', $value, $age) === 1 && (int) $age[1] <= 0) {
+			return false;
+		}
+
+		if (preg_match('/;\s*expires\s*=\s*([^;]+)/i', $value, $expires) === 1) {
+			$time = strtotime(trim($expires[1]));
+			if ($time !== false && $time < time()) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -390,22 +750,63 @@ final class PageCache
 
 		$dir = dirname($file);
 
-		if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- création concurrente possible.
+		if (!self::makeDir($dir)) {
 			return;
 		}
 
 		$html = $buffer . "\n<!-- Celeris Cache " . gmdate('Y-m-d H:i:s') . " UTC -->\n";
 
+		/**
+		 * Actions des jetons de sécurité (nonces) écrits dans la page : la page
+		 * en contenant reçoit une durée de vie plus courte.
+		 *
+		 * @param list<string> $actions
+		 * @param string       $buffer  Contenu HTML de la page.
+		 */
+		$nonces = function_exists('apply_filters') ? array_values(array_filter((array) apply_filters('celeris_cache_page_nonces', [], $buffer), 'is_string')) : [];
+
+		// Page avec X-Robots-Tag : enregistrée sous un autre nom, précédée de ses en-têtes,
+		// et servie uniquement par PHP. Pas de version gzip (réservée à nginx).
+		if ($this->storedHeaders !== []) {
+			$noindex = self::noindexFile($file);
+			// Fichier des jetons écrit avant la page : une page fraîche n'est jamais servie sans lui.
+			$this->writeNonces($noindex, $nonces);
+			if ($noindex !== $file && self::writeAtomic($noindex, implode("\n", $this->storedHeaders) . "\n\n" . $html)) {
+				// L'ancienne version normale ne doit plus être servie, ni par PHP ni par nginx.
+				self::unlinkFiles($file, $file . '.gz', self::nonceFile($file));
+			}
+			return;
+		}
+
+		$this->writeNonces($file, $nonces);
+
 		if (!self::writeAtomic($file, $html)) {
 			return;
 		}
+
+		self::unlinkFiles(self::noindexFile($file), self::nonceFile(self::noindexFile($file)));
 
 		$gzip = function_exists('gzencode') ? gzencode($html, 6) : false;
 
 		// Sans version gzip à jour, nginx (gzip_static) servirait l'ancienne : on la supprime.
 		if ($gzip === false || !self::writeAtomic($file . '.gz', $gzip)) {
-			self::deletePage($file . '.gz');
+			self::unlinkFiles($file . '.gz');
 		}
+	}
+
+	/**
+	 * Écrit (ou supprime) la liste des jetons d'une page.
+	 *
+	 * @param list<string> $nonces
+	 */
+	private function writeNonces(string $storedFile, array $nonces): void
+	{
+		if ($nonces === []) {
+			self::unlinkFiles(self::nonceFile($storedFile));
+			return;
+		}
+
+		self::writeAtomic(self::nonceFile($storedFile), implode("\n", $nonces) . "\n");
 	}
 
 	/**
@@ -427,6 +828,10 @@ final class PageCache
 		if (file_put_contents($tmp, $data, LOCK_EX) === false) {
 			return false;
 		}
+
+		// Lisible par le serveur web même si PHP crée ses fichiers avec un masque strict
+		// (sinon nginx répond 403 sur les CSS minifiés et les polices locales).
+		@chmod($tmp, self::filePerms()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 
 		if (!rename($tmp, $file)) {
 			if (is_file($tmp)) {
@@ -456,5 +861,55 @@ final class PageCache
 		if (!empty($this->config['debug_header']) && !headers_sent()) {
 			header(self::HEADER . ': ' . $state);
 		}
+	}
+
+	/**
+	 * Crée un dossier (et ses parents) avec des droits lisibles par le serveur web,
+	 * quel que soit le masque de création de PHP. Utilisable sans WordPress (drop-in).
+	 */
+	public static function makeDir(string $dir): bool
+	{
+		$dir = rtrim($dir, '/\\');
+		if ($dir === '' || is_dir($dir)) {
+			return true;
+		}
+
+		// Dossiers manquants, en remontant jusqu'au premier parent existant
+		// (jamais au-delà : compatible open_basedir).
+		$missing = [];
+		for ($current = $dir; !is_dir($current); $current = $parent) {
+			$missing[] = $current;
+			$parent    = dirname($current);
+			if ($parent === $current) {
+				break;
+			}
+		}
+
+		// Création concurrente possible : un autre processus a pu le créer entre-temps.
+		if (!@mkdir($dir, self::dirPerms(), true) && !is_dir($dir)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			return false;
+		}
+
+		foreach ($missing as $created) {
+			@chmod($created, self::dirPerms()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
+
+		return true;
+	}
+
+	/**
+	 * Droits des fichiers créés : FS_CHMOD_FILE s'il est défini dans wp-config.php, sinon 0644.
+	 */
+	public static function filePerms(): int
+	{
+		return defined('FS_CHMOD_FILE') ? (int) FS_CHMOD_FILE : 0644;
+	}
+
+	/**
+	 * Droits des dossiers créés : FS_CHMOD_DIR s'il est défini dans wp-config.php, sinon 0755.
+	 */
+	public static function dirPerms(): int
+	{
+		return defined('FS_CHMOD_DIR') ? (int) FS_CHMOD_DIR : 0755;
 	}
 }

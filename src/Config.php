@@ -25,8 +25,6 @@ final class Config
 		'wordpress_logged_in_',
 		'wp-postpass_',
 		'comment_author_',
-		'woocommerce_items_in_cart',
-		'woocommerce_cart_hash',
 	];
 
 	/**
@@ -158,6 +156,11 @@ final class Config
 			'version'                => VERSION,
 			'enabled'                => $settings['enabled'],
 			'lifespan'               => $settings['lifespan_hours'] * HOUR_IN_SECONDS,
+			// Version mobile séparée de chaque page (Request::usesMobileCopy()).
+			'mobile_separate'        => $settings['cache_mobile_separate'],
+			'nonce_lifespan'         => Nonces::safeLifespan(),
+			// Délai pendant lequel une page expirée reste servie en attendant sa régénération (PageCache::isServableStale()).
+			'stale_grace'            => self::staleGrace($settings),
 			'cache_dir'              => self::cacheDir(),
 			'home_path'              => self::homePath(),
 			'charset'                => (string) get_option('blog_charset', 'UTF-8'),
@@ -167,6 +170,28 @@ final class Config
 			'debug_header'           => $settings['debug_header'],
 			'ignore_session_nocache' => $settings['ignore_session_nocache'],
 		];
+	}
+
+	/** Délai maximal pendant lequel une page expirée reste servie (secondes). */
+	public const MAX_STALE_GRACE = 2 * HOUR_IN_SECONDS;
+
+	/**
+	 * Délai pendant lequel une page expirée reste servie, le temps que le
+	 * préchargement la régénère : la durée de vie, 2 heures au plus.
+	 * 0 sans le réglage, sans durée de vie, ou sans préchargement automatique
+	 * (personne ne régénérerait la page avant la fin du délai).
+	 *
+	 * @param array<string, mixed> $settings
+	 */
+	public static function staleGrace(array $settings): int
+	{
+		$lifespan = (int) $settings['lifespan_hours'] * HOUR_IN_SECONDS;
+
+		if (empty($settings['cache_serve_stale']) || $lifespan <= 0 || empty($settings['preload_enabled']) || empty($settings['preload_auto'])) {
+			return 0;
+		}
+
+		return min($lifespan, self::MAX_STALE_GRACE);
 	}
 
 	/**

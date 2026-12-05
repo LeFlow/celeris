@@ -1,0 +1,15 @@
+{
+  "id": "plugin-metaslider",
+  "type": "plugin",
+  "name": "MetaSlider: slideshows",
+  "detect": { "plugin": "ml-slider/ml-slider.php" },
+  "verified": { "version": "3.114.1", "date": "2026-11-25", "source": "assets/sliders/flexslider/jquery.flexslider.min.js and assets/metaslider/script.min.js (with jQuery) start the slideshow from an inline script (var metaslider_<id>, handle metaslider-flex-slider-js-after; jQuery copy metaslider_jQuery in jquery-core-js-after; settings in metaslider-script-js-extra). Delayed: the first image is shown but without arrows and bullets, and moves slightly when the slideshow starts at the first interaction." },
+  "summary": "Slideshows start as soon as the page opens, with their arrows and bullets. jQuery then runs while the page loads, only on the pages with a slideshow.",
+  "without": "Slideshows stay still until the visitor's first gesture, then start and may move the content.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["/wp-includes/js/jquery/jquery", "metaslider_jQuery", "/plugins/ml-slider/", "metaslider-script-js-extra", "var metaslider_"]
+  },
+  "pages_containing": ["metaslider-script-js-extra"],
+  "wp_rocket": ["cf22f0b9-01f4-409e-8a93-ad6743095abd"]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "plugin-woocommerce-gallery",
+  "type": "plugin",
+  "name": "WooCommerce: product gallery",
+  "detect": {
+    "plugin": "woocommerce/woocommerce.php"
+  },
+  "verified": {
+    "version": "11.3.1",
+    "date": "2026-11-25",
+    "source": "templates/single-product/product-image.php: the gallery is written with opacity 0 and shown by assets/js/frontend/single-product.min.js (with jQuery, FlexSlider, Zoom, PhotoSwipe; settings in wc-single-product-js-extra); includes/wc-template-functions.php: inline script wc-no-js replaces woocommerce-no-js on <body>. Classic themes only: with a block theme, WooCommerce does not load these scripts (includes/class-wc-frontend-scripts.php) and the recipe has no effect (marker wc-single-product-js absent)."
+  },
+  "summary": "On product pages, the main image and its gallery are visible as soon as the page opens. jQuery and the gallery scripts then run while the page loads, only on product pages.",
+  "without": "On product pages, the main image and its gallery stay invisible until the visitor's first gesture. The main image is often the largest element of the page: it appears late.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": [
+      "/wp-includes/js/jquery/jquery",
+      "/woocommerce/assets/js/flexslider/",
+      "/woocommerce/assets/js/zoom/",
+      "/woocommerce/assets/js/photoswipe/",
+      "/woocommerce/assets/js/frontend/single-product",
+      "wc-single-product-js",
+      "wc-no-js"
+    ]
+  },
+  "pages_containing": [
+    "wc-single-product-js"
+  ],
+  "wp_rocket": [
+    "bff953b1-2213-4666-8112-76a84a3cc207"
+  ]
+}

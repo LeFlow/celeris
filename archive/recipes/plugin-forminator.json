@@ -1,0 +1,14 @@
+{
+  "id": "plugin-forminator",
+  "type": "plugin",
+  "name": "Forminator: forms",
+  "detect": { "plugin": "forminator/forminator.php" },
+  "verified": { "version": "1.58.6", "date": "2026-11-25", "source": "library/modules/custom-forms/front/front-render.php (display: \"display: none will be added on the form markup and later removed with JS\"): the form stays hidden until assets/forminator-ui/js/forminator-form.min.js and build/front/front.multi.min.js (with jQuery, settings in forminator-front-scripts-js-extra, inline scripts Forminator_Cform_Paginations and forminator_get_nonce) have run" },
+  "summary": "Forminator forms are visible as soon as the page opens. jQuery and the form script then run while the page loads, only on the pages with a form.",
+  "without": "Forms stay hidden until the visitor's first gesture, then appear and push the content down.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": ["/wp-includes/js/jquery/jquery", "/plugins/forminator/", "forminator-front-scripts-js-extra", "forminator_get_nonce", "Forminator_Cform_Paginations"]
+  },
+  "pages_containing": ["forminator-front-scripts-js-extra"]
+}

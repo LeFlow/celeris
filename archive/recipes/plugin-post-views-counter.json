@@ -1,0 +1,25 @@
+{
+  "id": "plugin-post-views-counter",
+  "type": "plugin",
+  "name": "Post Views Counter: counting visits",
+  "detect": {
+    "plugin": "post-views-counter/post-views-counter.php"
+  },
+  "verified": {
+    "version": "1.8.3",
+    "date": "2026-11-25",
+    "source": "With the « JavaScript » or « REST API » counter mode, js/frontend.js (without jQuery, about 10 KB) and its inline settings pvcArgsFrontend count the visit (includes/class-frontend.php). Delayed, only visitors who interact are counted. The default « PHP » mode counts in PHP: with any page cache, visits served from the cache are not counted, whatever this recipe (choose the JavaScript or REST API mode in the plugin settings). Checked on the test site: with delayed scripts and the JavaScript mode, visits without interaction are not counted without this recipe, and are counted with it."
+  },
+  "summary": "Visits without any gesture are counted too. Useful only in the JavaScript or REST API counting mode of the plugin (in PHP mode, its default, cached pages are never counted). Very light.",
+  "without": "Only the visitors who move the mouse, scroll or touch the screen are counted: view counts are lower than reality.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": [
+      "/post-views-counter/js/frontend.js",
+      "pvcArgsFrontend"
+    ]
+  },
+  "pages_containing": [
+    "post-views-counter-frontend-js"
+  ]
+}

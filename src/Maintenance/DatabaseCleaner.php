@@ -18,8 +18,9 @@ defined('ABSPATH') || exit;
  * transients expirés…) et récupère l'espace libéré.
  *
  * Règles de sécurité :
- * - les commandes WooCommerce (et leurs copies de synchronisation HPOS) ne
- *   sont jamais touchées, quel que soit leur statut ;
+ * - seuls les contenus d'un type déclaré par WordPress ou une extension
+ *   active sont touchés (ceux d'une extension désactivée, jamais) ; les types
+ *   protégés par un module de compatibilité (commandes…) ne le sont jamais ;
  * - rien de récent n'est supprimé : brouillons automatiques de plus de
  *   7 jours, corbeille de plus de 7 jours, indésirables de plus de 15 jours,
  *   et les sauvegardes automatiques (autosaves) sont toujours gardées ;
@@ -441,8 +442,9 @@ final class DatabaseCleaner
 				break;
 			}
 
-			// Double contrôle : jamais de commande, même si son type a échappé à la requête.
-			if (in_array(get_post_type((int) $id), $protected, true)) {
+			// Double contrôle : jamais un type protégé ou inconnu, même s'il a échappé à la requête.
+			$type = get_post_type((int) $id);
+			if (!is_string($type) || !post_type_exists($type) || in_array($type, $protected, true)) {
 				continue;
 			}
 
@@ -491,7 +493,7 @@ final class DatabaseCleaner
 	 */
 	private static function autoDraftsWhere(): string
 	{
-		return "post_status = 'auto-draft' AND post_date < %s AND post_type NOT IN (" . self::protectedTypesSql() . ')';
+		return "post_status = 'auto-draft' AND post_date < %s AND post_type IN (" . self::cleanableTypesSql() . ') AND post_type NOT IN (' . self::protectedTypesSql() . ')';
 	}
 
 	/**
@@ -503,7 +505,7 @@ final class DatabaseCleaner
 		global $wpdb;
 
 		return "LEFT JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_wp_trash_meta_time'
-			WHERE p.post_status = 'trash' AND p.post_type NOT IN (" . self::protectedTypesSql() . ")
+			WHERE p.post_status = 'trash' AND p.post_type IN (" . self::cleanableTypesSql() . ") AND p.post_type NOT IN (" . self::protectedTypesSql() . ")
 				AND (t.meta_value IS NULL OR CAST(t.meta_value AS UNSIGNED) < %d)";
 	}
 
@@ -583,17 +585,38 @@ final class DatabaseCleaner
 	}
 
 	/**
-	 * Types de contenus jamais supprimés : commandes WooCommerce sous toutes leurs formes.
+	 * Types de contenus que le nettoyage peut supprimer : ceux qu'une extension
+	 * active ou WordPress déclare. Les contenus d'une extension désactivée
+	 * (commandes d'une boutique, par exemple) ne sont jamais touchés : rien ne
+	 * dit ce qu'ils représentent.
+	 *
+	 * @return list<string>
+	 */
+	private static function cleanableTypes(): array
+	{
+		$types = array_values(array_map('strval', get_post_types()));
+
+		// Liste jamais vide : « IN () » serait une erreur SQL.
+		return $types === [] ? ['post'] : $types;
+	}
+
+	/**
+	 * Liste SQL échappée des types que le nettoyage peut supprimer.
+	 */
+	private static function cleanableTypesSql(): string
+	{
+		return implode(', ', array_map(static fn(string $type): string => "'" . esc_sql($type) . "'", self::cleanableTypes()));
+	}
+
+	/**
+	 * Types de contenus jamais supprimés, même déclarés (commandes d'une
+	 * boutique…), ajoutés par les modules de compatibilité.
 	 *
 	 * @return list<string>
 	 */
 	private static function protectedTypes(): array
 	{
-		$types = ['shop_order', 'shop_order_refund', 'shop_order_placehold', 'shop_subscription'];
-
-		if (function_exists('wc_get_order_types')) {
-			$types = array_merge($types, wc_get_order_types());
-		}
+		$types = [];
 
 		/**
 		 * Types de contenus que le nettoyage ne supprime jamais.
@@ -602,8 +625,8 @@ final class DatabaseCleaner
 		 */
 		$types = array_values(array_unique(array_map('strval', (array) apply_filters('celeris_db_protected_post_types', $types))));
 
-		// Liste jamais vide : « NOT IN () » serait une erreur SQL.
-		return $types === [] ? ['shop_order'] : $types;
+		// Liste jamais vide : « NOT IN () » serait une erreur SQL (valeur sans effet).
+		return $types === [] ? [''] : $types;
 	}
 
 	/**

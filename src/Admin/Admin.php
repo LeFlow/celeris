@@ -84,14 +84,110 @@ final class Admin
 		}
 	}
 
+	/**
+	 * Textes de l'assistant de compatibilité (assets/assistant.js).
+	 *
+	 * @return array<string, string>
+	 */
+	private static function assistantStrings(): array
+	{
+		return [
+			'noUrl'        => __('Tick at least one page, or enter an address of this site.', 'celeris-cache'),
+			/* translators: 1: number of pages, 2: number of minutes. */
+			'estimate'     => __('%1$s pages selected: about %2$s min.', 'celeris-cache'),
+			/* translators: %s: maximum number of pages. */
+			'tooMany'      => __('Only the first %s pages are analyzed.', 'celeris-cache'),
+			'verdictOk'    => __('same display with delayed scripts, nothing to change', 'celeris-cache'),
+			/* translators: %s: number of scripts. */
+			'verdictFound' => __('%s scripts to keep out of the delay', 'celeris-cache'),
+			'verdictError' => __('analysis impossible', 'celeris-cache'),
+			'nextSteps'    => __('Next: save it as the recipe of the site, then apply it (disable its switch below), save the settings and check your pages without moving the mouse.', 'celeris-cache'),
+			/* translators: %s: address. */
+			'foreign'      => __('Address of another site, ignored: %s', 'celeris-cache'),
+			/* translators: 1: page number, 2: number of pages, 3: device, 4: step. */
+			'progress'     => __('Page %1$s of %2$s · %3$s · %4$s', 'celeris-cache'),
+			'desktop'      => __('Computer', 'celeris-cache'),
+			'mobile'       => __('Mobile', 'celeris-cache'),
+			'stepRef'      => __('reference without delayed scripts', 'celeris-cache'),
+			'stepDelay'    => __('with delayed scripts', 'celeris-cache'),
+			/* translators: %s: number of tests. */
+			'stepSearch'   => __('looking for the scripts responsible (test %s)', 'celeris-cache'),
+			'timeout'      => __('the page took too long to load', 'celeris-cache'),
+			'noFrame'      => __('the page cannot be displayed in a frame of this screen (other domain, or security header of the server)', 'celeris-cache'),
+			'noProbe'      => __('the page was not displayed in analysis mode (served by another cache or a proxy?)', 'celeris-cache'),
+			/* translators: %s: reason. */
+			'pageError'    => __('Analysis impossible: %s.', 'celeris-cache'),
+			'pageOk'       => __('Same display with delayed scripts: nothing to change.', 'celeris-cache'),
+			'pageNoScript' => __('No delayed script on this page.', 'celeris-cache'),
+			'pageFound'    => __('Scripts to keep out of the delay:', 'celeris-cache'),
+			'pageUnsolved' => __('Differences remain even without delayed scripts: they do not come from the delay (changing content, animation).', 'celeris-cache'),
+			/* translators: %s: number of differences. */
+			'differences'  => __('Differences without interaction when the scripts are delayed (%s):', 'celeris-cache'),
+			/* translators: %s: element. */
+			'hidden'       => __('missing or invisible: %s', 'celeris-cache'),
+			/* translators: %s: element. */
+			'shown'        => __('displayed only with delayed scripts: %s', 'celeris-cache'),
+			/* translators: %s: element. */
+			'moved'        => __('moved or resized: %s', 'celeris-cache'),
+			/* translators: %s: error message. */
+			'jsError'      => __('JavaScript error: %s', 'celeris-cache'),
+			'done'         => __('Analysis finished.', 'celeris-cache'),
+			'stopped'      => __('Analysis stopped.', 'celeris-cache'),
+			'nothing'      => __('No script needs to be kept out of the delay on the analyzed pages.', 'celeris-cache'),
+			'proposal'     => __('Proposed recipe of the site: scripts never delayed', 'celeris-cache'),
+			'save'         => __('Save as the recipe of the site', 'celeris-cache'),
+			'confirmDelete' => __('Delete the recipe of the site? If it is applied (switch disabled), the scripts it keeps out of the delay will be delayed again.', 'celeris-cache'),
+			'confirmDeleteKept' => __('Delete what is kept from the removed recipes? Do it only once the recipe of the site is applied and your pages are checked: the scripts listed will be delayed again.', 'celeris-cache'),
+			'error'        => __('An error occurred. Please try again.', 'celeris-cache'),
+		];
+	}
+
+	/**
+	 * Version d'un fichier de l'écran : celle de Celeris et la date du fichier.
+	 * Le cache navigateur garde ces fichiers longtemps : un fichier modifié
+	 * sans changement de version serait sinon servi dans son ancienne forme.
+	 */
+	private static function assetVersion(string $file): string
+	{
+		$mtime = @filemtime(dirname(PLUGIN_FILE) . '/assets/' . $file); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+
+		return VERSION . ($mtime !== false ? '.' . $mtime : '');
+	}
+
 	public static function enqueueAssets(string $hookSuffix): void
 	{
 		if ($hookSuffix !== self::$hookSuffix) {
 			return;
 		}
 
-		wp_enqueue_style('celeris-admin', plugins_url('assets/admin.css', PLUGIN_FILE), [], VERSION);
-		wp_enqueue_script('celeris-admin', plugins_url('assets/admin.js', PLUGIN_FILE), [], VERSION, true);
+		wp_enqueue_style('celeris-admin', plugins_url('assets/admin.css', PLUGIN_FILE), [], self::assetVersion('admin.css'));
+		wp_enqueue_script('celeris-admin', plugins_url('assets/admin.js', PLUGIN_FILE), [], self::assetVersion('admin.js'), true);
+		wp_enqueue_script('celeris-assistant', plugins_url('assets/assistant.js', PLUGIN_FILE), ['celeris-admin'], self::assetVersion('assistant.js'), true);
+		wp_localize_script('celeris-assistant', 'celerisAssistant', ['i18n' => self::assistantStrings()]);
+		wp_enqueue_script('celeris-search', plugins_url('assets/search.js', PLUGIN_FILE), ['celeris-admin'], self::assetVersion('search.js'), true);
+		wp_localize_script('celeris-search', 'celerisSearch', ['i18n' => [
+			/* translators: %s: searched text. */
+			'noResult' => __('No setting found for “%s”.', 'celeris-cache'),
+			/* translators: %s: number of results. */
+			'results'  => __('%s results', 'celeris-cache'),
+		]]);
+		wp_enqueue_script('celeris-images', plugins_url('assets/images.js', PLUGIN_FILE), ['celeris-admin'], self::assetVersion('images.js'), true);
+		wp_localize_script('celeris-images', 'celerisImages', ['i18n' => [
+			/* translators: 1: converted images, 2: JPEG images, 3: size saved. */
+			'state'      => __('%1$s of %2$s JPEG images have a WebP copy (%3$s saved on these images).', 'celeris-cache'),
+			/* translators: %s: number of images. */
+			'skipped'    => __('%s images kept in JPEG (copy not lighter, or image too large).', 'celeris-cache'),
+			'running'    => __('Conversion in progress…', 'celeris-cache'),
+			'finished'   => __('Conversion finished.', 'celeris-cache'),
+			'noImage'    => __('No JPEG image in the media library.', 'celeris-cache'),
+			'serverOk'   => __('Checked: the server sends the WebP copy to browsers that accept it, and the JPEG to the others.', 'celeris-cache'),
+			/* translators: 1: content type received with WebP accepted, 2: content type received without. */
+			'serverKo'   => __('The server does not send the WebP copies yet (received %1$s, and %2$s without WebP). Apache: check that the .htaccess file is writable and that mod_rewrite and mod_headers are enabled. nginx: copy the rules of the Cache section.', 'celeris-cache'),
+			'notChecked' => __('The delivery will be checked once a first image has been converted.', 'celeris-cache'),
+			'unsupported' => __('The image library of the server cannot produce WebP.', 'celeris-cache'),
+			'confirmDelete' => __('Delete all the WebP copies? Browsers will receive the JPEG images again.', 'celeris-cache'),
+			'error'      => __('An error occurred. Please try again.', 'celeris-cache'),
+		]]);
 
 		wp_localize_script(
 			'celeris-admin',
@@ -114,6 +210,7 @@ final class Admin
 					'truncated'       => __('Only the 2,000 most recent pages are listed.', 'celeris-cache'),
 					'clear'           => __('Clear', 'celeris-cache'),
 					'expired'         => __('Expired', 'celeris-cache'),
+					'mobileCopy'      => __('Mobile', 'celeris-cache'),
 					// Formes pour 0, 1 et plusieurs : la règle du pluriel dépend de la langue.
 					'pagesCount'      => self::pluralForms('%d page', '%d pages'),
 					'confirmFontsClear' => __('Delete the local fonts and clear the cache? Fonts will be downloaded again from Google on the next visit.', 'celeris-cache'),
@@ -121,7 +218,22 @@ final class Admin
 					'fontFiles'       => self::pluralForms('%d file', '%d files'),
 					'networkError'         => __('The server could not be reached. Check your connection and try again.', 'celeris-cache'),
 					'sessionExpired'       => __('Your session has expired. Copy your unsaved changes, then reload the page and log in again.', 'celeris-cache'),
-					'confirmImport'        => __('Import settings from a file? The settings it contains will replace the current ones, and unsaved changes will be lost.', 'celeris-cache'),
+					'confirmImport'        => __('Import settings from a file? A Celeris file replaces the current settings at once, and unsaved changes are lost. A WP Rocket file is first shown as a preview.', 'celeris-cache'),
+					'vitalsDisabled'       => __('The measurement is disabled: enable it above, then come back in a few days.', 'celeris-cache'),
+					'vitalsEmpty'          => __('No measurement yet. Measurements arrive as visitors browse the site (logged-out visitors only, except Safari).', 'celeris-cache'),
+					'vitalsSummary'        => __('%s visits measured over 28 days.', 'celeris-cache'),
+					'vitalsToday'          => __('Today: %s measurements saved (limit: 5,000 per day).', 'celeris-cache'),
+					'vitalsMobile'         => __('Mobile', 'celeris-cache'),
+					'vitalsDesktop'        => __('Computer', 'celeris-cache'),
+					'vitalsVisits'         => __('%s visits', 'celeris-cache'),
+					'vitalsLcpImage'       => __('Main image (LCP): %s', 'celeris-cache'),
+					'confirmVitalsClear'   => __('Delete all the Core Web Vitals measurements? The main images already prioritized are kept until the pages are regenerated.', 'celeris-cache'),
+					'rocketPreview'        => __('Preview: nothing has been changed yet. Check the lists below, then click “Apply these settings”. Settings that are not in the file stay as they are.', 'celeris-cache'),
+					'rocketApplied'        => __('The settings below have been applied. Those that were not imported can be set by hand if needed.', 'celeris-cache'),
+					'rocketImportedTitle'  => __('Imported settings (%d)', 'celeris-cache'),
+					'rocketSkippedTitle'   => __('Settings not imported (%d)', 'celeris-cache'),
+					'rocketNothingSkipped' => __('Every setting of the file has an equivalent in Celeris.', 'celeris-cache'),
+					'rocketSecrets'        => __('Licence and API keys found in the file were ignored: they are never saved (%d).', 'celeris-cache'),
 					'confirmDbClean'       => __('Permanently delete the selected items? This cannot be undone: make sure you have a recent backup.', 'celeris-cache'),
 					'dbNothingSelected'    => __('Select at least one item to clean.', 'celeris-cache'),
 					/* translators: %s: date and time. */
@@ -142,10 +254,22 @@ final class Admin
 					'preloadStateSyncing'  => __('Building the list of pages to preload…', 'celeris-cache'),
 					/* translators: %d: percentage. */
 					'preloadStateRunning'  => __('Preloading in progress: %d % done.', 'celeris-cache'),
+					/* translators: %d: number of pages per minute. */
+					'preloadSpeed'         => __('Current speed: up to %d pages per minute, adjusted to the server.', 'celeris-cache'),
 					/* translators: %s: date and time. */
 					'preloadStateDone'     => __('Last preloading completed on %s.', 'celeris-cache'),
-					'preloadStateIdle'     => __('No preloading in progress. It starts automatically after each cache clearing.', 'celeris-cache'),
-					'invalidFile'     => __('The file is not a valid Celeris settings export.', 'celeris-cache'),
+					'preloadStateIdle'     => __('No preloading in progress. Click “Preload now” to generate all the pages.', 'celeris-cache'),
+					/* translators: %s: list of files with their cache duration. */
+					'browserCacheOk'       => __('Checked: browsers keep the static files (%s).', 'celeris-cache'),
+					'browserCacheNotWritable' => __('The .htaccess file of the site cannot be modified: copy the rules below at the top of this file.', 'celeris-cache'),
+					'browserCacheIgnored'  => __('The rules are in the .htaccess file, but the headers are not served: the Apache module mod_headers may be missing, or a server placed in front of Apache (nginx, proxy) serves the static files itself. Ask your host, giving it the block for nginx from the Tools section.', 'celeris-cache'),
+					'browserCacheNginx'    => __('This server does not read the .htaccess files (nginx): add the block below to the configuration of the site, then reload nginx.', 'celeris-cache'),
+					/* translators: %s: error message. */
+					'browserCacheError'    => __('The check could not be done (%s).', 'celeris-cache'),
+					/* translators: %d: number of days. */
+					'browserCacheDays'     => __('%d days', 'celeris-cache'),
+					'preloadStateIdleManual' => __('No preloading in progress. Automatic restart is disabled: click “Preload now” to generate all the pages.', 'celeris-cache'),
+					'invalidFile'     => __('The file is neither a Celeris nor a WP Rocket settings export.', 'celeris-cache'),
 					'verdicts'        => [
 						'cached'   => __('This page is served from the cache.', 'celeris-cache'),
 						'excluded' => __('This page is not served from the cache.', 'celeris-cache'),
@@ -175,7 +299,10 @@ final class Admin
 
 	public static function onSettingsSaved(): void
 	{
+		\Celeris\Recipes\Recipes::compile();
 		Purger::queueAll(true);
+		\Celeris\BrowserCache::sync();
+		\Celeris\Optimizer\WebpCopies::schedule(5);
 		\Celeris\Maintenance\DatabaseCleaner::reschedule();
 	}
 
@@ -302,13 +429,13 @@ final class Admin
 			self::notice('success', $messages[$done]);
 		}
 
-		$others = Conflicts::activePlugins();
+		$others = Conflicts::detected();
 		if ($others !== []) {
 			self::notice(
 				'error',
 				sprintf(
-					/* translators: %s: list of plugin names. */
-					__('Celeris: other caching plugins are active (%s). Deactivate them, then click “Repair installation” in Celeris › Tools.', 'celeris-cache'),
+					/* translators: %s: signs found on the disk (folders, .htaccess). */
+					__('Celeris: another caching or optimisation tool seems to be active (%s). Deactivate it, then click “Repair installation” in Celeris › Tools.', 'celeris-cache'),
 					implode(', ', $others)
 				)
 			);

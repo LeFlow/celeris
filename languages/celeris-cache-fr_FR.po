@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Celeris Cache 1.0.0\n"
+"Project-Id-Version: Celeris Cache 1.6.1\n"
 "Language: fr_FR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -178,8 +178,8 @@ msgstr "Les pages en cache plus anciennes sont régénérées, pour rafraîchir 
 msgid "Diagnostic headers"
 msgstr "En-têtes de diagnostic"
 
-msgid "Adds the X-Celeris-Cache (HIT, MISS, BYPASS) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors."
-msgstr "Ajoute les en-têtes X-Celeris-Cache (HIT, MISS, BYPASS) et X-Celeris-Reason aux réponses. Nécessaire à la section Diagnostic ; sans effet pour les visiteurs."
+msgid "Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors."
+msgstr "Ajoute les en-têtes X-Celeris-Cache (HIT, STALE, MISS, BYPASS) et X-Celeris-Reason aux réponses. Nécessaire à la section Diagnostic ; sans effet pour les visiteurs."
 
 # Pages en cache
 
@@ -256,8 +256,8 @@ msgstr "PHP envoie un en-tête « no-store » dès qu’une session est démarr�
 msgid "Automatic clearing"
 msgstr "Vidage automatique"
 
-msgid "When content is published or updated, its page, the home page, its archives and its translations are cleared automatically. Menus, widgets, theme and plugin changes clear the whole cache."
-msgstr "Quand un contenu est publié ou modifié, sa page, l’accueil, ses archives et ses traductions sont vidés automatiquement. Les modifications de menus, widgets, thème et plugins vident tout le cache."
+msgid "When content is published or updated, its page, the home page, its archives and its translations are cleared automatically. Menus, widgets, theme and plugin changes clear the whole cache, as do the elements shared by several pages (headers, blocks, templates, forms of the theme or of a builder, i.e. content without a page of its own) and the theme options saved in the administration."
+msgstr "Quand un contenu est publié ou modifié, sa page, l’accueil, ses archives et ses traductions sont vidés automatiquement. Les modifications de menus, widgets, thème et plugins vident tout le cache, comme celles des éléments communs à plusieurs pages (en-têtes, blocs, modèles, formulaires du thème ou d’un constructeur, c’est-à-dire les contenus sans page à eux) et les options du thème enregistrées dans l’administration."
 
 msgid "Always clear these URLs"
 msgstr "Toujours vider ces URL"
@@ -268,8 +268,8 @@ msgstr "Une adresse ou un chemin par ligne. Ces pages sont vidées à chaque mod
 msgid "Content types that clear the whole cache"
 msgstr "Types de contenus qui vident tout le cache"
 
-msgid "One content type identifier per line, for content displayed on many pages (headers, footers, reusable sections)."
-msgstr "Un identifiant de type de contenu par ligne, pour les contenus affichés sur de nombreuses pages (en-têtes, pieds de page, sections réutilisables)."
+msgid "One content type identifier per line, for content displayed on many pages that has a page of its own (content without a page of its own is already handled)."
+msgstr "Un identifiant de type de contenu par ligne, pour les contenus affichés sur de nombreuses pages qui ont aussi une page à eux (les contenus sans page à eux sont déjà traités)."
 
 msgid "Already handled:"
 msgstr "Déjà pris en charge :"
@@ -377,8 +377,8 @@ msgstr "Les fichiers PHP, XML, TXT et JSON ne sont jamais mis en cache."
 msgid "RSS feeds are never cached."
 msgstr "Les flux RSS ne sont jamais mis en cache."
 
-msgid "The URL matches an exclusion (Advanced rules, or WooCommerce cart, checkout and account pages)."
-msgstr "L’URL correspond à une exclusion (règles avancées, ou pages panier, commande et compte de WooCommerce)."
+msgid "The URL matches an exclusion (Advanced rules, or pages excluded by a compatibility module: cart, checkout, account…)."
+msgstr "L’URL correspond à une exclusion (règles avancées, ou pages exclues par un module de compatibilité : panier, commande, compte…)."
 
 msgid "The URL contains a query parameter that is not in the ignored parameters list (Advanced rules)."
 msgstr "L’URL contient un paramètre absent de la liste des paramètres ignorés (règles avancées)."
@@ -410,8 +410,8 @@ msgstr "Les aperçus ne sont jamais mis en cache."
 msgid "The response is not an HTML page."
 msgstr "La réponse n’est pas une page HTML."
 
-msgid "The response forbids caching (Cache-Control: no-store or private header), as WooCommerce does on cart and account pages."
-msgstr "La réponse interdit la mise en cache (en-tête Cache-Control: no-store ou private), comme le fait WooCommerce sur le panier et le compte."
+msgid "The response forbids caching (Cache-Control: no-store or private header), as online shops do on cart and account pages."
+msgstr "La réponse interdit la mise en cache (en-tête Cache-Control: no-store ou private), comme le font les boutiques en ligne sur le panier et le compte."
 
 msgid "The response is a redirection."
 msgstr "La réponse est une redirection."
@@ -535,8 +535,8 @@ msgid "Celeris sections"
 msgstr "Sections de Celeris"
 
 #. translators: %s: list of plugin names.
-msgid "Celeris: other caching plugins are active (%s). Deactivate them, then click “Repair installation” in Celeris › Tools."
-msgstr "Celeris : d’autres plugins de cache sont actifs (%s). Désactivez-les, puis cliquez sur « Réparer l’installation » dans Celeris › Outils."
+msgid "Celeris: another caching or optimisation tool seems to be active (%s). Deactivate it, then click “Repair installation” in Celeris › Tools."
+msgstr "Celeris : un autre outil de cache ou d’optimisation semble actif (%s). Désactivez-le, puis cliquez sur « Réparer l’installation » dans Celeris › Outils."
 
 msgid "Celeris: wp-content/advanced-cache.php belongs to another caching plugin. Deactivate it, then click “Repair installation” in Celeris › Tools."
 msgstr "Celeris : wp-content/advanced-cache.php appartient à un autre plugin de cache. Désactivez-le, puis cliquez sur « Réparer l’installation » dans Celeris › Outils."
@@ -562,8 +562,8 @@ msgstr "Polices"
 msgid "Google Fonts, preloading"
 msgstr "Google Fonts, préchargement"
 
-msgid "These optimisations apply to every visitor, logged in or not, and to the pages stored in the cache. They rely on the browser’s native features: no extra script."
-msgstr "Ces optimisations s’appliquent à tous les visiteurs, connectés ou non, et aux pages enregistrées en cache. Elles s’appuient sur les fonctions natives du navigateur : aucun script supplémentaire."
+msgid "These optimisations apply to every visitor, logged in or not, and to the pages stored in the cache. They rely on the browser’s native features; only the lazy loading of background images adds a small script."
+msgstr "Ces optimisations s’appliquent à tous les visiteurs, connectés ou non, et aux pages enregistrées en cache. Elles s’appuient sur les fonctions natives du navigateur ; seul le chargement différé des images de fond ajoute un petit script."
 
 msgid "Lazy-load images"
 msgstr "Chargement différé des images"
@@ -865,8 +865,8 @@ msgstr "Les scripts se téléchargent sans bloquer l’affichage et s’exécute
 msgid "Also defer jQuery"
 msgstr "Différer aussi jQuery"
 
-msgid "Many themes and plugins write code directly in the page that uses jQuery immediately: deferring jQuery would break it. Only enable this if your pages work correctly afterwards."
-msgstr "Beaucoup de thèmes et de plugins écrivent dans la page du code qui utilise jQuery immédiatement : différer jQuery le casserait. N’activez cette option que si vos pages fonctionnent toujours correctement ensuite."
+msgid "jQuery is downloaded without blocking the display. Code written directly in the page that uses jQuery (by the theme, plugins or WordPress) is deferred with it, in the same order. Check your pages after enabling it."
+msgstr "jQuery est téléchargé sans bloquer l’affichage. Le code écrit directement dans la page qui utilise jQuery (par le thème, les plugins ou WordPress) est différé avec lui, dans le même ordre. Vérifiez vos pages après l’activation."
 
 msgid "Scripts not to defer"
 msgstr "Scripts à ne pas différer"
@@ -917,9 +917,6 @@ msgstr "Nettoyage de la base de données"
 
 msgid "Deletions are permanent. Make a backup of the database before a first cleanup."
 msgstr "Les suppressions sont définitives. Faites une sauvegarde de la base avant un premier nettoyage."
-
-msgid "WooCommerce orders are never touched."
-msgstr "Les commandes WooCommerce ne sont jamais touchées."
 
 msgid "Old revisions"
 msgstr "Anciennes révisions"
@@ -1077,8 +1074,8 @@ msgstr "Créés quand « Ajouter » est ouvert sans enregistrer. Seulement ceux 
 msgid "Import settings from a file? The settings it contains will replace the current ones, and unsaved changes will be lost."
 msgstr "Importer des réglages depuis un fichier ? Les réglages qu’il contient remplaceront les réglages actuels, et les modifications non enregistrées seront perdues."
 
-msgid "Pages, posts and products in the trash for more than 7 days. WooCommerce orders are never deleted."
-msgstr "Pages, articles et produits dans la corbeille depuis plus de 7 jours. Les commandes WooCommerce ne sont jamais supprimées."
+msgid "Pages, posts and other contents in the trash for more than 7 days. Orders, and contents of disabled plugins, are never deleted."
+msgstr "Pages, articles et autres contenus dans la corbeille depuis plus de 7 jours. Les commandes, et les contenus des extensions désactivées, ne sont jamais supprimés."
 
 msgid "Recovers the space left by deletions, on tables under 200 MB. May briefly lock a table: run it manually, at quiet hours."
 msgstr "Récupère l’espace laissé par les suppressions, sur les tables de moins de 200 Mo. Peut bloquer brièvement une table : à lancer manuellement, aux heures creuses."
@@ -1121,3 +1118,1447 @@ msgstr "Ne jamais optimiser ces URL"
 
 msgid "Same format. On these pages, no optimisation is applied (scripts, CSS, media, fonts), for logged-in users too. Use it for pages that submit a form or redirect automatically with JavaScript (payment, punchout, external connection)."
 msgstr "Même format. Sur ces pages, aucune optimisation n’est appliquée (scripts, CSS, médias, polices), y compris pour les utilisateurs connectés. À utiliser pour les pages qui envoient un formulaire ou redirigent automatiquement en JavaScript (paiement, punchout, connexion externe)."
+
+# Version 1.1.0 : préchargement manuel, pages exclues, import WP Rocket.
+msgid "Import settings from a file? A Celeris file replaces the current settings at once, and unsaved changes are lost. A WP Rocket file is first shown as a preview."
+msgstr "Importer des réglages depuis un fichier ? Un fichier Celeris remplace aussitôt les réglages actuels, et les modifications non enregistrées sont perdues. Un fichier WP Rocket est d’abord présenté en aperçu."
+
+msgid "Preview: nothing has been changed yet. Check the lists below, then click “Apply these settings”. Settings that are not in the file stay as they are."
+msgstr "Aperçu : rien n’a encore été modifié. Vérifiez les listes ci-dessous, puis cliquez sur « Appliquer ces réglages ». Les réglages absents du fichier restent tels quels."
+
+msgid "The settings below have been applied. Those that were not imported can be set by hand if needed."
+msgstr "Les réglages ci-dessous ont été appliqués. Ceux qui n’ont pas été repris peuvent être réglés à la main si nécessaire."
+
+#, php-format
+msgid "Imported settings (%d)"
+msgstr "Réglages repris (%d)"
+
+#, php-format
+msgid "Settings not imported (%d)"
+msgstr "Réglages non repris (%d)"
+
+msgid "Every setting of the file has an equivalent in Celeris."
+msgstr "Tous les réglages du fichier ont un équivalent dans Celeris."
+
+#, php-format
+msgid "Licence and API keys found in the file were ignored: they are never saved (%d)."
+msgstr "Les clés de licence et d’API présentes dans le fichier ont été ignorées : elles ne sont jamais enregistrées (%d)."
+
+msgid "No preloading in progress. Click “Preload now” to generate all the pages: preloading never starts by itself."
+msgstr "Aucun préchargement en cours. Cliquez sur « Précharger maintenant » pour générer toutes les pages : le préchargement ne démarre jamais tout seul."
+
+msgid "The file is neither a Celeris nor a WP Rocket settings export."
+msgstr "Le fichier n’est ni un export de réglages Celeris, ni un export de réglages WP Rocket."
+
+msgid "The home page redirects anonymous visitors (site reserved to logged-in users): such pages cannot be cached, so preloading is of no use here."
+msgstr "L’accueil redirige les visiteurs anonymes (site réservé aux utilisateurs connectés) : ces pages ne peuvent pas être mises en cache, le préchargement est donc inutile ici."
+
+msgid "Pages excluded from the cache (redirections, pages that must not be cached…)"
+msgstr "Pages exclues du cache (redirections, pages à ne pas mettre en cache…)"
+
+msgid "These pages are not errors: the site, a plugin or a rule asks not to cache them. The reason is given for each one."
+msgstr "Ces pages ne sont pas des erreurs : le site, une extension ou une règle demande de ne pas les mettre en cache. La raison est indiquée pour chacune."
+
+msgid "The “Preload now” button generates all the pages in the background, by visiting them as an anonymous visitor. Preloading never starts by itself: launch it when you want, for example after clearing the cache. Without preloading, each page is cached on its first visit."
+msgstr "Le bouton « Précharger maintenant » génère toutes les pages en arrière-plan, en les visitant comme un visiteur anonyme. Le préchargement ne démarre jamais tout seul : lancez-le quand vous le souhaitez, par exemple après un vidage du cache. Sans préchargement, chaque page est mise en cache à sa première visite."
+
+msgid "Apply settings exported from another site (Celeris file), or from WP Rocket (Settings › Tools › Export settings). For a WP Rocket file, a preview lists what will be imported and what cannot be, before any change."
+msgstr "Appliquer des réglages exportés depuis un autre site (fichier Celeris), ou depuis WP Rocket (Réglages › Outils › Exporter les réglages). Pour un fichier WP Rocket, un aperçu indique ce qui sera repris et ce qui ne peut pas l’être, avant toute modification."
+
+msgid "Import of WP Rocket settings"
+msgstr "Import des réglages WP Rocket"
+
+msgid "Apply these settings"
+msgstr "Appliquer ces réglages"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "WP Rocket option"
+msgstr "Option WP Rocket"
+
+msgid "Celeris setting"
+msgstr "Réglage Celeris"
+
+msgid "Value"
+msgstr "Valeur"
+
+msgid "Why it was not imported"
+msgstr "Pourquoi il n’a pas été repris"
+
+msgid "The WP Rocket settings have been imported."
+msgstr "Les réglages WP Rocket ont été importés."
+
+msgid "Preview of the import: nothing has been changed yet."
+msgstr "Aperçu de l’import : rien n’a encore été modifié."
+
+#, php-format
+msgid "Redirected to another site (%s). A redirection is never cached. If this is not expected, check the redirection rules of the site (redirection plugin, .htaccess, nginx)."
+msgstr "Redirigée vers un autre site (%s). Une redirection n’est jamais mise en cache. Si ce n’est pas voulu, vérifiez les règles de redirection du site (extension de redirections, .htaccess, nginx)."
+
+#, php-format
+msgid "Redirected (%s). A redirection is never cached; if this address is no longer used, this is not a problem."
+msgstr "Redirigée (%s). Une redirection n’est jamais mise en cache ; si cette adresse n’est plus utilisée, ce n’est pas un problème."
+
+msgid "Value refused by Celeris"
+msgstr "Valeur refusée par Celeris"
+
+msgid "Celeris counts in hours: rounded up to the next hour."
+msgstr "Celeris compte en heures : arrondi à l’heure supérieure."
+
+msgid "never expires"
+msgstr "n’expire jamais"
+
+#, php-format
+msgid "Cookie pattern not supported (Celeris expects the beginning of a cookie name): %s"
+msgstr "Motif de cookie non pris en charge (Celeris attend le début d’un nom de cookie) : %s"
+
+msgid "Cookies that prevent caching"
+msgstr "Cookies qui empêchent la mise en cache"
+
+#, php-format
+msgid "Pattern not supported (Celeris expects exact addresses): %s"
+msgstr "Motif non pris en charge (Celeris attend des adresses exactes) : %s"
+
+msgid "Always clear these addresses"
+msgstr "Toujours vider ces adresses"
+
+msgid "Celeris does not exclude pages according to the browser (user agent)."
+msgstr "Celeris n’exclut pas de pages selon le navigateur (user agent)."
+
+msgid "Celeris does not cache addresses with query parameters, except the “ignored parameters” (Advanced rules), which serve the same page."
+msgstr "Celeris ne met pas en cache les adresses avec des paramètres, sauf les « paramètres ignorés » (Règles avancées), qui servent la même page."
+
+msgid "Celeris never caches pages for logged-in users (security)."
+msgstr "Celeris ne met jamais en cache les pages des utilisateurs connectés (sécurité)."
+
+msgid "Celeris serves the same cached page to mobiles and computers, which suits responsive themes. A separate mobile cache is only useful if the theme produces different HTML on mobile."
+msgstr "Celeris sert la même page en cache aux mobiles et aux ordinateurs, ce qui convient aux thèmes adaptatifs (responsive). Un cache mobile séparé n’est utile que si le thème produit un HTML différent sur mobile."
+
+msgid "Obsolete WP Rocket option: WebP images are served by WordPress or by an image plugin."
+msgstr "Option obsolète de WP Rocket : les images WebP sont servies par WordPress ou par une extension d’images."
+
+msgid "Minify CSS"
+msgstr "Minifier le CSS"
+
+msgid "CSS files not minified"
+msgstr "Fichiers CSS non minifiés"
+
+msgid "Scripts never deferred"
+msgstr "Scripts jamais différés"
+
+msgid "Requires the servers of WP Rocket (critical CSS, removal of unused CSS): Celeris uses no external service."
+msgstr "Nécessite les serveurs de WP Rocket (CSS critique, suppression du CSS inutilisé) : Celeris n’utilise aucun service externe."
+
+msgid "JavaScript minification does not exist in Celeris."
+msgstr "La minification du JavaScript n’existe pas dans Celeris."
+
+msgid "Combining JavaScript files does not exist in Celeris (no gain with HTTP/2)."
+msgstr "Le regroupement des fichiers JavaScript n’existe pas dans Celeris (aucun gain avec HTTP/2)."
+
+msgid "Exclusions of the JavaScript minification, which does not exist in Celeris."
+msgstr "Exclusions de la minification JavaScript, qui n’existe pas dans Celeris."
+
+msgid "Predefined exclusions of WP Rocket for some plugins: if a script must run immediately, add it to “Scripts never delayed”."
+msgstr "Exclusions prédéfinies de WP Rocket pour certaines extensions : si un script doit s’exécuter immédiatement, ajoutez-le aux « Scripts jamais retardés »."
+
+msgid "Safe mode of the delayed scripts does not exist in Celeris: use “Scripts never delayed”."
+msgstr "Le mode sécurisé des scripts retardés n’existe pas dans Celeris : utilisez les « Scripts jamais retardés »."
+
+msgid "Lazy load images"
+msgstr "Chargement différé des images"
+
+msgid "Lazy load iframes and videos"
+msgstr "Chargement différé des iframes et vidéos"
+
+msgid "YouTube preview image"
+msgstr "Image d’aperçu YouTube"
+
+msgid "Images never lazy loaded"
+msgstr "Images jamais différées"
+
+msgid "Host Google Fonts locally"
+msgstr "Héberger les Google Fonts localement"
+
+msgid "Google Fonts: text visible during loading (swap)"
+msgstr "Google Fonts : texte visible pendant le chargement (swap)"
+
+msgid "enabled"
+msgstr "activé"
+
+msgid "Celeris does not combine Google Fonts requests; it keeps the text visible during loading."
+msgstr "Celeris ne regroupe pas les requêtes Google Fonts ; il garde le texte visible pendant le chargement."
+
+msgid "Connect early to these domains"
+msgstr "Se connecter à l’avance à ces domaines"
+
+msgid "WP Rocket only resolved the domain name (DNS prefetch); Celeris opens the connection (preconnect), which is faster."
+msgstr "WP Rocket résolvait seulement le nom de domaine (DNS prefetch) ; Celeris ouvre la connexion (preconnect), ce qui est plus rapide."
+
+msgid "Celeris does not detect fonts automatically: list the fonts used at the top of the page in “Preload fonts”."
+msgstr "Celeris ne détecte pas les polices automatiquement : indiquez les polices utilisées en haut de page dans « Précharger des polices »."
+
+msgid "In Celeris, preloading never starts by itself: launch it with the “Preload now” button."
+msgstr "Dans Celeris, le préchargement ne démarre jamais tout seul : lancez-le avec le bouton « Précharger maintenant »."
+
+msgid "on hover"
+msgstr "au survol"
+
+msgid "Celeris preloads the published content: to keep a page out of the cache, exclude it in Advanced rules."
+msgstr "Celeris précharge les contenus publiés : pour garder une page hors du cache, excluez-la dans Règles avancées."
+
+msgid "Automatic database cleanup"
+msgstr "Nettoyage automatique de la base de données"
+
+msgid "disabled"
+msgstr "désactivé"
+
+msgid "Monthly does not exist in Celeris: weekly instead."
+msgstr "La fréquence mensuelle n’existe pas dans Celeris : hebdomadaire à la place."
+
+msgid "Celeris only deletes expired transients (deleting all of them can slow down the site)."
+msgstr "Celeris supprime seulement les transients expirés (tous les supprimer peut ralentir le site)."
+
+msgid "daily"
+msgstr "quotidien"
+
+msgid "weekly"
+msgstr "hebdomadaire"
+
+msgid "Items cleaned automatically"
+msgstr "Éléments nettoyés automatiquement"
+
+msgid "In Celeris, optimizing the tables stays manual (Maintenance section): it can lock a table for a while."
+msgstr "Dans Celeris, l’optimisation des tables reste manuelle (section Maintenance) : elle peut bloquer une table un moment."
+
+msgid "normal"
+msgstr "normal"
+
+msgid "reduced"
+msgstr "ralenti"
+
+msgid "Heartbeat on the site"
+msgstr "Heartbeat sur le site"
+
+msgid "Heartbeat in the administration"
+msgstr "Heartbeat dans l’administration"
+
+msgid "Heartbeat in the editor"
+msgstr "Heartbeat dans l’éditeur"
+
+msgid "Celeris never disables Heartbeat in the editor (autosave, editing lock): reduced instead."
+msgstr "Celeris ne désactive jamais Heartbeat dans l’éditeur (sauvegarde automatique, verrou d’édition) : ralenti à la place."
+
+msgid "External service: Celeris uses no CDN and no external service, by design."
+msgstr "Service externe : Celeris n’utilise ni CDN ni service externe, par principe."
+
+msgid "Performance monitoring of WP Rocket (external service): not available in Celeris."
+msgstr "Suivi des performances de WP Rocket (service externe) : absent de Celeris."
+
+msgid "Celeris does not clear a Varnish server cache."
+msgstr "Celeris ne vide pas le cache d’un serveur Varnish."
+
+msgid "Anonymous statistics sent to WP Rocket: not applicable."
+msgstr "Statistiques anonymes envoyées à WP Rocket : sans objet."
+
+msgid "Option not known by the import (more recent version of WP Rocket?): check whether Celeris has an equivalent."
+msgstr "Option inconnue de l’import (version plus récente de WP Rocket ?) : vérifiez si Celeris a un équivalent."
+
+msgid "Never cache URL(s)"
+msgstr "Ne jamais mettre en cache ces URL"
+
+msgid "Never cache cookies"
+msgstr "Ne jamais mettre en cache avec ces cookies"
+
+msgid "Never cache user agent(s)"
+msgstr "Ne jamais mettre en cache pour ces user agents"
+
+msgid "Cache query string(s)"
+msgstr "Mettre en cache les query strings"
+
+msgid "Always purge URL(s)"
+msgstr "Toujours purger ces URL"
+
+msgid "Cache for logged-in WordPress users"
+msgstr "Cache pour les utilisateurs WordPress connectés"
+
+msgid "Separate cache files for mobile devices"
+msgstr "Cache séparé pour les mobiles"
+
+msgid "WebP compatibility"
+msgstr "Compatibilité WebP"
+
+msgid "Excluded CSS files"
+msgstr "Fichiers CSS exclus"
+
+msgid "Load CSS asynchronously"
+msgstr "Charger le CSS de façon asynchrone"
+
+msgid "Remove unused CSS"
+msgstr "Supprimer le CSS inutilisé"
+
+msgid "Optimize CSS delivery"
+msgstr "Optimiser le chargement du CSS"
+
+msgid "Minify JavaScript files"
+msgstr "Minifier les fichiers JavaScript"
+
+msgid "Combine JavaScript files"
+msgstr "Combiner les fichiers JavaScript"
+
+msgid "Excluded JavaScript files (minification)"
+msgstr "Fichiers JavaScript exclus (minification)"
+
+msgid "Load JavaScript deferred"
+msgstr "Chargement différé du JavaScript"
+
+msgid "Excluded JavaScript files (deferred)"
+msgstr "Fichiers JavaScript exclus (chargement différé)"
+
+msgid "Delay JavaScript execution"
+msgstr "Retarder l’exécution du JavaScript"
+
+msgid "Excluded JavaScript files (delayed)"
+msgstr "Fichiers JavaScript exclus (exécution retardée)"
+
+msgid "One-click exclusions (delayed JavaScript)"
+msgstr "Exclusions en un clic (JavaScript retardé)"
+
+msgid "Safe mode (delayed JavaScript)"
+msgstr "Mode sécurisé (JavaScript retardé)"
+
+msgid "Disable emoji"
+msgstr "Désactiver les emojis"
+
+msgid "LazyLoad for images"
+msgstr "LazyLoad pour les images"
+
+msgid "LazyLoad for iframes and videos"
+msgstr "LazyLoad pour les iframes et vidéos"
+
+msgid "Replace YouTube iframe with preview image"
+msgstr "Remplacer l’iframe YouTube par une image d’aperçu"
+
+msgid "LazyLoad for CSS background images"
+msgstr "LazyLoad pour les images d’arrière-plan CSS"
+
+msgid "Excluded images or iframes"
+msgstr "Images ou iframes exclues"
+
+msgid "Self-host Google Fonts"
+msgstr "Héberger les Google Fonts sur le site"
+
+msgid "Optimize Google Fonts"
+msgstr "Optimiser les Google Fonts"
+
+msgid "Automatic font preloading"
+msgstr "Préchargement automatique des polices"
+
+msgid "Prefetch DNS requests"
+msgstr "Préchargement des requêtes DNS"
+
+msgid "Activate preloading"
+msgstr "Activer le préchargement"
+
+msgid "Enable link preloading"
+msgstr "Activer le préchargement des liens"
+
+msgid "Exclude URLs from preloading"
+msgstr "Exclure des URL du préchargement"
+
+msgid "Sitemaps for preloading"
+msgstr "Plans du site pour le préchargement"
+
+msgid "Optimize tables"
+msgstr "Optimiser les tables"
+
+msgid "Control Heartbeat"
+msgstr "Contrôler Heartbeat"
+
+msgid "CDN"
+msgstr "CDN"
+
+msgid "Cloudflare"
+msgstr "Cloudflare"
+
+msgid "Sucuri"
+msgstr "Sucuri"
+
+msgid "Performance monitoring (Rocket Insights)"
+msgstr "Suivi des performances (Rocket Insights)"
+
+msgid "Varnish auto-purge"
+msgstr "Purge automatique de Varnish"
+
+msgid "Anonymous usage statistics"
+msgstr "Statistiques d’utilisation anonymes"
+
+#, php-format
+msgid "Regular expression not supported (Celeris looks for a text in the address of the file): %s"
+msgstr "Expression régulière non prise en charge (Celeris cherche un texte dans l’adresse du fichier) : %s"
+
+#, php-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d heure"
+msgstr[1] "%d heures"
+
+# Version 1.2.0 : jetons de sécurité, Core Web Vitals, priorité à l’image LCP.
+msgid "The measurement is disabled: enable it above, then come back in a few days."
+msgstr "La mesure est désactivée : activez-la ci-dessus, puis revenez dans quelques jours."
+
+msgid "No measurement yet. Measurements arrive as visitors browse the site (logged-out visitors only, except Safari)."
+msgstr "Aucune mesure pour l’instant. Les mesures arrivent au fil des visites (visiteurs non connectés seulement, hors Safari)."
+
+#, php-format
+msgid "%s visits measured over 28 days."
+msgstr "%s visites mesurées sur 28 jours."
+
+#, php-format
+msgid "Today: %s measurements saved (limit: 5,000 per day)."
+msgstr "Aujourd’hui : %s mesures enregistrées (limite : 5 000 par jour)."
+
+msgid "Mobile"
+msgstr "Mobile"
+
+msgid "Computer"
+msgstr "Ordinateur"
+
+#, php-format
+msgid "%s visits"
+msgstr "%s visites"
+
+#, php-format
+msgid "Main image (LCP): %s"
+msgstr "Image principale (LCP) : %s"
+
+msgid "Delete all the Core Web Vitals measurements? The main images already prioritized are kept until the pages are regenerated."
+msgstr "Supprimer toutes les mesures Core Web Vitals ? Les images principales déjà prioritaires le restent jusqu’à la régénération des pages."
+
+msgid "Security tokens"
+msgstr "Jetons de sécurité"
+
+#, php-format
+msgid "The page contains security tokens (nonces: %1$s), valid for a limited time only. So that forms and actions keep working, this page is regenerated at least every %2$s, whatever the cache lifespan."
+msgstr "La page contient des jetons de sécurité (nonces : %1$s), valables pour une durée limitée. Pour que les formulaires et les actions continuent de fonctionner, cette page est régénérée au moins toutes les %2$s, quelle que soit la durée de vie du cache."
+
+msgid "The cache lifespan set is already shorter: nothing changes for this page."
+msgstr "La durée de vie réglée est déjà plus courte : rien ne change pour cette page."
+
+msgid "Core Web Vitals"
+msgstr "Core Web Vitals"
+
+msgid "Speed measured at real visitors"
+msgstr "Vitesse mesurée chez les vrais visiteurs"
+
+#, php-format
+msgid "Pages that contain security tokens (forms, REST API) are regenerated at least every %d hours whatever this value, so that they keep working."
+msgstr "Les pages qui contiennent des jetons de sécurité (formulaires, API REST) sont régénérées au moins toutes les %d heures quelle que soit cette valeur, pour qu’elles continuent de fonctionner."
+
+msgid "Measure the Core Web Vitals of visitors"
+msgstr "Mesurer les Core Web Vitals des visiteurs"
+
+msgid "A small script, never delayed, measures the loading (LCP), the responsiveness (INP) and the visual stability (CLS) of each visit, as Google does, and sends them to this site only when the visitor leaves the page. No cookie, no IP address, no identifier, no external service; measurements are deleted after 28 days. Logged-in users are not measured. Add the text proposed in Settings › Privacy to the privacy policy."
+msgstr "Un petit script, jamais retardé, mesure l’affichage (LCP), la réactivité (INP) et la stabilité visuelle (CLS) de chaque visite, comme Google, et les envoie à ce site uniquement, quand le visiteur quitte la page. Ni cookie, ni adresse IP, ni identifiant, ni service externe ; les mesures sont supprimées après 28 jours. Les utilisateurs connectés ne sont pas mesurés. Ajoutez le texte proposé dans Réglages › Confidentialité à la politique de confidentialité."
+
+msgid "Visits measured"
+msgstr "Visites mesurées"
+
+msgid "Share of the visits that are measured. Lower it on a site with a lot of traffic: at most 5,000 measurements are saved per day."
+msgstr "Part des visites mesurées. Baissez-la sur un site très fréquenté : 5 000 mesures au plus sont enregistrées par jour."
+
+msgid "Load the main image first"
+msgstr "Charger l’image principale en premier"
+
+msgid "Uses the measurements: the image observed as the largest element displayed (LCP) in at least half of the visits of a page (5 visits minimum) is loaded first. An image tag receives fetchpriority=\"high\" and is never lazy loaded; a background image is preloaded from the head of the page, unless the theme already does it. Applied when the page is regenerated."
+msgstr "Utilise les mesures : l’image observée comme plus grand élément affiché (LCP) dans au moins la moitié des visites d’une page (5 visites minimum) est chargée en premier. Une balise image reçoit fetchpriority=\"high\" et n’est jamais chargée en différé ; une image de fond est préchargée depuis l’en-tête de la page, sauf si le thème le fait déjà. Appliqué à la régénération de la page."
+
+msgid "Results of the last 28 days"
+msgstr "Résultats des 28 derniers jours"
+
+msgid "Delete the measurements"
+msgstr "Supprimer les mesures"
+
+msgid "Page"
+msgstr "Page"
+
+msgid "Device"
+msgstr "Appareil"
+
+msgid "Visits"
+msgstr "Visites"
+
+msgid "Values: 75th percentile of the visits, as in the Google reports (3 visits out of 4 do at least as well). Good: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1. Poor: LCP > 4 s, INP > 500 ms, CLS > 0.25. Safari does not provide these measurements: its visits are not counted."
+msgstr "Valeurs : 75e centile des visites, comme dans les rapports de Google (3 visites sur 4 font au moins aussi bien). Bon : LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1. Mauvais : LCP > 4 s, INP > 500 ms, CLS > 0,25. Safari ne fournit pas ces mesures : ses visites ne sont pas comptées."
+
+msgid "The measurements have been deleted."
+msgstr "Les mesures ont été supprimées."
+
+msgid "To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party. Measurements are deleted after 28 days."
+msgstr "Pour mesurer la vitesse de chargement du site (Core Web Vitals), certaines visites envoient à ce site les mesures suivantes, à la fermeture de la page : adresse de la page visitée (sans ses paramètres), type d’appareil (mobile ou ordinateur), temps d’affichage et de réponse, stabilité de la mise en page et adresse de l’image principale. Aucun cookie n’est utilisé, aucune adresse IP ni aucun identifiant n’est enregistré, et aucune donnée n’est transmise à un tiers. Les mesures sont supprimées après 28 jours."
+
+# Version 1.3.0 : préchargement automatique, Server-Timing.
+msgid "No preloading in progress. Click “Preload now” to generate all the pages."
+msgstr "Aucun préchargement en cours. Cliquez sur « Précharger maintenant » pour générer toutes les pages."
+
+msgid "No preloading in progress. Automatic restart is disabled: click “Preload now” to generate all the pages."
+msgstr "Aucun préchargement en cours. La relance automatique est désactivée : cliquez sur « Précharger maintenant » pour générer toutes les pages."
+
+msgid "The server blocks the requests of the site to itself: preloading only progresses while this screen is open or when a visit loads WordPress."
+msgstr "Le serveur bloque les appels du site à lui-même : le préchargement n’avance que lorsque cet écran est ouvert ou qu’une visite charge WordPress."
+
+msgid "To make it progress on its own, add a scheduled task (cron job) at your host that calls this address every minute:"
+msgstr "Pour qu’il avance seul, ajoutez chez votre hébergeur une tâche planifiée (cron) qui appelle cette adresse chaque minute :"
+
+msgid "Generates the pages in the background, by visiting them as an anonymous visitor, so that visitors never wait for a page to be generated. Without preloading, each page is cached on its first visit."
+msgstr "Génère les pages en arrière-plan, en les visitant comme un visiteur anonyme, pour que les visiteurs n’attendent jamais la génération d’une page. Sans préchargement, chaque page est mise en cache à sa première visite."
+
+msgid "Restart preloading automatically"
+msgstr "Relancer le préchargement automatiquement"
+
+msgid "After the whole cache is cleared (button, settings saved, plugin update) or expired pages are deleted, the whole site is preloaded, starting with the home page. After a content is modified, only the cleared pages are generated again. Preloading runs on its own on the server: no need to keep this screen open."
+msgstr "Après un vidage complet du cache (bouton, réglages enregistrés, mise à jour de l’extension) ou la suppression des pages expirées, tout le site est préchargé, en commençant par l’accueil. Après la modification d’un contenu, seules les pages vidées sont régénérées. Le préchargement tourne seul sur le serveur : inutile de garder cet écran ouvert."
+
+# Version 1.3.0 : cache navigateur des fichiers statiques.
+#, php-format
+msgid "Checked: browsers keep the static files (%s)."
+msgstr "Vérifié : les navigateurs gardent les fichiers statiques (%s)."
+
+msgid "The .htaccess file of the site cannot be modified: copy the rules below at the top of this file."
+msgstr "Le fichier .htaccess du site n’est pas modifiable : copiez les règles ci-dessous au début de ce fichier."
+
+msgid "The rules are in the .htaccess file, but the headers are not served: the Apache module mod_headers may be missing, or a server placed in front of Apache (nginx, proxy) serves the static files itself. Ask your host, giving it the block for nginx from the Tools section."
+msgstr "Les règles sont dans le fichier .htaccess, mais les en-têtes ne sont pas servis : le module Apache mod_headers manque peut-être, ou un serveur placé devant Apache (nginx, proxy) sert lui-même les fichiers statiques. Interrogez votre hébergeur en lui donnant le bloc pour nginx de la section Outils."
+
+msgid "This server does not read the .htaccess files (nginx): add the block below to the configuration of the site, then reload nginx."
+msgstr "Ce serveur ne lit pas les fichiers .htaccess (nginx) : ajoutez le bloc ci-dessous à la configuration du site, puis rechargez nginx."
+
+#, php-format
+msgid "The check could not be done (%s)."
+msgstr "La vérification n’a pas pu être faite (%s)."
+
+#, php-format
+msgid "%d days"
+msgstr "%d jours"
+
+msgid "Browser cache of static files"
+msgstr "Cache navigateur des fichiers statiques"
+
+msgid "Asks browsers to keep CSS, JavaScript and fonts for one year, images and videos for six months: they are not downloaded again on the next pages and visits. WordPress adds a version number to the address of CSS and JavaScript files, so their updates are taken into account at once; an image replaced under the same file name may stay displayed until it expires. On Apache, the rules are written in the .htaccess file of the site, between # BEGIN Celeris and # END Celeris; on nginx, copy them from the Tools section."
+msgstr "Demande aux navigateurs de garder les CSS, le JavaScript et les polices un an, les images et les vidéos six mois : ils ne sont plus téléchargés aux pages et visites suivantes. WordPress ajoute un numéro de version à l’adresse des fichiers CSS et JavaScript : leurs mises à jour sont donc prises en compte aussitôt ; une image remplacée sous le même nom de fichier peut rester affichée jusqu’à expiration. Sur Apache, les règles sont écrites dans le fichier .htaccess du site, entre # BEGIN Celeris et # END Celeris ; sur nginx, copiez-les depuis la section Outils."
+
+msgid "Check again"
+msgstr "Vérifier à nouveau"
+
+msgid "Rules to copy at the top of the .htaccess file"
+msgstr "Règles à copier au début du fichier .htaccess"
+
+msgid "Block to add in the server { } block of the nginx configuration"
+msgstr "Bloc à ajouter dans le bloc server { } de la configuration nginx"
+
+msgid "Browser cache of static files (if enabled in the Cache section): add this block inside the server { } block too."
+msgstr "Cache navigateur des fichiers statiques (s’il est activé dans la section Cache) : ajoutez aussi ce bloc dans le bloc server { }."
+
+msgid "Browser caching (always applied by WP Rocket)"
+msgstr "Cache navigateur (toujours appliqué par WP Rocket)"
+
+msgid "Browser cache headers served for static files"
+msgstr "En-têtes de cache navigateur servis pour les fichiers statiques"
+
+msgid "Browser cache headers missing for static files (see the Cache section)"
+msgstr "En-têtes de cache navigateur absents pour les fichiers statiques (voir la section Cache)"
+
+msgid "See the Cache section."
+msgstr "Voir la section Cache."
+
+# Version 1.3.0 : image principale devinée.
+msgid "Number of images at the top of the page (logo, banner) never lazy-loaded, so that what is visible first appears immediately. SVG images, embedded images and icons smaller than 100 pixels are not counted. When the top of the content (up to its first subtitle) contains the main image or banner, the images placed after it are always lazy-loaded."
+msgstr "Nombre d’images du haut de page (logo, bannière) jamais chargées en différé, pour que ce qui est visible d’emblée s’affiche immédiatement. Les images SVG, les images intégrées et les pictogrammes de moins de 100 pixels ne sont pas comptés. Quand le haut du contenu (jusqu’à son premier sous-titre) contient l’image ou la bannière principale, les images placées après sont toujours chargées en différé."
+
+msgid "The main image of each page (largest element displayed, LCP) is loaded first. Without measurements, it is guessed in the first screen (from the start of the content to the first subtitle): first large image, or background image of a section. With the measurement enabled, the image observed at visitors replaces this guess once known (largest element in at least half of the visits, 5 minimum). An image tag receives fetchpriority=\"high\" and is never lazy loaded; a background image is preloaded from the head of the page. Nothing changes if the theme or WordPress already gives priority to an image. A measured image is used only if the page already contains it and it is hosted on the site or on a domain listed in “Connect early to these domains”. Applied when the page is regenerated."
+msgstr "L’image principale de chaque page (plus grand élément affiché, LCP) est chargée en premier. Sans mesures, elle est devinée dans le premier écran (du début du contenu au premier sous-titre) : première grande image, ou image de fond d’une section. Avec la mesure activée, l’image observée chez les visiteurs remplace cette estimation dès qu’elle est connue (plus grand élément dans au moins la moitié des visites, 5 minimum). Une balise image reçoit fetchpriority=\"high\" et n’est jamais chargée en différé ; une image de fond est préchargée depuis l’en-tête de la page. Rien ne change si le thème ou WordPress donne déjà la priorité à une image. Une image mesurée n’est utilisée que si la page la contient déjà et qu’elle est hébergée sur le site ou sur un domaine de la liste « Se connecter en avance à ces domaines ». Appliqué à la régénération de la page."
+
+# Version 1.3.0 : préchargement des Google Fonts hébergées.
+msgid "Preload the hosted Google Fonts"
+msgstr "Précharger les Google Fonts hébergées"
+
+msgid "With local hosting: the Latin character files (those of a French or English text) of the regular and bold weights are preloaded, so that the font is there for the first display and the text does not shift when the font changes. Up to 4 files; beyond that, nothing is preloaded, so as not to delay the main image: list the essential fonts in “Preload fonts” instead."
+msgstr "Avec l’hébergement local : les fichiers des caractères latins (ceux d’un texte en français ou en anglais) des graisses normale et grasse sont préchargés, pour que la police soit là dès le premier affichage et que le texte ne se décale pas au changement de police. 4 fichiers au plus ; au-delà, rien n’est préchargé pour ne pas retarder l’image principale : indiquez alors les polices essentielles dans « Précharger des polices »."
+
+msgid "One-click exclusions of WP Rocket, converted into keywords."
+msgstr "Exclusions « en un clic » de WP Rocket, converties en mots-clés."
+
+# Version 1.3.0 : rendu différé des sections.
+msgid "Render the lower sections on scroll"
+msgstr "Dessiner les sections du bas au défilement"
+
+msgid "The sections of the content after the third one are laid out and drawn by the browser only when they come near the screen (content-visibility: auto). Less work while loading, especially on mobile and long pages; the content stays readable by screen readers and the search in the page. Sections with scroll animations or counters keep a normal rendering. Check the pages after enabling it: a script that measures the position of the lower sections (animations, anchors) may need them to be drawn."
+msgstr "Les sections du contenu après la troisième ne sont mises en page et dessinées par le navigateur qu’à l’approche de l’écran (content-visibility: auto). Moins de travail au chargement, surtout sur mobile et sur les pages longues ; le contenu reste lisible par les lecteurs d’écran et la recherche dans la page. Les sections avec des animations au défilement ou des compteurs gardent un rendu normal. Vérifiez les pages après activation : un script qui mesure la position des sections du bas (ancres, effets) peut avoir besoin qu’elles soient dessinées."
+
+# Version 1.3.0 : préchargement adaptatif.
+msgid "Maximum number of pages generated per minute. Celeris measures the time the server takes to generate a page and slows down by itself when it struggles; when needed to keep the pace, up to 3 pages are generated at the same time. Lower this value on a modest server."
+msgstr "Nombre maximal de pages générées par minute. Celeris mesure le temps que met le serveur à générer une page et ralentit de lui-même s’il peine ; si nécessaire pour tenir le rythme, jusqu’à 3 pages sont générées en même temps. Baissez cette valeur sur un serveur modeste."
+
+#, php-format
+msgid "Current speed: up to %d pages per minute, adjusted to the server."
+msgstr "Vitesse actuelle : jusqu’à %d pages par minute, ajustée au serveur."
+
+# Version 1.3.2 : petites feuilles de style intégrées.
+msgid "Embed small stylesheets"
+msgstr "Intégrer les petites feuilles de style"
+
+msgid "Stylesheets of the site lighter than this size (once minified) are written directly into the page instead of being downloaded separately: fewer requests block the first display. Works even when minification is off. Stylesheets listed above are never embedded. 0 disables the feature."
+msgstr "Les feuilles de style du site plus légères que cette taille (une fois minifiées) sont écrites directement dans la page au lieu d’être téléchargées à part : moins de requêtes bloquent le premier affichage. Fonctionne même sans la minification. Les feuilles de la liste ci-dessus ne sont jamais intégrées. 0 désactive la fonction."
+
+msgid "KB at most"
+msgstr "Ko au plus"
+
+# Version 1.4.0 : retrait du CSS inutilisé.
+msgid "Remove unused CSS (experimental)"
+msgstr "Retirer le CSS inutilisé (expérimental)"
+
+msgid "For each page, only the rules of the site’s stylesheets that can apply to it are written into the page; the full stylesheets are still loaded, but without blocking the display. Calculated on your server, without any external service. Check your pages after enabling it (menus, sliders, animations, forms): a style missing for a moment can be kept with the list below."
+msgstr "Pour chaque page, seules les règles des feuilles de style du site qui peuvent s’y appliquer sont écrites dans la page ; les feuilles complètes restent chargées, mais sans bloquer l’affichage. Calculé sur votre serveur, sans aucun service externe. Vérifiez vos pages après l’activation (menus, diaporamas, animations, formulaires) : un style qui manquerait un instant peut être gardé avec la liste ci-dessous."
+
+msgid "Classes always kept"
+msgstr "Classes toujours gardées"
+
+msgid "One class or identifier per line (for example .menu-open or #header). End with * to keep everything that starts this way (for example slider-*). Useful for elements whose style is added by a script."
+msgstr "Une classe ou un identifiant par ligne (par exemple .menu-open ou #header). Terminez par * pour garder tout ce qui commence ainsi (par exemple slider-*). Utile pour les éléments dont le style est ajouté par un script."
+
+msgid "Always kept:"
+msgstr "Toujours gardées :"
+
+# Version 1.4.0 : retrait du CSS inutilisé.
+msgid "Calculated on your server. Check your pages after the import."
+msgstr "Calculé sur votre serveur. Vérifiez vos pages après l’import."
+
+msgid "Critical CSS requires the servers of WP Rocket. Celeris offers instead « Remove unused CSS (experimental) », calculated on your server: enable it in CSS and JavaScript, then check your pages."
+msgstr "Le CSS critique passe par les serveurs de WP Rocket. Celeris propose à la place « Retirer le CSS inutilisé (expérimental) », calculé sur votre serveur : activez-le dans CSS et JavaScript, puis vérifiez vos pages."
+
+#, php-format
+msgid "Only simple classes and identifiers are kept (.name, #name, name*): %s"
+msgstr "Seules les classes et identifiants simples sont repris (.nom, #nom, nom*) : %s"
+
+# Version 1.5.0 : feuilles complètes à l'interaction, exclusions des modules, fonds différés.
+msgid "Load the full stylesheets at the first interaction"
+msgstr "Charger les feuilles complètes à la première interaction"
+
+msgid "With unused CSS removed, the full stylesheets are normally downloaded once the page is displayed. With this option, they are only downloaded when the visitor scrolls, clicks, moves the mouse or presses a key (or before printing): less data and less work while loading. An element added by a script before any interaction (slider, cookie banner) may miss a style until then: check your pages, and keep its classes with the list above."
+msgstr "Une fois le CSS inutilisé retiré, les feuilles complètes sont normalement téléchargées après l’affichage de la page. Avec cette option, elles ne le sont que lorsque le visiteur fait défiler la page, clique, bouge la souris ou appuie sur une touche (ou avant une impression) : moins de données et moins de travail pendant le chargement. Un élément ajouté par un script avant toute interaction (diaporama, bannière de cookies) peut manquer d’un style jusque-là : vérifiez vos pages et gardez ses classes avec la liste ci-dessus."
+
+msgid "Also delay the scripts kept by the compatibility modules"
+msgstr "Retarder aussi les scripts gardés par les modules de compatibilité"
+
+msgid "These scripts are delayed too: faster, but the elements they handle (header, animations) only work after the first interaction. Check your pages after enabling it. The cookie consent banner is never delayed."
+msgstr "Ces scripts sont retardés eux aussi : plus rapide, mais les éléments qu’ils gèrent (en-tête, animations) ne fonctionnent qu’après le premier geste. Vérifiez vos pages après l’avoir activé. La bannière de consentement aux cookies n’est jamais retardée."
+
+msgid "Excluded by the compatibility modules (some only on the pages that need them):"
+msgstr "Exclus par les modules de compatibilité (certains seulement sur les pages qui en ont besoin) :"
+
+msgid "Lazy-load background images"
+msgstr "Chargement différé des images de fond"
+
+msgid "Background images written in the style attribute of an element below the top of the page (rows, banners of page builders) are only downloaded when the visitor scrolls near them. Uses a small script; without JavaScript, backgrounds display normally. Background images declared in stylesheets are not concerned."
+msgstr "Les images de fond écrites dans l’attribut style d’un élément situé sous le haut de page (rangées, bandeaux des constructeurs de pages) ne sont téléchargées qu’à l’approche du défilement. Utilise un petit script ; sans JavaScript, les fonds s’affichent normalement. Les images de fond déclarées dans les feuilles de style ne sont pas concernées."
+
+msgid "Celeris only lazy-loads the background images written in the style attribute of the elements, not those of the stylesheets."
+msgstr "Celeris ne diffère que les images de fond écrites dans l’attribut style des éléments, pas celles des feuilles de style."
+
+# Format des images (WebP, AVIF)
+msgid "Format of the image sizes created by WordPress"
+msgstr "Format des tailles d’image créées par WordPress"
+
+msgid "Unchanged (JPEG)"
+msgstr "Inchangé (JPEG)"
+
+msgid "WebP"
+msgstr "WebP"
+
+msgid "AVIF"
+msgstr "AVIF"
+
+msgid "(not supported by the server)"
+msgstr "(non pris en charge par le serveur)"
+
+msgid "The sizes WordPress creates when a JPEG photo is uploaded (thumbnails, medium and large sizes) are saved in a modern format, 25 to 50% lighter at equal quality. Done by the image library of the server, without external service; PNG images are not converted. Images already uploaded are unchanged until their thumbnails are regenerated. Formats the server cannot produce are unavailable."
+msgstr "Les tailles que WordPress crée à l’envoi d’une photo JPEG (miniatures, tailles moyenne et grande) sont enregistrées dans un format moderne, 25 à 50 % plus léger à qualité égale. Conversion faite par la bibliothèque d’images du serveur, sans service externe ; les images PNG ne sont pas converties. Les images déjà envoyées ne changent pas tant que leurs miniatures ne sont pas régénérées. Les formats que le serveur ne sait pas produire sont indisponibles."
+
+msgid "Compatibility"
+msgstr "Compatibilité"
+
+msgid "Assistant and exceptions for services"
+msgstr "Assistant et exceptions des services"
+
+msgid "For the theme and the plugins of this site, the assistant below finds on the site itself which scripts must run as soon as the page opens, whatever they are, and proposes the recipe of the site. For the external services listed further down, which cannot be detected, each switch optimizes the service: enabled (the default), it is optimized like the rest of the site; if the site uses the service and it does not work as expected, disable the switch: its recipe is then applied, an exception that keeps out of the optimization what the service needs. Save, then check your pages. Enabling a switch again removes exactly what its recipe added; the values you typed are never changed."
+msgstr "Pour le thème et les extensions de ce site, l’assistant ci-dessous trouve sur le site lui-même les scripts qui doivent s’exécuter dès l’ouverture de la page, quels qu’ils soient, et propose la recette du site. Pour les services externes listés plus bas, impossibles à détecter, chaque interrupteur optimise le service : activé (par défaut), il est optimisé comme le reste du site ; si le site utilise le service et qu’il ne fonctionne pas comme prévu, désactivez l’interrupteur : sa recette est alors appliquée, une exception qui garde hors de l’optimisation ce dont le service a besoin. Enregistrez, puis vérifiez vos pages. Réactiver un interrupteur retire exactement ce que sa recette avait ajouté ; les valeurs que vous avez saisies ne sont jamais modifiées."
+
+msgid "Automatic modules"
+msgstr "Modules automatiques"
+
+msgid "Active as soon as their plugin is present: they protect what must never go wrong (personal pages, cart, forms)."
+msgstr "Actifs dès que leur plugin est présent : ils protègent ce qui ne doit jamais mal tourner (pages personnelles, panier, formulaires)."
+
+msgid "None for this site."
+msgstr "Aucun pour ce site."
+
+msgid "Recipes for the plugins and theme of this site"
+msgstr "Recettes pour les plugins et le thème de ce site"
+
+msgid "No recipe for the plugins and theme of this site yet."
+msgstr "Pas encore de recette pour les plugins et le thème de ce site."
+
+msgid "Common services"
+msgstr "Services courants"
+
+msgid "External services that cannot be detected: disable a switch only if the site uses the service and it does not work as expected once optimized."
+msgstr "Services externes impossibles à détecter : ne désactivez un interrupteur que si le site utilise le service et qu’il ne fonctionne pas comme prévu une fois optimisé."
+
+msgid "Recipes applied without effect"
+msgstr "Recettes appliquées sans effet"
+
+msgid "Their plugin or theme is not active on this site: they do nothing, and work again if it comes back."
+msgstr "Leur plugin ou leur thème n’est pas actif sur ce site : elles n’agissent pas, et reprennent s’il revient."
+
+msgid "Invalid recipes, ignored:"
+msgstr "Recettes invalides, ignorées :"
+
+msgid "Checked on %s."
+msgstr "Vérifiée le %s."
+
+msgid "Checked with version %s."
+msgstr "Vérifiée avec la version %s."
+
+msgid "Version %s is installed: not checked yet, check your pages after enabling it."
+msgstr "La version %s est installée : pas encore vérifiée, contrôlez vos pages après l’activation."
+
+msgid "Scripts never delayed:"
+msgstr "Scripts jamais retardés :"
+
+msgid "Scripts not to defer:"
+msgstr "Scripts à ne pas différer :"
+
+msgid "Stylesheets not to minify:"
+msgstr "Feuilles de style à ne pas minifier :"
+
+msgid "Never lazy-loaded:"
+msgstr "Jamais chargés en différé :"
+
+msgid "Classes always kept:"
+msgstr "Classes toujours gardées :"
+
+msgid "Sections always drawn:"
+msgstr "Sections toujours dessinées :"
+
+msgid "Added by the recipes applied (Compatibility):"
+msgstr "Ajouté par les recettes appliquées (Compatibilité) :"
+
+msgid "Compatibility recipes"
+msgstr "Recettes de compatibilité"
+
+msgid "One-click exclusions of WP Rocket, replaced by the matching recipes of Celeris (Compatibility)."
+msgstr "Exclusions « en un clic » de WP Rocket, remplacées par les recettes correspondantes de Celeris (Compatibilité)."
+
+msgid "Visits are counted as soon as the page opens, even when the visitor leaves without any gesture. The statistics script runs while the page loads."
+msgstr "Les visites sont comptées dès l’ouverture de la page, même quand le visiteur repart sans aucun geste. Le script de statistiques s’exécute pendant le chargement."
+
+msgid "Visitors who leave without any gesture are not counted: statistics lower than reality."
+msgstr "Les visiteurs qui repartent sans aucun geste ne sont pas comptés : statistiques inférieures à la réalité."
+
+msgid "Tags and statistics (Google Analytics 4, Ads conversions) run as soon as the page opens, even without any gesture. Their scripts run while the page loads."
+msgstr "Les balises et statistiques (Google Analytics 4, conversions Ads) fonctionnent dès l’ouverture de la page, même sans aucun geste. Leurs scripts s’exécutent pendant le chargement."
+
+msgid "Tags run at the visitor's first gesture: visitors who leave without any gesture are not counted."
+msgstr "Les balises se déclenchent au premier geste du visiteur : ceux qui repartent sans aucun geste ne sont pas comptés."
+
+msgid "Forms protected by reCAPTCHA can be sent right away: the protection is ready before the first gesture. Its script runs while the page loads."
+msgstr "Les formulaires protégés par reCAPTCHA peuvent être envoyés tout de suite : la protection est prête avant le premier geste. Son script s’exécute pendant le chargement."
+
+msgid "Only on the pages that contain:"
+msgstr "Seulement sur les pages qui contiennent :"
+
+msgid "Added by the recipes applied, only on some pages (Compatibility):"
+msgstr "Ajouté par les recettes appliquées, seulement sur certaines pages (Compatibilité) :"
+
+msgid "Elementor: background images"
+msgstr "Elementor : images de fond"
+
+msgid "Elementor: animations and widgets"
+msgstr "Elementor : animations et widgets"
+
+msgid "Astra: header on mobile"
+msgstr "Astra : en-tête sur mobile"
+
+msgid "WooCommerce: product gallery"
+msgstr "WooCommerce : galerie des produits"
+
+msgid "Background images of Elementor containers are shown as soon as the page opens. Very light: one small inline script."
+msgstr "Les images de fond des conteneurs Elementor s’affichent dès l’ouverture de la page. Très léger : un petit script intégré."
+
+msgid "Background images of Elementor containers are missing until the visitor first moves the mouse, scrolls or touches the screen."
+msgstr "Les images de fond des conteneurs Elementor manquent jusqu’au premier geste du visiteur (souris, défilement, toucher)."
+
+msgid "Entrance animations, counters, carousels and tabs work as soon as the page opens. Elementor and jQuery then run while the page loads, only on the pages built with Elementor: less speed gain."
+msgstr "Les animations d’entrée, compteurs, carrousels et onglets fonctionnent dès l’ouverture de la page. Elementor et jQuery s’exécutent alors pendant le chargement, seulement sur les pages construites avec Elementor : moins de gain de vitesse."
+
+msgid "Until the visitor's first gesture, animated elements stay invisible, counters show 0, carousels and tabs do not work."
+msgstr "Jusqu’au premier geste du visiteur, les éléments animés restent invisibles, les compteurs affichent 0, carrousels et onglets ne fonctionnent pas."
+
+msgid "The header (logo spacing, menu button) has its mobile layout as soon as the page opens. Light: one script of about 27 KB, without jQuery."
+msgstr "L’en-tête (marges du logo, bouton du menu) a sa disposition mobile dès l’ouverture de la page. Léger : un script d’environ 27 Ko, sans jQuery."
+
+msgid "On product pages, the main image and its gallery are visible as soon as the page opens. jQuery and the gallery scripts then run while the page loads, only on product pages."
+msgstr "Sur les pages produit, l’image principale et sa galerie sont visibles dès l’ouverture de la page. jQuery et les scripts de la galerie s’exécutent alors pendant le chargement, seulement sur les pages produit."
+
+msgid "On product pages, the main image and its gallery stay invisible until the visitor's first gesture. The main image is often the largest element of the page: it appears late."
+msgstr "Sur les pages produit, l’image principale et sa galerie restent invisibles jusqu’au premier geste du visiteur. L’image principale est souvent le plus grand élément de la page : elle apparaît tard."
+
+msgid "Ads are displayed as soon as the page opens, even for visitors who leave without any gesture. More JavaScript while the page loads."
+msgstr "Les publicités s’affichent dès l’ouverture de la page, même pour les visiteurs qui repartent sans aucun geste. Plus de JavaScript pendant le chargement."
+
+msgid "Ads appear at the visitor's first gesture: visitors who leave without any gesture see none."
+msgstr "Les publicités apparaissent au premier geste du visiteur : ceux qui repartent sans aucun geste n’en voient pas."
+
+msgid "Blocks with a Spectra animation are visible as soon as the page opens. Light: two small scripts without jQuery, only on the pages that use animations."
+msgstr "Les blocs avec une animation Spectra sont visibles dès l’ouverture de la page. Léger : deux petits scripts sans jQuery, seulement sur les pages qui utilisent des animations."
+
+msgid "Animated blocks stay invisible until the visitor's first gesture."
+msgstr "Les blocs animés restent invisibles jusqu’au premier geste du visiteur."
+
+msgid "Fonts loaded by the Adobe Fonts script are shown at once. The Adobe Fonts script then runs while the page loads."
+msgstr "Les polices chargées par le script Adobe Fonts s’affichent tout de suite. Le script Adobe Fonts s’exécute alors pendant le chargement."
+
+msgid "Text first shows a replacement font, then changes at the visitor's first gesture (text that jumps, layout shift)."
+msgstr "Le texte s’affiche d’abord dans une police de remplacement, puis change au premier geste du visiteur (texte qui saute, décalage de mise en page)."
+
+msgid "Forminator forms are visible as soon as the page opens. jQuery and the form script then run while the page loads, only on the pages with a form."
+msgstr "Les formulaires Forminator sont visibles dès l’ouverture de la page. jQuery et le script des formulaires s’exécutent alors pendant le chargement, seulement sur les pages avec un formulaire."
+
+msgid "Forms stay hidden until the visitor's first gesture, then appear and push the content down."
+msgstr "Les formulaires restent cachés jusqu’au premier geste du visiteur, puis apparaissent en poussant le contenu vers le bas."
+
+msgid "Forminator: forms"
+msgstr "Forminator : formulaires"
+
+msgid "Forms protected by Cloudflare Turnstile can be sent right away: the protection is ready before the first gesture. Its script runs while the page loads."
+msgstr "Les formulaires protégés par Cloudflare Turnstile peuvent être envoyés tout de suite : la protection est prête avant le premier geste. Son script s’exécute pendant le chargement."
+
+msgid "The protection loads at the visitor's first gesture: a visitor who sends a form very quickly may have to wait or try again."
+msgstr "La protection se charge au premier geste du visiteur : un visiteur qui envoie un formulaire très vite peut devoir attendre ou recommencer."
+
+msgid "Google Maps (JavaScript API)"
+msgstr "Google Maps (API JavaScript)"
+
+msgid "Maps are drawn as soon as the page opens. jQuery and the map engine then load while the page loads, only on the pages with a map. Useful only when a map is in the first screen."
+msgstr "Les cartes sont dessinées dès l’ouverture de la page. jQuery et le moteur de carte se chargent alors pendant le chargement, seulement sur les pages avec une carte. Utile seulement quand une carte est dans le premier écran."
+
+msgid "Maps are drawn at the visitor's first gesture: lighter, and enough for a map lower in the page."
+msgstr "Les cartes sont dessinées au premier geste du visiteur : plus léger, et suffisant pour une carte plus bas dans la page."
+
+msgid "Maps drawn with the Google Maps JavaScript API appear as soon as the page opens. Useful only for a map in the first screen."
+msgstr "Les cartes dessinées avec l’API JavaScript de Google Maps apparaissent dès l’ouverture de la page. Utile seulement pour une carte dans le premier écran."
+
+msgid "MetaSlider: slideshows"
+msgstr "MetaSlider : diaporamas"
+
+msgid "Slideshows start as soon as the page opens, with their arrows and bullets. jQuery then runs while the page loads, only on the pages with a slideshow."
+msgstr "Les diaporamas démarrent dès l’ouverture de la page, avec leurs flèches et leurs puces. jQuery s’exécute alors pendant le chargement, seulement sur les pages avec un diaporama."
+
+msgid "Slideshows stay still until the visitor's first gesture, then start and may move the content."
+msgstr "Les diaporamas restent figés jusqu’au premier geste du visiteur, puis démarrent et peuvent décaler le contenu."
+
+msgid "Spectra: animations"
+msgstr "Spectra : animations"
+
+msgid "The header has its mobile layout (logo spacing, menu button) as soon as the page opens. Very light: a tiny inline script that Astra (4.13.1 or later) provides for cached pages."
+msgstr "L’en-tête a sa mise en page mobile (espacement du logo, bouton du menu) dès l’ouverture de la page. Très léger : un minuscule script intégré qu’Astra (4.13.1 ou plus récent) prévoit pour les pages en cache."
+
+msgid "On mobile, the header may keep its computer layout until the visitor's first gesture, then change."
+msgstr "Sur mobile, l’en-tête peut garder sa mise en page d’ordinateur jusqu’au premier geste du visiteur, puis changer."
+
+msgid "The hidden anti-spam field of WPForms stays invisible as soon as the page opens. Very light: one tiny inline script."
+msgstr "Le champ anti-spam caché de WPForms reste invisible dès l’ouverture de la page. Très léger : un minuscule script intégré."
+
+msgid "Until the visitor's first gesture, an extra empty field (the anti-spam trap) may be visible in WPForms forms."
+msgstr "Jusqu’au premier geste du visiteur, un champ vide en trop (le piège anti-spam) peut être visible dans les formulaires WPForms."
+
+msgid "WP Go Maps: map at page load"
+msgstr "WP Go Maps : carte dès le chargement"
+
+msgid "WPForms Lite: anti-spam field"
+msgstr "WPForms Lite : champ anti-spam"
+
+msgid "Impreza: header, touch screens and animated sections"
+msgstr "Impreza : en-tête, écrans tactiles et sections animées"
+
+msgid "The header has the layout of the screen size and hover effects work as soon as the page opens. Sections with counters or scroll animations are always drawn: they start at the right time. Very light: small scripts without jQuery."
+msgstr "L’en-tête a la mise en page de la taille d’écran et les effets au survol fonctionnent dès l’ouverture de la page. Les sections avec des compteurs ou des animations au défilement sont toujours dessinées : elles se déclenchent au bon moment. Très léger : petits scripts sans jQuery."
+
+msgid "Until the visitor's first gesture, the header may have the layout of another screen size, and hover effects may not work."
+msgstr "Jusqu’au premier geste du visiteur, l’en-tête peut avoir la mise en page d’une autre taille d’écran, et les effets au survol peuvent ne pas fonctionner."
+
+msgid "Impreza: animations and counters"
+msgstr "Impreza : animations et compteurs"
+
+msgid "Elements animated on scroll and counters display normally as soon as the page opens. The theme script and jQuery then run while the page loads, only on the pages that contain such elements: less speed gain."
+msgstr "Les éléments animés au défilement et les compteurs s’affichent normalement dès l’ouverture de la page. Le script du thème et jQuery s’exécutent alors pendant le chargement, seulement sur les pages qui contiennent de tels éléments : moins de gain de vitesse."
+
+msgid "Until the visitor's first gesture, animated elements stay invisible and counters show their initial value."
+msgstr "Jusqu’au premier geste du visiteur, les éléments animés restent invisibles et les compteurs affichent leur valeur de départ."
+
+msgid "Slider Revolution: slideshows"
+msgstr "Slider Revolution : diaporamas"
+
+msgid "Slideshows are displayed and start as soon as the page opens. jQuery and the slideshow scripts then run while the page loads, only on the pages with a slideshow."
+msgstr "Les diaporamas s’affichent et démarrent dès l’ouverture de la page. jQuery et les scripts du diaporama s’exécutent alors pendant le chargement, seulement sur les pages avec un diaporama."
+
+msgid "Slideshows stay hidden, without height, until the visitor's first gesture, then appear and push the content down."
+msgstr "Les diaporamas restent cachés, sans hauteur, jusqu’au premier geste du visiteur, puis apparaissent en poussant le contenu vers le bas."
+
+msgid "Post Views Counter: counting visits"
+msgstr "Post Views Counter : comptage des visites"
+
+msgid "Visits without any gesture are counted too. Useful only in the JavaScript or REST API counting mode of the plugin (in PHP mode, its default, cached pages are never counted). Very light."
+msgstr "Les visites sans aucun geste sont aussi comptées. Utile seulement en mode de comptage JavaScript ou API REST de l’extension (en mode PHP, son mode par défaut, les pages en cache ne sont jamais comptées). Très léger."
+
+msgid "Only the visitors who move the mouse, scroll or touch the screen are counted: view counts are lower than reality."
+msgstr "Seuls les visiteurs qui bougent la souris, font défiler la page ou touchent l’écran sont comptés : les nombres de vues sont inférieurs à la réalité."
+
+msgid "Serve the expired copy while it is regenerated"
+msgstr "Servir l'ancienne copie pendant sa régénération"
+
+msgid "When a page reaches the end of its lifespan, its old copy keeps being served to visitors until preloading regenerates it (2 hours at most, never longer than the lifespan), instead of being generated during their visit. Avoids slowing the site down when many pages expire at the same time. Only with automatic preloading. Pages that contain security tokens are never served expired. Content updated outside of WordPress may thus be shown up to 2 hours later."
+msgstr "Quand une page atteint la fin de sa durée de vie, son ancienne copie reste servie aux visiteurs jusqu'à ce que le préchargement la régénère (2 heures au plus, jamais plus que la durée de vie), au lieu d'être générée pendant leur visite. Évite de ralentir le site quand beaucoup de pages expirent en même temps. Seulement avec le préchargement automatique. Les pages qui contiennent des jetons de sécurité ne sont jamais servies expirées. Un contenu mis à jour en dehors de WordPress peut ainsi apparaître jusqu'à 2 heures plus tard."
+
+msgid "The copy served has expired: it is served while preloading regenerates it."
+msgstr "La copie servie a expiré : elle est servie le temps que le préchargement la régénère."
+
+msgid "Separate cache for mobile devices"
+msgstr "Cache séparé pour les mobiles"
+
+msgid "Keeps a mobile version of each page, served to phones and tablets. Only useful if the theme or a plugin produces different HTML on mobile (PHP function wp_is_mobile()): otherwise, the version generated for the first visitor is served to everyone. Not needed for a responsive theme, which adapts the same HTML with CSS. Mobiles are recognized like WordPress does; preloading also generates the mobile versions, which doubles its work. On nginx, copy the rules of the Tools section again after changing this option."
+msgstr "Garde une version mobile de chaque page, servie aux téléphones et aux tablettes. Utile seulement si le thème ou une extension produit un HTML différent sur mobile (fonction PHP wp_is_mobile()) : sinon, la version générée pour le premier visiteur est servie à tous. Inutile pour un thème adaptatif, qui ajuste le même HTML par le CSS. Les mobiles sont reconnus comme le fait WordPress ; le préchargement génère aussi les versions mobiles, ce qui double son travail. Sur nginx, recopiez les règles de l’écran Outils après avoir changé cette option."
+
+msgid "Mobile copy"
+msgstr "Copie mobile"
+
+msgid "The mobile version of this page is not in the cache yet."
+msgstr "La version mobile de cette page n’est pas encore en cache."
+
+msgid "Assistant: scripts not to delay"
+msgstr "Assistant : scripts à ne pas retarder"
+
+msgid "Finds the scripts that must not be delayed on this site, whatever its theme and plugins. Each page is displayed in your browser without any interaction, without and then with delayed scripts; if elements are missing or move, or if JavaScript errors appear, the assistant looks for the scripts responsible by elimination. Nothing is changed on the site: the result is proposed as the recipe of the site, which you enable yourself. Only the display without interaction is compared: also check menus and forms after enabling it. About one to two minutes per page; keep this tab open."
+msgstr "Trouve les scripts qui ne doivent pas être retardés sur ce site, quels que soient son thème et ses extensions. Chaque page est affichée dans votre navigateur sans aucun geste, sans puis avec les scripts retardés ; si des éléments manquent ou bougent, ou si des erreurs JavaScript apparaissent, l'assistant cherche les scripts responsables par élimination. Rien n'est modifié sur le site : le résultat est proposé comme recette du site, que vous activez vous-même. Seul l'affichage sans geste est comparé : vérifiez aussi les menus et les formulaires après l'avoir activée. Une à deux minutes environ par page ; gardez cet onglet ouvert."
+
+msgid "Pages to analyze (one address per line, 5 at most)"
+msgstr "Pages à analyser (une adresse par ligne, 5 au plus)"
+
+msgid "Analyze"
+msgstr "Analyser"
+
+msgid "Recipe of the site"
+msgstr "Recette du site"
+
+msgid "Proposed by the assistant on %s, from the pages listed below. To apply it, disable its switch, save, then check your pages (menus, forms, sliders)."
+msgstr "Proposée par l'assistant le %s, à partir des pages ci-dessous. Pour l’appliquer, désactivez son interrupteur, enregistrez, puis vérifiez vos pages (menus, formulaires, diaporamas)."
+
+msgid "Delete the recipe of the site"
+msgstr "Supprimer la recette du site"
+
+msgid "The recipe of the site has been saved. To apply it, disable its switch, save, then check your pages."
+msgstr "La recette du site est enregistrée. Pour l’appliquer, désactivez son interrupteur, enregistrez, puis vérifiez vos pages."
+
+msgid "The recipe of the site has been deleted."
+msgstr "La recette du site est supprimée."
+
+msgid "Enter at least one address of this site."
+msgstr "Saisissez au moins une adresse de ce site."
+
+msgid "Address of another site, ignored: %s"
+msgstr "Adresse d'un autre site, ignorée : %s"
+
+msgid "Page %1$s of %2$s · %3$s · %4$s"
+msgstr "Page %1$s sur %2$s · %3$s · %4$s"
+
+msgid "reference without delayed scripts"
+msgstr "référence sans scripts retardés"
+
+msgid "with delayed scripts"
+msgstr "avec les scripts retardés"
+
+msgid "looking for the scripts responsible (test %s)"
+msgstr "recherche des scripts responsables (essai %s)"
+
+msgid "the page took too long to load"
+msgstr "la page a mis trop de temps à se charger"
+
+msgid "the page cannot be displayed in a frame of this screen (other domain, or security header of the server)"
+msgstr "la page ne peut pas être affichée dans un cadre de cet écran (autre domaine, ou en-tête de sécurité du serveur)"
+
+msgid "the page was not displayed in analysis mode (served by another cache or a proxy?)"
+msgstr "la page n'a pas été affichée en mode analyse (servie par un autre cache ou un proxy ?)"
+
+msgid "Analysis impossible: %s."
+msgstr "Analyse impossible : %s."
+
+msgid "Same display with delayed scripts: nothing to change."
+msgstr "Même affichage avec les scripts retardés : rien à changer."
+
+msgid "No delayed script on this page."
+msgstr "Aucun script retardé sur cette page."
+
+msgid "Scripts to keep out of the delay:"
+msgstr "Scripts à ne pas retarder :"
+
+msgid "Differences remain even without delayed scripts: they do not come from the delay (changing content, animation)."
+msgstr "Des différences restent même sans scripts retardés : elles ne viennent pas du retardement (contenu qui change, animation)."
+
+msgid "Differences without interaction when the scripts are delayed (%s):"
+msgstr "Différences sans geste quand les scripts sont retardés (%s) :"
+
+msgid "missing or invisible: %s"
+msgstr "absent ou invisible : %s"
+
+msgid "displayed only with delayed scripts: %s"
+msgstr "affiché seulement avec les scripts retardés : %s"
+
+msgid "moved or resized: %s"
+msgstr "déplacé ou redimensionné : %s"
+
+msgid "JavaScript error: %s"
+msgstr "erreur JavaScript : %s"
+
+msgid "Analysis finished."
+msgstr "Analyse terminée."
+
+msgid "Analysis stopped."
+msgstr "Analyse arrêtée."
+
+msgid "No script needs to be kept out of the delay on the analyzed pages."
+msgstr "Aucun script n'a besoin d'être exclu du retardement sur les pages analysées."
+
+msgid "Proposed recipe of the site: scripts never delayed"
+msgstr "Recette du site proposée : scripts jamais retardés"
+
+msgid "Save as the recipe of the site"
+msgstr "Enregistrer comme recette du site"
+
+msgid "Delete the recipe of the site? If it is applied (switch disabled), the scripts it keeps out of the delay will be delayed again."
+msgstr "Supprimer la recette du site ? Si elle est appliquée (interrupteur désactivé), les scripts qu’elle garde hors du retardement seront de nouveau retardés."
+
+msgid "Analyze without the enabled recipes (to replace them with the recipe of the site: only the scripts really needed are kept out of the delay; then disable those recipes)"
+msgstr "Analyser sans les recettes activées (pour les remplacer par la recette du site : seuls les scripts vraiment nécessaires restent hors du retardement ; désactiver ensuite ces recettes)"
+
+msgid "Existing images in WebP"
+msgstr "Images existantes en WebP"
+
+msgid "A WebP copy of each JPEG photo already in the media library is created in the background, next to it (photo.jpg.webp), and kept only if it is lighter. The server sends it at the same address to the browsers that accept WebP, the JPEG to the others: pages, layout and background images are unchanged. On Apache and LiteSpeed, the rules are written in the Celeris block of .htaccess; on nginx, copy them from the Cache section. Not needed if an image plugin already serves WebP."
+msgstr "Une copie WebP de chaque photo JPEG déjà présente dans la médiathèque est créée en arrière-plan, à côté d'elle (photo.jpg.webp), et gardée seulement si elle est plus légère. Le serveur l'envoie à la même adresse aux navigateurs qui acceptent le WebP, et le JPEG aux autres : pages, mise en page et images de fond ne changent pas. Sur Apache et LiteSpeed, les règles sont écrites dans le bloc Celeris du .htaccess ; sur nginx, copiez-les depuis la section Cache. Inutile si une extension d'images sert déjà le WebP."
+
+msgid "Convert now"
+msgstr "Convertir maintenant"
+
+msgid "Delete the WebP copies"
+msgstr "Supprimer les copies WebP"
+
+msgid "%1$s of %2$s JPEG images have a WebP copy (%3$s saved on these images)."
+msgstr "%1$s images JPEG sur %2$s ont une copie WebP (%3$s gagnés sur ces images)."
+
+msgid "%s images kept in JPEG (copy not lighter, or image too large)."
+msgstr "%s images gardées en JPEG (copie pas plus légère, ou image trop grande)."
+
+msgid "Conversion in progress…"
+msgstr "Conversion en cours…"
+
+msgid "Conversion finished."
+msgstr "Conversion terminée."
+
+msgid "No JPEG image in the media library."
+msgstr "Aucune image JPEG dans la médiathèque."
+
+msgid "Checked: the server sends the WebP copy to browsers that accept it, and the JPEG to the others."
+msgstr "Vérifié : le serveur envoie la copie WebP aux navigateurs qui l'acceptent, et le JPEG aux autres."
+
+msgid "The server does not send the WebP copies yet (received %1$s, and %2$s without WebP). Apache: check that the .htaccess file is writable and that mod_rewrite and mod_headers are enabled. nginx: copy the rules of the Cache section."
+msgstr "Le serveur n'envoie pas encore les copies WebP (reçu %1$s, et %2$s sans WebP). Apache : vérifiez que le fichier .htaccess est modifiable et que mod_rewrite et mod_headers sont actifs. nginx : copiez les règles de la section Cache."
+
+msgid "The delivery will be checked once a first image has been converted."
+msgstr "L'envoi par le serveur sera vérifié dès qu'une première image aura été convertie."
+
+msgid "The image library of the server cannot produce WebP."
+msgstr "La bibliothèque d'images du serveur ne sait pas produire de WebP."
+
+msgid "Delete all the WebP copies? Browsers will receive the JPEG images again."
+msgstr "Supprimer toutes les copies WebP ? Les navigateurs recevront de nouveau les images JPEG."
+
+msgid "%d WebP copy deleted."
+msgid_plural "%d WebP copies deleted."
+msgstr[0] "%d copie WebP supprimée."
+msgstr[1] "%d copies WebP supprimées."
+
+msgid "The page is served from the cache. Response time with cache: %s."
+msgstr "La page est servie depuis le cache. Temps de réponse avec cache : %s."
+
+msgid "Search a setting (e.g. WebP, jQuery, fonts)…"
+msgstr "Rechercher un réglage (ex. WebP, jQuery, polices)…"
+
+msgid "Search the settings and information of Celeris"
+msgstr "Rechercher dans les réglages et informations de Celeris"
+
+msgid "No setting found for “%s”."
+msgstr "Aucun réglage trouvé pour « %s »."
+
+msgid "%s results"
+msgstr "%s résultats"
+
+msgid "Tick at least one page, or enter an address of this site."
+msgstr "Cochez au moins une page, ou saisissez une adresse de ce site."
+
+msgid "%1$s pages selected: about %2$s min."
+msgstr "%1$s pages choisies : environ %2$s min."
+
+msgid "Only the first %s pages are analyzed."
+msgstr "Seules les %s premières pages sont analysées."
+
+msgid "same display with delayed scripts, nothing to change"
+msgstr "même affichage avec les scripts retardés, rien à changer"
+
+msgid "%s scripts to keep out of the delay"
+msgstr "%s scripts à ne pas retarder"
+
+msgid "analysis impossible"
+msgstr "analyse impossible"
+
+msgid "Next: save it as the recipe of the site, then apply it (disable its switch below), save the settings and check your pages without moving the mouse."
+msgstr "Ensuite : enregistrez-la comme recette du site, puis appliquez-la (désactivez son interrupteur ci-dessous), enregistrez les réglages et vérifiez vos pages sans bouger la souris."
+
+msgid "“Delay scripts until the first interaction” is disabled (CSS and JavaScript section): no script is delayed, so this assistant has nothing to find. Enable it first."
+msgstr "« Retarder les scripts jusqu'à la première interaction » est désactivé (section CSS et JavaScript) : aucun script n'est retardé, l'assistant n'a donc rien à trouver. Activez-le d'abord."
+
+msgid "What is it for?"
+msgstr "À quoi sert-il ?"
+
+msgid "When scripts are delayed until the first interaction, the site gets faster, but some elements may stay invisible or frozen until the visitor moves the mouse: slideshow, animations, carousel, map, form… The assistant finds by itself which scripts must run as soon as the page opens."
+msgstr "Quand les scripts sont retardés jusqu'à la première interaction, le site est plus rapide, mais certains éléments peuvent rester invisibles ou figés tant que le visiteur ne bouge pas la souris : diaporama, animations, carrousel, carte, formulaire… L'assistant trouve lui-même les scripts qui doivent s'exécuter dès l'ouverture de la page."
+
+msgid "Tick the pages to check: one per kind of page of the site is proposed (home page, article, product, page with a form or a slideshow…). Add others if needed."
+msgstr "Cochez les pages à vérifier : une page par type de page du site est proposée (accueil, article, produit, page avec un formulaire ou un diaporama…). Ajoutez-en d'autres si besoin."
+
+msgid "Click “Analyze”. Each page is opened in a frame below, twice, without any interaction: without, then with delayed scripts. Elements that disappear or move, and JavaScript errors, are compared."
+msgstr "Cliquez sur « Analyser ». Chaque page est ouverte dans un cadre ci-dessous, sans aucun geste : sans puis avec les scripts retardés. Les éléments qui disparaissent ou bougent, et les erreurs JavaScript, sont comparés."
+
+msgid "If differences are found, the assistant tries again, keeping some scripts, until it finds those responsible. Save the result as the recipe of the site, apply it (switch disabled), save the settings and check your pages."
+msgstr "S'il trouve des différences, l'assistant recommence en gardant certains scripts, jusqu'à trouver les responsables. Enregistrez le résultat comme recette du site, appliquez-la (interrupteur désactivé), enregistrez les réglages et vérifiez vos pages."
+
+msgid "Nothing changes on the site before you apply the recipe. About one minute per page: keep this tab open. Only the display without interaction is compared: also check menus and forms."
+msgstr "Rien ne change sur le site avant que vous appliquiez la recette. Environ une minute par page : gardez cet onglet ouvert. Seul l'affichage sans geste est comparé : vérifiez aussi les menus et les formulaires."
+
+msgid "Pages to analyze"
+msgstr "Pages à analyser"
+
+msgid "Other pages (one address per line)"
+msgstr "Autres pages (une adresse par ligne)"
+
+msgid "Start from scratch: ignore the recipes already applied"
+msgstr "Partir de zéro : ignorer les recettes déjà appliquées"
+
+msgid "To check which scripts are really needed, for example to replace broad recipes with a shorter list. Then enable the switches of those recipes again."
+msgstr "Pour vérifier quels scripts sont vraiment nécessaires, par exemple pour remplacer des recettes larges par une liste plus courte. Réactivez ensuite les interrupteurs de ces recettes."
+
+msgid "Home page"
+msgstr "Accueil"
+
+msgid "Latest content: %s"
+msgstr "Dernier contenu : %s"
+
+msgid "List: %s"
+msgstr "Liste : %s"
+
+msgid "Contains: %s"
+msgstr "Contient : %s"
+
+msgid "form"
+msgstr "formulaire"
+
+msgid "embedded content (iframe)"
+msgstr "contenu intégré (iframe)"
+
+msgid "Stylesheets loaded without blocking the display"
+msgstr "Feuilles chargées sans bloquer l'affichage"
+
+msgid "One keyword per line, searched in the address and identifier of the stylesheet. The page is displayed without waiting for these stylesheets. Only for stylesheets of elements that stay hidden until the visitor acts (popup or menu opened by a click). Never for an element that a script shows by itself while the page loads (cookie banner, notice): the script may find the stylesheet loaded before it is applied, and show the element without its styles for an instant, pushing the whole page."
+msgstr "Un mot-clé par ligne, cherché dans l’adresse et l’identifiant de la feuille. La page s’affiche sans attendre ces feuilles. Seulement pour les feuilles d’éléments qui restent cachés jusqu’à une action du visiteur (fenêtre ou menu ouverts par un clic). Jamais pour un élément qu’un script affiche de lui-même pendant le chargement (bannière de cookies, avis) : le script peut trouver la feuille chargée avant qu’elle soit appliquée, et afficher l’élément un instant sans ses styles, en poussant toute la page."
+
+msgid "Stylesheets loaded without blocking:"
+msgstr "Feuilles chargées sans bloquer :"
+
+msgid "Complianz: cookie banner without blocking the display"
+msgstr "Complianz : bannière de cookies sans bloquer l'affichage"
+
+msgid "The page is displayed without waiting for the stylesheet of the cookie banner (about 0.7 s earlier on a slow mobile). The banner still appears with its styles: Complianz keeps it hidden until its stylesheet is applied."
+msgstr "La page s’affiche sans attendre la feuille de style de la bannière de cookies (environ 0,7 s plus tôt sur un mobile lent). La bannière apparaît toujours avec ses styles : Complianz la garde cachée tant que sa feuille n’est pas appliquée."
+
+msgid "The display waits for the stylesheet of the banner, the last one still blocking it. Nothing is broken: the page just appears later."
+msgstr "L’affichage attend la feuille de la bannière, la dernière qui le bloque encore. Rien n’est cassé : la page apparaît simplement plus tard."
+
+msgid "Version %1$s is installed, the recipe was checked with %2$s: if you apply it (switch disabled), check your pages, for example with the compatibility assistant above (the analysis must be run with the recipe applied)."
+msgstr "La version %1$s est installée, la recette a été vérifiée avec la %2$s : si vous l’appliquez (interrupteur désactivé), vérifiez vos pages, par exemple avec l’assistant de compatibilité ci-dessus (analyse à lancer avec la recette appliquée)."
+
+msgid "Checked on this site by the compatibility assistant on %1$s, with version %2$s."
+msgstr "Contrôlée sur ce site par l’assistant de compatibilité le %1$s, avec la version %2$s."
+
+msgid "Technical details"
+msgstr "Détails techniques"
+
+msgid "Enabled (optimized):"
+msgstr "Activé (optimisé) :"
+
+msgid "Disabled (recipe applied):"
+msgstr "Désactivé (recette appliquée) :"
+
+msgid "If disabled: faster display"
+msgstr "Si désactivé : affichage plus rapide"
+
+msgid "Disabling it (applying the recipe) makes the page appear earlier."
+msgstr "Le désactiver (appliquer la recette) fait apparaître la page plus tôt."
+
+msgid "If disabled: no noticeable cost"
+msgstr "Si désactivé : sans coût notable"
+
+msgid "Disabling it (applying the recipe) does not noticeably slow the page down."
+msgstr "Le désactiver (appliquer la recette) ne ralentit pas la page de façon notable."
+
+msgid "If disabled: slightly less fast"
+msgstr "Si désactivé : un peu moins rapide"
+
+msgid "Disabling it (applying the recipe) runs scripts while the page loads: a little less speed gain, in exchange for a page that works without waiting."
+msgstr "Le désactiver (appliquer la recette) exécute des scripts pendant le chargement : un peu moins de gain de vitesse, en échange d’une page qui fonctionne sans attendre."
+
+msgid "The scripts below run as soon as the page opens: the elements found by the assistant (slideshow, animations, map…) display without waiting. They run on every page."
+msgstr "Les scripts ci-dessous s’exécutent dès l’ouverture de la page : les éléments trouvés par l’assistant (diaporama, animations, carte…) s’affichent sans attendre. Ils s’exécutent sur toutes les pages."
+
+msgid "These scripts wait for the visitor’s first gesture, like the others: the differences found by the assistant come back (elements invisible or frozen until the first gesture)."
+msgstr "Ces scripts attendent le premier geste du visiteur, comme les autres : les différences trouvées par l’assistant reviennent (éléments invisibles ou figés jusqu’au premier geste)."
+
+msgid "Each switch says what happens when it is enabled and when it is disabled: the line that stands out is its current state. The label next to the name gives what disabling it costs in speed. A change applies once the settings are saved."
+msgstr "Chaque interrupteur indique ce qui se passe quand il est activé et quand il est désactivé : la ligne mise en avant correspond à son état actuel. L’étiquette à côté du nom indique ce que coûte sa désactivation en vitesse. Un changement s’applique une fois les réglages enregistrés."
+
+msgid "No icons shown as squares or letters while loading"
+msgstr "Pas d’icônes en carrés ou en lettres pendant le chargement"
+
+msgid "Icon fonts (recognized in the stylesheets of the page: their characters are reserved for icons) switch from font-display: swap to block. While their font loads, icons stay invisible for an instant instead of appearing as squares or letters. Text fonts are never changed, and neither are the scores; Lighthouse and PageSpeed list these fonts in their “Font display” advice, which does not count in the score. Check the icons of your pages after enabling it (menu arrows, buttons, social networks)."
+msgstr "Les polices d’icônes (reconnues dans les feuilles de style de la page : leurs caractères sont réservés aux icônes) passent de font-display: swap à block. Pendant le chargement de leur police, les icônes restent invisibles un instant au lieu d’apparaître en carrés ou en lettres. Les polices de texte ne sont jamais modifiées, les scores non plus ; Lighthouse et PageSpeed citent ces polices dans leur piste « Affichage de la police », qui ne compte pas dans le score. Vérifiez les icônes de vos pages après activation (flèches du menu, boutons, réseaux sociaux)."
+
+msgid "When enabled:"
+msgstr "Activé :"
+
+msgid "When disabled:"
+msgstr "Désactivé :"
+
+msgid "Every page is generated by WordPress at each visit, as without cache: slower display, more load on the server. The optimizations of the other sections are still applied."
+msgstr "Chaque page est générée par WordPress à chaque visite, comme sans cache : affichage plus lent, serveur plus sollicité. Les optimisations des autres sections restent appliquées."
+
+msgid "An expired page is generated again during the visit of the first visitor who asks for it, who waits a little longer."
+msgstr "Une page expirée est régénérée pendant la visite du premier visiteur qui la demande, qui attend un peu plus."
+
+msgid "One single version of each page is served to all devices: the right choice for a responsive theme."
+msgstr "Une seule version de chaque page est servie à tous les appareils : le bon choix pour un thème responsive."
+
+msgid "No diagnostic header: the Diagnostic section cannot tell whether a page comes from the cache."
+msgstr "Aucun en-tête de diagnostic : la section Diagnostic ne peut pas dire si une page vient du cache."
+
+msgid "Browsers keep these files according to the server’s own rules, often for a shorter time: they may be downloaded again on the next pages and visits."
+msgstr "Les navigateurs gardent ces fichiers selon les règles propres du serveur, souvent moins longtemps : ils peuvent être téléchargés de nouveau aux pages et visites suivantes."
+
+msgid "Each page is cached on its first visit: that visitor waits for the page to be generated."
+msgstr "Chaque page est mise en cache à sa première visite : ce visiteur attend que la page soit générée."
+
+msgid "Preloading only starts with the “Preload now” button."
+msgstr "Le préchargement ne démarre qu’avec le bouton « Précharger maintenant »."
+
+msgid "Links are not preloaded for logged-in users (WordPress behavior)."
+msgstr "Les liens ne sont pas préchargés pour les utilisateurs connectés (comportement de WordPress)."
+
+msgid "Stylesheets are served as they are, with their comments and spaces: slightly heavier."
+msgstr "Les feuilles de style sont servies telles quelles, avec leurs commentaires et leurs espaces : un peu plus lourdes."
+
+msgid "The page waits for the full stylesheets of the site before being displayed."
+msgstr "La page attend les feuilles de style complètes du site avant de s’afficher."
+
+msgid "With unused CSS removed, the full stylesheets are downloaded right after the page is displayed, without waiting for an interaction."
+msgstr "Avec la suppression du CSS inutilisé, les feuilles complètes sont téléchargées juste après l’affichage de la page, sans attendre de geste du visiteur."
+
+msgid "Scripts of the head of the page block the display while they are downloaded and run."
+msgstr "Les scripts de l’en-tête de la page bloquent l’affichage pendant leur téléchargement et leur exécution."
+
+msgid "jQuery and the code that uses it load normally, blocking the display a little: the most compatible choice."
+msgstr "jQuery et le code qui l’utilise se chargent normalement, en bloquant un peu l’affichage : le choix le plus compatible."
+
+msgid "Scripts run while the page loads (deferred or not according to the settings above): everything works at once, speed scores are lower."
+msgstr "Les scripts s’exécutent pendant le chargement (différés ou non selon les réglages ci-dessus) : tout fonctionne aussitôt, les scores de vitesse sont plus bas."
+
+msgid "Some compatibility modules keep scripts out of the delay so that the top of the page displays normally without interaction (for example the scripts of a theme that position the header or reveal animated elements)."
+msgstr "Certains modules de compatibilité gardent des scripts hors du retardement pour que le haut de la page s’affiche normalement sans geste (par exemple les scripts d’un thème qui placent l’en-tête ou font apparaître les éléments animés)."
+
+msgid "WordPress adds its emoji script and styles to every page."
+msgstr "WordPress ajoute à chaque page son script et ses styles d’emojis."
+
+msgid "Images keep the loading set by WordPress and the theme (WordPress already lazy-loads some of them)."
+msgstr "Les images gardent le chargement prévu par WordPress et le thème (WordPress en charge déjà certaines au défilement)."
+
+msgid "Background images are downloaded while the page loads, even far down the page."
+msgstr "Les images de fond sont téléchargées dès le chargement, même loin dans la page."
+
+msgid "Embedded content loads with the page, as set by WordPress and the theme."
+msgstr "Les contenus intégrés se chargent avec la page, selon ce que prévoient WordPress et le thème."
+
+msgid "The full YouTube player is loaded with the page, even if the video is never played."
+msgstr "Le lecteur YouTube complet est chargé avec la page, même si la vidéo n’est jamais lue."
+
+msgid "Images without dimensions may make the page jump when they appear."
+msgstr "Les images sans dimensions peuvent faire sauter la page à leur apparition."
+
+msgid "Photos are served in their original JPEG format."
+msgstr "Les photos sont servies dans leur format JPEG d’origine."
+
+msgid "All sections are laid out and drawn while the page loads."
+msgstr "Toutes les sections sont mises en page et dessinées dès le chargement."
+
+msgid "Fonts are loaded from Google’s servers: one more connection, and the IP address of visitors is sent to Google."
+msgstr "Les polices sont chargées depuis les serveurs de Google : une connexion de plus, et l’adresse IP des visiteurs est transmise à Google."
+
+msgid "Hosted fonts are downloaded when the page needs them: the text may change font a little later."
+msgstr "Les polices hébergées sont téléchargées quand la page en a besoin : le texte peut changer de police un peu plus tard."
+
+msgid "Google fonts keep the display set by the theme or the plugin: text may stay invisible until its font is loaded."
+msgstr "Les polices Google gardent l’affichage prévu par le thème ou l’extension : le texte peut rester invisible jusqu’à l’arrivée de sa police."
+
+msgid "Icon fonts keep their font-display: icons may appear for an instant as squares or letters while their font loads."
+msgstr "Les polices d’icônes gardent leur font-display : les icônes peuvent apparaître un instant en carrés ou en lettres pendant le chargement de leur police."
+
+msgid "Pages for which PHP sends this header are never cached, even if the session is empty."
+msgstr "Les pages pour lesquelles PHP envoie cet en-tête ne sont jamais mises en cache, même si la session est vide."
+
+msgid "Nothing is measured and no script is added to the pages."
+msgstr "Rien n’est mesuré et aucun script n’est ajouté aux pages."
+
+msgid "The main image is loaded with the priority set by the browser, the theme and WordPress: it may appear later."
+msgstr "L’image principale est chargée avec la priorité décidée par le navigateur, le thème et WordPress : elle peut apparaître plus tard."
+
+msgid "Legend"
+msgstr "Légende"
+
+msgid "OK"
+msgstr "Conforme"
+
+msgid "works as expected."
+msgstr "tout fonctionne comme prévu."
+
+msgid "To check"
+msgstr "À vérifier"
+
+msgid "works only partly, or the result is uncertain: expired copy (regenerated on the next visit or by preloading), site unable to request itself, diagnostic header disabled."
+msgstr "fonctionne en partie, ou le résultat est incertain : copie expirée (régénérée à la prochaine visite ou par le préchargement), site incapable de s’appeler lui-même, en-tête de diagnostic désactivé."
+
+msgid "Not cached"
+msgstr "Pas en cache"
+
+msgid "the page is not served from the cache, for the reason given. This may be intended: exclusion rule, redirection, page reserved to logged-in users."
+msgstr "la page n’est pas servie depuis le cache, pour la raison indiquée. Cela peut être voulu : règle d’exclusion, redirection, page réservée aux utilisateurs connectés."
+
+msgid "Information"
+msgstr "Information"
+
+msgid "neither good nor bad: for example a copy not generated yet (it will be created on the next visit or by preloading), or a page containing security tokens."
+msgstr "ni bon ni mauvais signe : par exemple une copie pas encore générée (elle le sera à la prochaine visite ou par le préchargement), ou une page qui contient des jetons de sécurité."
+
+msgid "%s module (can be disabled for tests)"
+msgstr "Module %s (désactivable pour des essais)"
+
+msgid "Keep it enabled. Disable it only to compare the site with and without this module: its exclusions are then no longer applied; check that the consent banner still appears as soon as the page opens, without any interaction, and enable it again after the tests."
+msgstr "Laissez-le activé. Ne le désactivez que pour comparer le site avec et sans ce module : ses exclusions ne sont alors plus appliquées ; vérifiez que la bannière de consentement s’affiche toujours dès l’ouverture de la page, sans aucun geste, et réactivez-le après les essais."
+
+msgid "Polylang: language of the visitor"
+msgstr "Polylang : langue du visiteur"
+
+msgid "The language of the page is remembered as soon as it opens, even for visitors who leave without any gesture. Very light: one small inline script."
+msgstr "La langue de la page est mémorisée dès son ouverture, même pour les visiteurs qui repartent sans aucun geste. Très léger : un petit script intégré à la page."
+
+msgid "The language of the page is only remembered at the visitor’s first gesture: a visitor who leaves without any gesture may get the default language on the home page next time."
+msgstr "La langue de la page n’est mémorisée qu’au premier geste du visiteur : un visiteur qui repart sans aucun geste peut retrouver la langue par défaut sur l’accueil la fois suivante."
+
+msgid "The page changes with the language of the browser (Vary: Accept-Language header): one copy cannot suit every visitor."
+msgstr "La page change selon la langue du navigateur (en-tête Vary: Accept-Language) : une seule copie ne peut pas convenir à tous les visiteurs."
+
+msgid "The page is displayed in another language than the one its language links (hreflang) declare for its address, probably chosen from the language of the browser: it is not cached, so that it is never served to everyone in this language."
+msgstr "La page est affichée dans une autre langue que celle que ses liens de langue (hreflang) déclarent pour son adresse, sans doute choisie d’après la langue du navigateur : elle n’est pas mise en cache, pour ne jamais être servie à tous dans cette langue."
+
+msgid "Kept from the removed recipes"
+msgstr "Conservé des recettes retirées"
+
+msgid "Celeris no longer ships recipes for themes and plugins: the assistant above finds on the site itself what must run as soon as the page opens. What the recipes applied on this site added is kept as is, so that nothing changes on the site."
+msgstr "Celeris ne livre plus de recettes pour les thèmes et les extensions : l’assistant ci-dessus trouve sur le site lui-même ce qui doit s’exécuter dès l’ouverture de la page. Ce qu’ajoutaient les recettes appliquées sur ce site est conservé tel quel, pour que rien ne change sur le site."
+
+msgid "To do once: run the assistant with “Start from scratch” ticked, save its result as the recipe of the site and apply it (switch disabled), save, check your pages, then delete what is kept below."
+msgstr "À faire une fois : lancer l’assistant avec « Partir de zéro » coché, enregistrer son résultat comme recette du site et l’appliquer (interrupteur désactivé), enregistrer, vérifier vos pages, puis supprimer ce qui est conservé ci-dessous."
+
+msgid "Removed recipes:"
+msgstr "Recettes retirées :"
+
+msgid "Delete what is kept from the removed recipes"
+msgstr "Supprimer ce qui est conservé des recettes retirées"
+
+msgid "What was kept from the removed recipes has been deleted."
+msgstr "Ce qui était conservé des recettes retirées a été supprimé."
+
+msgid "Delete what is kept from the removed recipes? Do it only once the recipe of the site is applied and your pages are checked: the scripts listed will be delayed again."
+msgstr "Supprimer ce qui est conservé des recettes retirées ? Seulement une fois la recette du site appliquée et vos pages vérifiées : les scripts listés seront de nouveau retardés."
+
+msgid "%1$s %2$s (added)"
+msgstr "%1$s %2$s (ajouté)"
+
+msgid "%1$s %2$s → %3$s"
+msgstr "%1$s %2$s → %3$s"
+
+msgid "%s (removed)"
+msgstr "%s (retiré)"
+
+msgid "Celeris: the theme or plugins of the site have been updated."
+msgstr "Celeris : le thème ou des extensions du site ont été mis à jour."
+
+msgid "New scripts appeared in the pages since the last compatibility analysis. Run the analysis again to check that the pages still display without waiting for the first gesture of the visitor."
+msgstr "De nouveaux scripts sont apparus dans les pages depuis la dernière analyse de compatibilité. Relancez l’analyse pour vérifier que les pages s’affichent toujours sans attendre le premier geste du visiteur."
+
+msgid "No compatibility analysis has been run on this site yet: run it to check that the pages display without waiting for the first gesture of the visitor."
+msgstr "Aucune analyse de compatibilité n’a encore été faite sur ce site : lancez-la pour vérifier que les pages s’affichent sans attendre le premier geste du visiteur."
+
+msgid "Open the compatibility assistant"
+msgstr "Ouvrir l’assistant de compatibilité"
+
+msgid "Ignore"
+msgstr "Ignorer"
+
+msgid "Sorry, you are not allowed to do that."
+msgstr "Désolé, vous n’avez pas l’autorisation de faire cela."
+
+msgid "After each update of the theme or of a plugin, Celeris reads the pages again (without a browser) and warns you if new scripts appeared. The next completed analysis is used as the reference."
+msgstr "Après chaque mise à jour du thème ou d’une extension, Celeris relit les pages (sans navigateur) et vous prévient si de nouveaux scripts sont apparus. La prochaine analyse terminée sert de référence."
+
+msgid "Watching updates: reference taken on %1$s (%2$d scripts in the analyzed pages)."
+msgstr "Surveillance des mises à jour : référence relevée le %1$s (%2$d scripts dans les pages analysées)."
+
+msgid "Last check after an update: %s, no new script."
+msgstr "Dernier contrôle après une mise à jour : %s, aucun nouveau script."
+
+msgid "Last check after an update: %1$s, %2$d new scripts: run the analysis again."
+msgstr "Dernier contrôle après une mise à jour : %1$s, %2$d nouveaux scripts : relancez l’analyse."
+
+msgid "The page contains a form and the response sets a cookie that only the server can set (HttpOnly): a cached copy would not set it and the form would fail."
+msgstr "La page contient un formulaire et la réponse pose un cookie que seul le serveur peut poser (HttpOnly) : une copie en cache ne le poserait pas et l’envoi du formulaire échouerait."
+
+msgid "recent cache files in %s"
+msgstr "fichiers de cache récents dans %s"
+
+msgid "cache rules in .htaccess"
+msgstr "règles de cache dans .htaccess"

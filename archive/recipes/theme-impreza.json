@@ -1,0 +1,14 @@
+{
+  "id": "theme-impreza",
+  "type": "theme",
+  "name": "Impreza: header, touch screens and animated sections",
+  "detect": { "theme": "Impreza" },
+  "verified": { "version": "9.5.1", "date": "2026-11-25", "source": "UpSolution Core 8.40.1, plugins-support/wp_rocket.php: us_add_no_touch and us-header-no-cache-js are declared by the theme as scripts that must not be delayed. common/js/base/header.no-cache.js (\"Script that needed to be exluded for JS delay execution\", without jQuery) reads $us.headerSettings (inline us-header-settings) and sets the header state classes (state_default, state_tablets, state_mobiles). us_add_no_touch adds no-touch on <html> (hover effects); us_color_scheme_switch_class restores the colour scheme chosen by the visitor. Elements animated on scroll and counters keep a normal rendering of their section (lazy rendering)." },
+  "summary": "The header has the layout of the screen size and hover effects work as soon as the page opens. Sections with counters or scroll animations are always drawn: they start at the right time. Very light: small scripts without jQuery.",
+  "without": "Until the visitor's first gesture, the header may have the layout of another screen size, and hover effects may not work.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": ["us_add_no_touch", "us-header-no-cache", "us-header-settings", "us_color_scheme_switch_class"],
+    "lazy_render_markers": ["us_animate_", "w-counter"]
+  }
+}

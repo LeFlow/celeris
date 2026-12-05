@@ -34,11 +34,19 @@ final class Plugin
 		);
 
 		Hooks::register();
+		Nonces::register();
+		Vitals\Beacon::register();
 		Preload\Preloader::register();
 		Preload\LinkPreload::register();
 		Maintenance\Heartbeat::register();
 		Maintenance\DatabaseCleaner::register();
 		Optimizer\Optimizer::register();
+		// Hors de l'optimiseur : les images sont créées dans l'administration et par l'API REST.
+		Optimizer\ImageFormats::register();
+		Optimizer\WebpCopies::register();
+		Recipes\Recipes::register();
+		Recipes\Assistant::register();
+		Recipes\UpdateWatch::register();
 		Admin\Admin::register();
 
 		// Modules de compatibilité : le thème doit être chargé pour être détecté.

@@ -27,33 +27,49 @@ final class Settings
 
 	/** Champs de chaque section. */
 	public const SECTIONS = [
-		'cache' => ['enabled', 'lifespan_hours', 'debug_header'],
+		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'debug_header', 'browser_cache'],
 		'rules' => ['excluded_paths', 'optimize_excluded_paths', 'rejected_cookies', 'ignored_query_params', 'always_purge_urls', 'purge_all_post_types', 'ignore_session_nocache'],
-		'media' => ['lazyload_images', 'lazyload_iframes', 'lazyload_skip', 'lazyload_exclusions', 'youtube_facade', 'image_dimensions'],
-		'fonts' => ['google_fonts_local', 'google_fonts_swap', 'preload_fonts', 'preconnect_domains'],
-		'files' => ['minify_css', 'css_exclusions', 'defer_js', 'defer_jquery', 'js_exclusions', 'delay_js', 'delay_js_timeout', 'delay_js_exclusions', 'disable_emojis'],
+		'media' => ['lazyload_images', 'lazyload_iframes', 'lazyload_skip', 'lazyload_exclusions', 'youtube_facade', 'image_dimensions', 'lazy_render', 'lazyload_backgrounds', 'image_format', 'image_webp_existing'],
+		'fonts' => ['google_fonts_local', 'google_fonts_preload', 'google_fonts_swap', 'icon_fonts_block', 'preload_fonts', 'preconnect_domains'],
+		'files' => ['minify_css', 'css_inline_max', 'remove_unused_css', 'rucss_defer_full', 'rucss_safelist', 'css_exclusions', 'css_async', 'defer_js', 'defer_jquery', 'js_exclusions', 'delay_js', 'delay_js_timeout', 'delay_js_exclusions', 'delay_js_module_exclusions', 'disable_emojis'],
 		'maintenance' => ['heartbeat_admin', 'heartbeat_editor', 'heartbeat_front', 'db_revisions_keep', 'db_auto', 'db_auto_items'],
-		'preload' => ['preload_enabled', 'preload_rate', 'preload_sitemaps', 'link_preload', 'link_preload_logged_in', 'link_preload_exclusions'],
+		'preload' => ['preload_enabled', 'preload_auto', 'preload_rate', 'preload_sitemaps', 'link_preload', 'link_preload_logged_in', 'link_preload_exclusions'],
+		'vitals' => ['vitals_enabled', 'vitals_sample', 'lcp_priority'],
+		'compat' => ['recipes_enabled', 'compat_disabled'],
 	];
 
 	/** Champs booléens. */
 	private const BOOLEANS = [
 		'enabled',
+		'cache_mobile_separate',
+		'cache_serve_stale',
+		'image_webp_existing',
 		'debug_header',
+		'browser_cache',
 		'ignore_session_nocache',
 		'lazyload_images',
 		'lazyload_iframes',
 		'youtube_facade',
 		'image_dimensions',
+		'lazy_render',
+		'lazyload_backgrounds',
 		'google_fonts_local',
 		'google_fonts_swap',
+		'google_fonts_preload',
+		'icon_fonts_block',
 		'preload_enabled',
+		'preload_auto',
 		'link_preload_logged_in',
 		'minify_css',
+		'remove_unused_css',
+		'rucss_defer_full',
 		'defer_js',
 		'defer_jquery',
 		'delay_js',
+		'delay_js_module_exclusions',
 		'disable_emojis',
+		'vitals_enabled',
+		'lcp_priority',
 	];
 
 	/** Nombre maximal de lignes et longueur maximale d'une ligne dans les listes. */
@@ -65,9 +81,11 @@ final class Settings
 	private const INTEGERS = [
 		'lifespan_hours' => [0, 8760],
 		'lazyload_skip'  => [0, 20],
+		'css_inline_max' => [0, 50],
 		'preload_rate'   => [5, 120],
 		'delay_js_timeout' => [0, 30],
 		'db_revisions_keep' => [0, 100],
+		'vitals_sample'  => [1, 100],
 	];
 
 	/**
@@ -109,7 +127,10 @@ final class Settings
 		return [
 			'enabled'                => true,
 			'lifespan_hours'         => 10,
+			'cache_mobile_separate'  => false,
+			'cache_serve_stale'      => false,
 			'debug_header'           => true,
+			'browser_cache'          => true,
 			'excluded_paths'         => [],
 			'optimize_excluded_paths' => [],
 			'rejected_cookies'       => [],
@@ -139,24 +160,37 @@ final class Settings
 			'lazyload_exclusions'    => [],
 			'youtube_facade'         => false,
 			'image_dimensions'       => true,
+			'lazy_render'            => false,
+			'lazyload_backgrounds'   => false,
+			'image_format'           => 'original',
+			'image_webp_existing'    => false,
 			'google_fonts_local'     => false,
 			'google_fonts_swap'      => true,
+			'google_fonts_preload'   => true,
+			'icon_fonts_block'       => false,
 			'preload_fonts'          => [],
 			'preconnect_domains'     => [],
 			'preload_enabled'        => true,
-			'preload_rate'           => 20,
+			'preload_auto'           => true,
+			'preload_rate'           => 45,
 			'preload_sitemaps'       => [],
 			'link_preload'           => 'wp',
 			'link_preload_logged_in' => false,
 			'link_preload_exclusions' => [],
 			'minify_css'             => false,
+			'css_inline_max'         => 10,
+			'remove_unused_css'      => false,
+			'rucss_defer_full'       => false,
+			'rucss_safelist'         => [],
 			'css_exclusions'         => [],
+			'css_async'              => [],
 			'defer_js'               => false,
 			'defer_jquery'           => false,
 			'js_exclusions'          => [],
 			'delay_js'               => false,
 			'delay_js_timeout'       => 0,
 			'delay_js_exclusions'    => [],
+			'delay_js_module_exclusions' => true,
 			'disable_emojis'         => true,
 			'heartbeat_admin'        => 'reduce',
 			'heartbeat_editor'       => 'reduce',
@@ -164,6 +198,11 @@ final class Settings
 			'db_revisions_keep'      => 5,
 			'db_auto'                => 'off',
 			'db_auto_items'          => \Celeris\Maintenance\DatabaseCleaner::DEFAULT_AUTO_ITEMS,
+			'vitals_enabled'         => false,
+			'vitals_sample'          => 100,
+			'lcp_priority'           => true,
+			'recipes_enabled'        => [],
+			'compat_disabled'        => [],
 		];
 	}
 
@@ -260,6 +299,9 @@ final class Settings
 			case 'db_auto_items':
 				return array_values(array_intersect(\Celeris\Maintenance\DatabaseCleaner::AUTO_ITEMS, is_array($value) ? array_map('strval', $value) : self::lines($value)));
 
+			case 'image_format':
+				return in_array($value, \Celeris\Optimizer\ImageFormats::CHOICES, true) ? $value : 'original';
+
 			case 'link_preload':
 				return in_array($value, \Celeris\Preload\LinkPreload::MODES, true) ? $value : 'wp';
 
@@ -289,8 +331,13 @@ final class Settings
 				}
 				return array_values(array_unique($urls));
 
+			case 'rucss_safelist':
+				// Classes ou identifiants (« . » ou « # » facultatif), « * » final pour un préfixe.
+				return self::matching($value, '/^[.#]?[A-Za-z0-9_\-:\/]{1,100}\*?$/');
+
 			case 'lazyload_exclusions':
 			case 'css_exclusions':
+			case 'css_async':
 			case 'js_exclusions':
 			case 'delay_js_exclusions':
 				// Mots-clés recherchés dans la balise (src, classe, id…) : pas de chevrons.
@@ -357,6 +404,15 @@ final class Settings
 			case 'purge_all_post_types':
 				return self::matching($value, '/^[a-z0-9_\-]{1,20}$/');
 
+			case 'compat_disabled':
+				// Identifiants de modules de compatibilité facultatifs désactivés pour des essais (Registry::id()).
+				return self::matching($value, '/^[a-z0-9_\-]{1,40}$/');
+
+			case 'recipes_enabled':
+				// Identifiants de recettes (dossier recipes/) ; une recette absente du catalogue est sans effet.
+				$ids = is_array($value) ? array_map('strval', $value) : self::lines($value);
+				return array_values(array_unique(array_filter($ids, static fn(string $id): bool => preg_match('/^[a-z0-9][a-z0-9-]{1,63}$/', $id) === 1)));
+
 		}
 
 		return null;
@@ -408,7 +464,7 @@ final class Settings
 		}
 
 		// Choix fermés : contrôlés aussi pour une écriture directe de l'option (WP-CLI, autre code).
-		foreach (['link_preload', 'heartbeat_admin', 'heartbeat_editor', 'heartbeat_front', 'db_auto', 'db_auto_items'] as $field) {
+		foreach (['link_preload', 'image_format', 'heartbeat_admin', 'heartbeat_editor', 'heartbeat_front', 'db_auto', 'db_auto_items'] as $field) {
 			$settings[$field] = self::sanitizeField($field, $settings[$field]);
 		}
 		foreach (self::INTEGERS as $field => [$min, $max]) {

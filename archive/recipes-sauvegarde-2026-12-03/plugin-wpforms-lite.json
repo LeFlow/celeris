@@ -1,0 +1,13 @@
+{
+  "id": "plugin-wpforms-lite",
+  "type": "plugin",
+  "name": "WPForms Lite: anti-spam field",
+  "detect": { "plugin": "wpforms-lite/wpforms.php" },
+  "verified": { "version": "2.0.5.2", "date": "2026-11-25", "source": "src/Forms/AntiSpam.php (maybe_insert_honeypot_init_js): the anti-spam field is hidden by a tiny inline script that adds a style rule, then removes itself. Delayed, the field is visible until the first interaction: a visitor who fills it is taken for a robot, and its disappearance shifts the form. Validation and sending work at the first click without this recipe." },
+  "summary": "The hidden anti-spam field of WPForms stays invisible as soon as the page opens. Very light: one tiny inline script.",
+  "without": "Until the visitor's first gesture, an extra empty field (the anti-spam trap) may be visible in WPForms forms.",
+  "speed": "light",
+  "adds": {
+    "delay_js_exclusions": ["z-index: -1000 !important"]
+  }
+}

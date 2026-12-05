@@ -1,0 +1,32 @@
+{
+  "id": "plugin-elementor",
+  "type": "plugin",
+  "name": "Elementor: animations and widgets",
+  "detect": {
+    "plugin": "elementor/elementor.php"
+  },
+  "verified": {
+    "version": "4.4.2",
+    "date": "2026-11-25",
+    "source": "includes/base/element-base.php (elementor-invisible: element hidden until assets/js/frontend.min.js starts its entrance animation); counters, carousels (Swiper) and tabs started by assets/js/frontend.min.js, which needs jQuery, jQuery UI core and elementorFrontendConfig"
+  },
+  "summary": "Entrance animations, counters, carousels and tabs work as soon as the page opens. Elementor and jQuery then run while the page loads, only on the pages built with Elementor: less speed gain.",
+  "without": "Until the visitor's first gesture, animated elements stay invisible, counters show 0, carousels and tabs do not work.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": [
+      "/wp-includes/js/jquery/jquery",
+      "jquery-ui-core-js",
+      "/plugins/elementor/assets/",
+      "elementorFrontendConfig",
+      "/wp-includes/js/imagesloaded",
+      "lazyloadRunObserver"
+    ]
+  },
+  "pages_containing": [
+    "elementorFrontendConfig"
+  ],
+  "wp_rocket": [
+    "40464325-5bae-4a20-bc97-553499e09a73"
+  ]
+}

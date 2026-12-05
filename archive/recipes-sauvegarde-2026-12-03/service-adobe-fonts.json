@@ -1,0 +1,20 @@
+{
+  "id": "service-adobe-fonts",
+  "type": "service",
+  "name": "Adobe Fonts (Typekit)",
+  "verified": {
+    "date": "2026-11-25",
+    "source": "Adobe Fonts JavaScript embed (use.typekit.net, Typekit.load); WP Rocket 3.24.1 one-click exclusion « Typekit ». The CSS embed (link to use.typekit.net/*.css) is not a script and is not concerned."
+  },
+  "summary": "Fonts loaded by the Adobe Fonts script are shown at once. The Adobe Fonts script then runs while the page loads.",
+  "without": "Text first shows a replacement font, then changes at the visitor's first gesture (text that jumps, layout shift).",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": [
+      "typekit"
+    ]
+  },
+  "wp_rocket": [
+    "b56bf06c-2f8c-4757-b536-a689fb0e75f9"
+  ]
+}

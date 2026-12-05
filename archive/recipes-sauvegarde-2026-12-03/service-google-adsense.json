@@ -1,0 +1,20 @@
+{
+  "id": "service-google-adsense",
+  "type": "service",
+  "name": "Google AdSense",
+  "verified": {
+    "date": "2026-11-25",
+    "source": "AdSense loader (pagead2.googlesyndication.com/pagead/js/adsbygoogle.js) and (adsbygoogle = window.adsbygoogle || []).push({}) calls; WP Rocket 3.24.1 one-click exclusion « Google AdSense »"
+  },
+  "summary": "Ads are displayed as soon as the page opens, even for visitors who leave without any gesture. More JavaScript while the page loads.",
+  "without": "Ads appear at the visitor's first gesture: visitors who leave without any gesture see none.",
+  "speed": "slower",
+  "adds": {
+    "delay_js_exclusions": [
+      "adsbygoogle"
+    ]
+  },
+  "wp_rocket": [
+    "980edf32-c64b-4370-bf23-c62b079e71c3"
+  ]
+}

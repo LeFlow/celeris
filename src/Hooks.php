@@ -36,12 +36,17 @@ final class Hooks
 
 	/**
 	 * Préfixes d'options ayant le même effet (widgets, réglages du thème).
-	 * Complétés par les modules de compatibilité.
+	 * Complétés par le filtre celeris_cache_global_option_prefixes.
 	 */
 	private const GLOBAL_OPTION_PREFIXES = [
 		'widget_',
 		'theme_mods_',
 	];
+
+	/**
+	 * Configuration à réécrire à la requête suivante (extension ou thème changé).
+	 */
+	public const REFRESH_OPTION = 'celeris_config_refresh';
 
 	/**
 	 * Options qui modifient aussi la configuration du drop-in.
@@ -71,8 +76,10 @@ final class Hooks
 			add_action($hook, [self::class, 'purgeAll']);
 		}
 		foreach (['switch_theme', 'activated_plugin', 'deactivated_plugin'] as $hook) {
-			add_action($hook, [self::class, 'purgeAllAndConfig']);
+			add_action($hook, [self::class, 'onExtensionsChanged']);
 		}
+		// Après le chargement des modules de compatibilité de la requête suivante.
+		add_action('wp_loaded', [self::class, 'maybeRefreshConfig']);
 
 		add_action('updated_option', [self::class, 'onOptionUpdated']);
 		add_action('added_option', [self::class, 'onOptionUpdated']);
@@ -80,6 +87,7 @@ final class Hooks
 		// Durée de vie : nettoyage horaire des pages expirées.
 		add_action(Lifecycle::CRON_HOOK, [Purger::class, 'purgeExpired']);
 		add_action(Lifecycle::CRON_HOOK, [Optimizer\Styles::class, 'cleanup']);
+		add_action(Lifecycle::CRON_HOOK, [Vitals\Store::class, 'cleanup']);
 	}
 
 	/**
@@ -174,11 +182,38 @@ final class Hooks
 	}
 
 	/**
-	 * Vidage complet et réécriture de la configuration.
+	 * Extension activée ou désactivée, thème changé : vidage complet et
+	 * configuration réécrite tout de suite, puis une seconde fois à la requête
+	 * suivante. Les modules de compatibilité sont choisis au démarrage de la
+	 * requête : pendant celle de l'activation, le module d'une extension qui
+	 * vient d'être activée n'est pas encore chargé, et ses exclusions (pages,
+	 * cookies) manqueraient à la configuration.
 	 */
-	public static function purgeAllAndConfig(): void
+	public static function onExtensionsChanged(mixed $plugin = ''): void
 	{
 		Purger::queueAll(true);
+		Recipes\Recipes::maybeCompile();
+
+		// Celeris lui-même désactivé : plus rien à réécrire.
+		if (is_string($plugin) && $plugin === plugin_basename(PLUGIN_FILE)) {
+			return;
+		}
+
+		update_option(self::REFRESH_OPTION, 1, true);
+	}
+
+	/**
+	 * Seconde réécriture de la configuration, avec les modules de la nouvelle situation.
+	 */
+	public static function maybeRefreshConfig(): void
+	{
+		if (get_option(self::REFRESH_OPTION) === false) {
+			return;
+		}
+
+		delete_option(self::REFRESH_OPTION);
+		Purger::queueAll(true);
+		Recipes\Recipes::maybeCompile();
 	}
 
 	/**
@@ -215,5 +250,52 @@ final class Hooks
 				return;
 			}
 		}
+
+		if (self::isThemeOptionsSave($option)) {
+			Purger::queueAll();
+		}
+	}
+
+	/**
+	 * Options du thème enregistrées par un administrateur.
+	 *
+	 * Beaucoup de thèmes rangent leurs réglages dans une option qui porte leur
+	 * nom (préfixe ou suffixe), hors du personnaliseur. Le nom du thème actif
+	 * (parent et enfant) est lu sur le site : aucun thème n'est nommé ici.
+	 * Seulement pour un envoi de formulaire ou une requête AJAX d'un
+	 * utilisateur qui peut modifier l'apparence (pas l'affichage d'une page
+	 * d'administration, ni le battement de cœur, ni une tâche planifiée), et
+	 * jamais pour les données temporaires.
+	 */
+	private static function isThemeOptionsSave(string $option): bool
+	{
+		if (str_starts_with($option, '_transient') || str_starts_with($option, '_site_transient') || str_starts_with($option, 'celeris')) {
+			return false;
+		}
+
+		if (wp_doing_cron() || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- lecture seule, aucun traitement.
+		if (wp_doing_ajax() && ($_POST['action'] ?? '') === 'heartbeat') {
+			return false;
+		}
+
+		if (!current_user_can('edit_theme_options')) {
+			return false;
+		}
+
+		$normalize = static fn(string $name): string => str_replace('-', '_', strtolower($name));
+		$name      = $normalize($option);
+
+		foreach (array_unique([get_template(), get_stylesheet()]) as $theme) {
+			$slug = $normalize((string) $theme);
+			if (strlen($slug) >= 3 && preg_match('/(^|_)' . preg_quote($slug, '/') . '(_|$)/', $name) === 1) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

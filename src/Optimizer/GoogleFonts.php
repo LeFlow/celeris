@@ -24,6 +24,12 @@ defined('ABSPATH') || exit;
  *
  * Le téléchargement a lieu en fin de requête, après l'envoi de la page :
  * la première visite utilise encore Google et n'est pas mise en cache.
+ *
+ * Les polices fonts.gstatic.com déclarées directement dans une feuille de
+ * style (un thème qui recopie les règles de Google Fonts dans son propre
+ * fichier CSS) ou dans un bloc <style> de la page sont aussi hébergées sur
+ * le site : fichiers CSS traités par Celeris (minification, intégration,
+ * CSS utilisé) et blocs <style> (voir localizeFontUrls()).
  */
 final class GoogleFonts
 {
@@ -36,8 +42,26 @@ final class GoogleFonts
 	/** Durée pendant laquelle un téléchargement échoué n'est pas retenté. */
 	private const RETRY_DELAY = HOUR_IN_SECONDS;
 
+	/** Taille maximale d'un fichier de police téléchargé (octets). */
+	private const MAX_FONT_SIZE = 5242880;
+
+	/** Taille maximale d'une feuille Google Fonts téléchargée (octets). */
+	private const MAX_CSS_SIZE = 1048576;
+
+	/** Signatures des formats de police acceptés : woff2, woff, TrueType, OpenType, TrueType (Apple). */
+	private const FONT_SIGNATURES = ['wOF2', 'wOFF', "\x00\x01\x00\x00", 'OTTO', 'true'];
+
+	/** Nombre maximal de fichiers de polices préchargés automatiquement. */
+	private const MAX_PRELOADS = 4;
+
+	/** Graisses préchargées : texte courant et gras (titres). */
+	private const PRELOAD_WEIGHTS = ['400', '700'];
+
 	/** @var array<string, string> Feuilles à télécharger : clé => URL. */
 	private static array $queue = [];
+
+	/** @var array<string, string> Polices fonts.gstatic.com à télécharger : URL => fichier local relatif. */
+	private static array $fontQueue = [];
 
 	public static function register(): void
 	{
@@ -55,11 +79,17 @@ final class GoogleFonts
 		$local = (bool) $settings['google_fonts_local'];
 		$swap  = (bool) $settings['google_fonts_swap'];
 
+		// Polices déclarées directement dans les blocs <style> de la page.
+		if ($local && stripos($html, 'fonts.gstatic.com') !== false) {
+			$html = self::localizeStyleBlocks($html);
+		}
+
 		if ((!$local && !$swap) || stripos($html, 'fonts.googleapis.com') === false) {
 			return $html;
 		}
 
 		$processor = new \WP_HTML_Tag_Processor($html);
+		$preloads  = [];
 
 		while ($processor->next_tag('link')) {
 			$href = $processor->get_attribute('href');
@@ -76,6 +106,9 @@ final class GoogleFonts
 
 				if (is_file(self::cssPath($key))) {
 					$processor->set_attribute('href', self::cssUrl($key));
+					if (!empty($settings['google_fonts_preload'])) {
+						$preloads = array_merge($preloads, self::latinFiles($key));
+					}
 					continue;
 				}
 
@@ -91,7 +124,158 @@ final class GoogleFonts
 			}
 		}
 
-		return $processor->get_updated_html();
+		return self::addPreloads($processor->get_updated_html(), $preloads);
+	}
+
+	/**
+	 * Précharge les polices Google hébergées sur le site par Celeris et déclarées
+	 * dans les feuilles du site (thème qui recopie Google Fonts dans son CSS, voir
+	 * localizeFontUrls()) : mêmes règles que pour les feuilles Google Fonts
+	 * (caractères latins, graisses normale et grasse, 4 fichiers au plus).
+	 *
+	 * Le navigateur ne découvre ces polices qu'en lisant le CSS, tard sur mobile :
+	 * le texte s'affiche d'abord dans une police de secours puis change, ce qui
+	 * décale la mise en page. Préchargées, elles arrivent pour le premier affichage.
+	 *
+	 * Après l'étape CSS : sont lus les blocs <style> de la page (CSS utilisé,
+	 * feuilles intégrées) et les feuilles locales liées.
+	 *
+	 * @param array<string, mixed> $settings
+	 */
+	public static function preloadStylesheetFonts(string $html, array $settings): string
+	{
+		if (empty($settings['google_fonts_local']) || empty($settings['google_fonts_preload'])) {
+			return $html;
+		}
+
+		$marker = '/' . self::DIR . '/files/';
+		$css    = '';
+
+		if (preg_match_all('#<style\b[^>]*>(.*?)</style>#is', $html, $blocks) > 0) {
+			foreach ($blocks[1] as $block) {
+				if (str_contains($block, $marker)) {
+					$css .= $block . "\n";
+				}
+			}
+		}
+
+		$processor = new \WP_HTML_Tag_Processor($html);
+		while ($processor->next_tag('link')) {
+			$href = $processor->get_attribute('href');
+			if (!is_string($href) || !str_contains(strtolower((string) $processor->get_attribute('rel')), 'stylesheet')) {
+				continue;
+			}
+			$path = LocalFile::pathFromUrl($href);
+			if ($path === null || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'css' || (int) filesize($path) > 2097152) {
+				continue;
+			}
+			$content = (string) file_get_contents($path);
+			if (str_contains($content, $marker)) {
+				$css .= $content . "\n";
+			}
+		}
+
+		if ($css === '') {
+			return $html;
+		}
+
+		return self::addPreloads($html, self::latinFilesIn($css, $marker));
+	}
+
+	/**
+	 * Fichiers latins, graisses normale et grasse, des polices hébergées par Celeris
+	 * déclarées dans un CSS (URL complètes, sans doublon).
+	 *
+	 * @return list<string>
+	 */
+	private static function latinFilesIn(string $css, string $marker): array
+	{
+		$files = [];
+
+		if (preg_match_all('/@font-face\s*\{([^}]*)\}/i', $css, $blocks) > 0) {
+			foreach ($blocks[1] as $block) {
+				if (preg_match('/unicode-range\s*:/i', $block) === 1 && preg_match('/U\+0000-00FF/i', $block) !== 1) {
+					continue;
+				}
+				$weight = preg_match('/font-weight\s*:\s*(\d+|normal|bold)/i', $block, $w) === 1 ? strtolower($w[1]) : '400';
+				$weight = ['normal' => '400', 'bold' => '700'][$weight] ?? $weight;
+				if (!in_array($weight, self::PRELOAD_WEIGHTS, true) || preg_match('/font-style\s*:\s*italic/i', $block) === 1) {
+					continue;
+				}
+				if (preg_match('/url\(\s*[\'"]?([^)\'"\s]*' . preg_quote($marker, '/') . '[^)\'"\s]+\.woff2)[\'"]?\s*\)/i', $block, $url) === 1) {
+					$files[] = $url[1];
+				}
+			}
+		}
+
+		return array_values(array_unique($files));
+	}
+
+	/**
+	 * Fichiers du sous-ensemble latin d'une feuille hébergée localement (URL complètes).
+	 *
+	 * Le texte d'une page en français n'utilise que ce sous-ensemble : le précharger
+	 * fait arriver la police avant le premier affichage, ce qui évite le changement
+	 * de police visible (et le décalage du texte) de font-display: swap.
+	 *
+	 * @return list<string>
+	 */
+	private static function latinFiles(string $key): array
+	{
+		$css = (string) file_get_contents(self::cssPath($key));
+		$base = trailingslashit(dirname(content_url('cache/celeris/' . self::DIR . '/' . $key . '.css')));
+		$files = [];
+
+		if (preg_match_all('/@font-face\s*\{([^}]*)\}/i', $css, $blocks) > 0) {
+			foreach ($blocks[1] as $block) {
+				// Sous-ensemble latin de base (U+0000-00FF), ou police sans découpage.
+				if (preg_match('/unicode-range\s*:/i', $block) === 1 && preg_match('/U\+0000-00FF/i', $block) !== 1) {
+					continue;
+				}
+				// Graisses normale et grasse seulement, sans italique.
+				$weight = preg_match('/font-weight\s*:\s*(\d+)/i', $block, $w) === 1 ? $w[1] : '400';
+				if (!in_array($weight, self::PRELOAD_WEIGHTS, true) || preg_match('/font-style\s*:\s*italic/i', $block) === 1) {
+					continue;
+				}
+				if (preg_match('/url\(\s*[\'"]?(files\/[^)\'"\s]+\.woff2)[\'"]?\s*\)/i', $block, $url) === 1) {
+					$files[] = $base . $url[1];
+				}
+			}
+		}
+
+		return $files;
+	}
+
+	/**
+	 * Ajoute les préchargements des polices en tête du <head>, sauf celles déjà préchargées.
+	 * Au-delà de MAX_PRELOADS fichiers, rien n'est ajouté : trop de préchargements
+	 * retarderaient l'image principale.
+	 *
+	 * @param list<string> $files
+	 */
+	private static function addPreloads(string $html, array $files): string
+	{
+		$files = array_values(array_unique($files));
+		if ($files === [] || count($files) > self::MAX_PRELOADS) {
+			return $html;
+		}
+
+		$head = stripos($html, '<head');
+		$end  = $head === false ? false : strpos($html, '>', $head);
+		if ($end === false) {
+			return $html;
+		}
+
+		$links = '';
+		foreach ($files as $file) {
+			$path = (string) wp_parse_url($file, PHP_URL_PATH);
+			if ($path !== '' && preg_match('#<link\b[^>]*\brel=["\']?preload\b[^>]*' . preg_quote($path, '#') . '#i', $html) === 1) {
+				continue;
+			}
+			$links .= sprintf('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin data-celeris="font">', esc_url($file)) . "\n";
+		}
+
+		return $links === '' ? $html : substr_replace($html, "\n" . $links, $end + 1, 0);
 	}
 
 	/**
@@ -100,7 +284,58 @@ final class GoogleFonts
 	 */
 	public static function allowStorage(bool $store): bool
 	{
-		return $store && self::$queue === [];
+		return $store && self::$queue === [] && self::$fontQueue === [];
+	}
+
+	/**
+	 * Remplace les polices fonts.gstatic.com d'un CSS par leur copie locale.
+	 *
+	 * Une police pas encore téléchargée garde son adresse Google et part en file
+	 * d'attente (téléchargement en fin de requête, page non mise en cache) :
+	 * $complete passe alors à false, le CSS ne doit pas être enregistré tel quel.
+	 * Sans le réglage « Héberger les polices Google sur le site », rien ne change.
+	 */
+	public static function localizeFontUrls(string $css, bool &$complete = true): string
+	{
+		if (stripos($css, 'fonts.gstatic.com') === false || empty(Settings::get()['google_fonts_local'])) {
+			return $css;
+		}
+
+		return (string) preg_replace_callback(
+			'#url\(\s*([\'"]?)((?:https?:)?//fonts\.gstatic\.com/[^)\'"\s]+)\1\s*\)#i',
+			static function (array $match) use (&$complete): string {
+				$url      = str_starts_with($match[2], '//') ? 'https:' . $match[2] : (string) preg_replace('#^http:#i', 'https:', $match[2]);
+				$relative = self::fontFileName($url);
+				if ($relative === null) {
+					return $match[0];
+				}
+
+				if (is_file(self::dir() . $relative)) {
+					return 'url(' . content_url('cache/celeris/' . self::DIR . '/' . $relative) . ')';
+				}
+
+				// Échec récent : adresse Google gardée, sans bloquer la mise en cache.
+				if (get_transient('celeris_gff_' . md5($url)) !== 'failed') {
+					self::queueFont($url, $relative);
+					$complete = false;
+				}
+
+				return $match[0];
+			},
+			$css
+		);
+	}
+
+	/**
+	 * Polices fonts.gstatic.com des blocs <style> de la page.
+	 */
+	private static function localizeStyleBlocks(string $html): string
+	{
+		return (string) preg_replace_callback(
+			'#(<style\b[^>]*>)(.*?)(</style>)#is',
+			static fn(array $match): string => stripos($match[2], 'fonts.gstatic.com') === false ? $match[0] : $match[1] . self::localizeFontUrls($match[2]) . $match[3],
+			$html
+		);
 	}
 
 	/**
@@ -129,7 +364,7 @@ final class GoogleFonts
 	 */
 	public static function downloadQueue(): void
 	{
-		if (self::$queue === []) {
+		if (self::$queue === [] && self::$fontQueue === []) {
 			return;
 		}
 
@@ -142,7 +377,33 @@ final class GoogleFonts
 			self::download($key, $href);
 		}
 
-		self::$queue = [];
+		foreach (self::$fontQueue as $url => $relative) {
+			self::downloadFont($url, $relative);
+		}
+
+		self::$queue     = [];
+		self::$fontQueue = [];
+	}
+
+	/**
+	 * Télécharge une police fonts.gstatic.com déclarée dans une feuille du site.
+	 */
+	private static function downloadFont(string $url, string $relative): void
+	{
+		$lock = 'celeris_gff_' . md5($url);
+		if (get_transient($lock) !== false) {
+			return; // Déjà en cours, ou échec récent.
+		}
+		set_transient($lock, 'running', 5 * MINUTE_IN_SECONDS);
+
+		$target = self::dir() . $relative;
+		$font   = self::fetch($url);
+		if ($font === null || !self::isFont($font) || !PageCache::makeDir(dirname($target)) || !PageCache::writeAtomic($target, $font)) {
+			set_transient($lock, 'failed', self::RETRY_DELAY);
+			return;
+		}
+
+		delete_transient($lock);
 	}
 
 	/**
@@ -200,13 +461,13 @@ final class GoogleFonts
 		set_transient($lock, 'running', 5 * MINUTE_IN_SECONDS);
 
 		$css = self::fetch(self::withSwap($href));
-		if ($css === null || stripos($css, '@font-face') === false) {
+		if ($css === null || !self::isFontCss($css)) {
 			set_transient($lock, 'failed', self::RETRY_DELAY);
 			return;
 		}
 
 		$dir = self::dir();
-		if (!wp_mkdir_p($dir . 'files')) {
+		if (!PageCache::makeDir($dir . 'files')) {
 			set_transient($lock, 'failed', self::RETRY_DELAY);
 			return;
 		}
@@ -223,13 +484,19 @@ final class GoogleFonts
 			$target = $dir . $relative;
 			if (!is_file($target)) {
 				$font = self::fetch($match[2]);
-				if ($font === null || !wp_mkdir_p(dirname($target)) || !PageCache::writeAtomic($target, $font)) {
+				if ($font === null || !self::isFont($font) || !PageCache::makeDir(dirname($target)) || !PageCache::writeAtomic($target, $font)) {
 					set_transient($lock, 'failed', self::RETRY_DELAY);
 					return;
 				}
 			}
 
 			$css = str_replace($match[0], 'url(' . $relative . ')', $css);
+		}
+
+		// Toute police doit maintenant être servie par le site : une adresse restée externe est refusée.
+		if (preg_match('#url\(\s*[\'"]?(?!files/)#i', $css) === 1) {
+			set_transient($lock, 'failed', self::RETRY_DELAY);
+			return;
 		}
 
 		// Toujours font-display: swap, le texte reste lisible pendant le chargement.
@@ -264,6 +531,40 @@ final class GoogleFonts
 	}
 
 	/**
+	 * Fichier reçu de Google réellement une police (signature du format) et de taille raisonnable.
+	 */
+	private static function isFont(string $content): bool
+	{
+		if (strlen($content) > self::MAX_FONT_SIZE) {
+			return false;
+		}
+
+		foreach (self::FONT_SIGNATURES as $signature) {
+			if (str_starts_with($content, $signature)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Feuille reçue de Google faite seulement de règles @font-face (et de commentaires),
+	 * sans balise : rien d'autre ne doit être enregistré puis servi par le site.
+	 */
+	private static function isFontCss(string $css): bool
+	{
+		if (strlen($css) > self::MAX_CSS_SIZE || str_contains($css, '<') || stripos($css, '@font-face') === false) {
+			return false;
+		}
+
+		$rest = preg_replace('#/\*.*?\*/#s', '', $css);
+		$rest = is_string($rest) ? preg_replace('#@font-face\s*\{[^{}]*\}#i', '', $rest) : null;
+
+		return is_string($rest) && trim($rest) === '';
+	}
+
+	/**
 	 * Nom local d'un fichier de police : chemin Google conservé, caractères filtrés.
 	 */
 	private static function fontFileName(string $url): ?string
@@ -293,11 +594,20 @@ final class GoogleFonts
 
 	private static function queue(string $key, string $href): void
 	{
-		if (self::$queue === []) {
+		if (self::$queue === [] && self::$fontQueue === []) {
 			add_action('shutdown', [self::class, 'downloadQueue'], PHP_INT_MAX);
 		}
 
 		self::$queue[$key] = $href;
+	}
+
+	private static function queueFont(string $url, string $relative): void
+	{
+		if (self::$queue === [] && self::$fontQueue === []) {
+			add_action('shutdown', [self::class, 'downloadQueue'], PHP_INT_MAX);
+		}
+
+		self::$fontQueue[$url] = $relative;
 	}
 
 	private static function isGoogleStylesheet(string $href): bool

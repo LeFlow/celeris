@@ -2,3 +2,8 @@
 * text=auto eol=lf
 *.mo binary
 *.png binary
+# Hors de l'archive livrée : modules retirés et consignes de travail.
+/archive export-ignore
+/CLAUDE.md export-ignore
+/docs export-ignore
+/tools export-ignore
