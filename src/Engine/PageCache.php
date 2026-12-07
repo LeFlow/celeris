@@ -25,6 +25,15 @@ final class PageCache
 	/** En-tête de diagnostic : raison d'un contournement ou d'un refus. */
 	public const REASON_HEADER = 'X-Celeris-Reason';
 
+	/**
+	 * En-tête de diagnostic : programme qui a envoyé la copie en cache
+	 * (php : ce moteur, apache : règles du .htaccess, voir ApacheServe).
+	 */
+	public const SERVER_HEADER = 'X-Celeris-Server';
+
+	/** Nom de la durée PHP d'une page servie depuis le cache, dans l'en-tête Server-Timing. */
+	public const HIT_TIMING = 'celeris-hit';
+
 	/** Fonctions conditionnelles WordPress qui interdisent la mise en cache. */
 	private const EXCLUDED_CONDITIONALS = [
 		'is_404',
@@ -423,6 +432,13 @@ final class PageCache
 		// sinon il garderait une ancienne version après un vidage du cache.
 		header('Cache-Control: no-cache');
 		$this->sendStateHeader($state);
+
+		// Chemin de réponse (diagnostic) : copie envoyée par PHP, et temps passé
+		// depuis le début de la requête (démarrage de PHP compris, réseau exclu).
+		if (!empty($this->config['debug_header']) && !headers_sent()) {
+			header(self::SERVER_HEADER . ': php');
+			header(sprintf('Server-Timing: %s;dur=%.1F;desc="Cache (PHP)"', self::HIT_TIMING, self::elapsed()), false);
+		}
 
 		$since = $this->request->serverString('HTTP_IF_MODIFIED_SINCE');
 		if ($since !== '') {

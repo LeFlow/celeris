@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.17.1
+- **Version :** 1.18.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.18.0
+
+- Diagnostic d'une page : nouvelle ligne « Chemin de réponse » pour une page servie depuis le cache (`Inspector::responsePath()`). Programme qui l'envoie (Apache sans PHP, ou PHP), temps de réponse médian de 5 requêtes faites depuis le serveur lui-même, et comparaison avec le même fichier demandé à son adresse publique (envoyé par le serveur web, sans PHP) : gain estimé, puis conseil adapté au serveur (réglage Apache, règles nginx, écart négligeable). Signale aussi des règles Apache activées mais non appliquées (`.htaccess` non lu, mod_rewrite absent, serveur placé devant Apache), et une réponse sans en-tête de diagnostic alors qu'une copie existe (probablement envoyée par nginx ou par un cache placé devant le site). Adresses avec paramètres et pages avec `X-Robots-Tag` : toujours servies par PHP, signalé comme tel.
+- En-têtes de diagnostic (réglage `debug_header`) : `X-Celeris-Server: php` sur une copie envoyée par le drop-in (les règles Apache envoient déjà `apache`) et `Server-Timing: celeris-hit;dur=…` (temps passé depuis le début de la requête, démarrage de PHP compris). Permet de séparer le temps de PHP de l'attente dans le serveur web.
+- Outils : carte « Environnement serveur » (`src/Admin/Environment.php`, route REST `GET /environment`, administrateurs seulement). Lecture seule, aucun service externe, aucune commande système : type d'hébergement estimé avec niveau de confiance et indices (poste local, conteneur, mutualisé, VPS, dédié), système, serveur web et modules Apache visibles, PHP et OPcache, base de données, mémoire de la machine, limite mémoire du compte (cgroups v1 et v2), processeurs et charge, système de fichiers du cache, stockage en mémoire (`/dev/shm` : type, taille, droits), caches d'objets disponibles (aucune connexion). Termine par un avis sur un cache en mémoire vive : d'abord vérifier le chemin de réponse ; sans stockage en mémoire, ou sans quota vérifiable, le cache sur disque reste le choix sûr. Une information inaccessible (open_basedir, système masqué) est affichée comme non mesurable, jamais estimée. Mesures détaillées seulement sous Linux.
+- Vidage complet : plus d'avertissement PHP quand le dossier du cache ne peut pas être renommé (dossier verrouillé, Windows) ; il est alors supprimé directement, comme avant.
+- Pas de cache en mémoire vive ajouté : sur un serveur Linux, les pages en cache lues souvent sont déjà en mémoire (cache de pages du système), et le gain mesurable vient de l'envoi sans PHP. Relevé GTmetrix (Londres) sur un hébergement réel : même fichier en cache servi par PHP, Backend 189 ms ; demandé directement au serveur web, 62 ms.
 
 ### 1.17.1
 

@@ -24,6 +24,9 @@ final class Inspector
 	/** Nombre maximal de pages listées. */
 	private const MAX_PAGES = 2000;
 
+	/** Nombre de requêtes de chaque série de mesure du chemin de réponse. */
+	private const PATH_SAMPLES = 5;
+
 	/**
 	 * Pages présentes dans le cache, de la plus récente à la plus ancienne.
 	 *
@@ -256,8 +259,20 @@ final class Inspector
 							self::duration($second['time'])
 						)
 					) . ($second['state'] === 'STALE' ? ' ' . __('The copy served has expired: it is served while preloading regenerates it.', 'celeris-cache') : ''));
+
+					$pathFile = $request->cacheFile($config['cache_dir']);
+					$checks[] = self::responsePath($url, $query, $pathFile !== null ? PageCache::storedFile($pathFile) : null, $config);
 				} elseif ($second['reason'] !== '') {
 					$checks[] = self::check('ko', __('Live test', 'celeris-cache'), self::reasonText($second['reason']));
+				} elseif ($second['state'] === '' && !empty($config['debug_header']) && $file !== null) {
+					// En-tête activé mais absent alors qu'une copie existe : réponse envoyée sans passer par PHP,
+					// ni par les règles Apache de Celeris (qui l'ajoutent).
+					$checks[] = self::check('info', __('Live test', 'celeris-cache'), sprintf(
+						/* translators: %s: response time. */
+						__('The page was answered without going through PHP (%s, measured from the server itself): probably sent directly by nginx with the rules of the Tools section, or by a cache placed in front of the site (host proxy, CDN). Neither can add the diagnostic header, so this cannot be confirmed.', 'celeris-cache'),
+						self::duration($second['time'])
+					));
+					$verdict = 'unknown';
 				} elseif ($second['state'] === '') {
 					$checks[] = self::check('warn', __('Live test', 'celeris-cache'), __('The diagnostic header is disabled (Cache section): the result of the live test cannot be read.', 'celeris-cache'));
 					$verdict = 'unknown';
@@ -332,7 +347,7 @@ final class Inspector
 	/**
 	 * Requête anonyme vers le site.
 	 *
-	 * @return array{status: int, state: string, reason: string, location: string, time: float, error: string}
+	 * @return array{status: int, state: string, reason: string, location: string, server: string, php: ?float, time: float, error: string}
 	 */
 	private static function fetch(string $url): array
 	{
@@ -350,7 +365,7 @@ final class Inspector
 		$time = microtime(true) - $start;
 
 		if (is_wp_error($response)) {
-			return ['status' => 0, 'state' => '', 'reason' => '', 'location' => '', 'time' => $time, 'error' => $response->get_error_message()];
+			return ['status' => 0, 'state' => '', 'reason' => '', 'location' => '', 'server' => '', 'php' => null, 'time' => $time, 'error' => $response->get_error_message()];
 		}
 
 		return [
@@ -358,9 +373,181 @@ final class Inspector
 			'state'    => strtoupper((string) wp_remote_retrieve_header($response, PageCache::HEADER)),
 			'reason'   => (string) wp_remote_retrieve_header($response, PageCache::REASON_HEADER),
 			'location' => (string) wp_remote_retrieve_header($response, 'location'),
+			'server'   => strtolower(trim((string) wp_remote_retrieve_header($response, PageCache::SERVER_HEADER))),
+			'php'      => self::hitTiming($response),
 			'time'     => $time,
 			'error'    => '',
 		];
+	}
+
+	/**
+	 * Durée PHP d'une page servie depuis le cache (en-tête Server-Timing), en secondes, ou null.
+	 *
+	 * @param array<string, mixed> $response
+	 */
+	private static function hitTiming(array $response): ?float
+	{
+		$header = wp_remote_retrieve_header($response, 'server-timing');
+		$header = is_array($header) ? implode(',', $header) : (string) $header;
+
+		if (preg_match('/(?:^|,)\s*' . preg_quote(PageCache::HIT_TIMING, '/') . ';dur=([0-9.]+)/', $header, $match) !== 1) {
+			return null;
+		}
+
+		return (float) $match[1] / 1000;
+	}
+
+	/**
+	 * Chemin de réponse d'une page servie depuis le cache : programme qui
+	 * l'envoie (Apache sans PHP, ou PHP), temps de réponse médian mesuré
+	 * depuis le serveur lui-même, et comparaison avec le même fichier envoyé
+	 * directement par le serveur web quand PHP le sert.
+	 *
+	 * Mesure locale (le site s'interroge lui-même) : le réseau entre le
+	 * visiteur et le serveur n'y figure pas.
+	 *
+	 * @param array<string, mixed> $config
+	 * @return array{state: string, label: string, detail: string}
+	 */
+	private static function responsePath(string $url, string $query, ?string $stored, array $config): array
+	{
+		$label   = __('Response path', 'celeris-cache');
+		$samples = [];
+		for ($i = 0; $i < self::PATH_SAMPLES; $i++) {
+			$sample = self::fetch($url);
+			if ($sample['error'] === '' && $sample['status'] === 200 && in_array($sample['state'], ['HIT', 'STALE'], true)) {
+				$samples[] = $sample;
+			}
+		}
+
+		if ($samples === []) {
+			return self::check('warn', $label, __('The page was not served from the cache during the measurement: try again in a moment.', 'celeris-cache'));
+		}
+
+		$times  = array_column($samples, 'time');
+		$median = self::median($times);
+		$count  = count($samples);
+		$last   = end($samples);
+
+		// Règles du .htaccess (ApacheServe) : envoyée par Apache, sans PHP.
+		if ($last['server'] === 'apache') {
+			return self::check('ok', $label, sprintf(
+				/* translators: 1: response time, 2: number of requests. */
+				__('Served directly by Apache, without starting PHP: %1$s (median of %2$d requests made from the server itself). This is the fastest path offered by Celeris.', 'celeris-cache'),
+				self::duration($median),
+				$count
+			));
+		}
+
+		// Sans en-tête X-Celeris-Server, les versions précédentes du moteur servaient aussi par PHP.
+		$phpTimes = array_values(array_filter(array_column($samples, 'php'), 'is_float'));
+		$detail   = sprintf(
+			/* translators: 1: response time, 2: number of requests. */
+			__('Served by PHP (file advanced-cache.php, without loading WordPress): %1$s (median of %2$d requests made from the server itself).', 'celeris-cache'),
+			self::duration($median),
+			$count
+		);
+		if ($phpTimes !== []) {
+			$detail .= ' ' . sprintf(
+				/* translators: %s: duration. */
+				__('PHP itself reports %s from the start of the request: the rest is spent by the web server, before PHP starts or while it waits for a free PHP process.', 'celeris-cache'),
+				self::duration(self::median($phpTimes))
+			);
+		}
+
+		// Paramètres d'URL ignorés, page « noindex » : toujours servies par PHP, par construction.
+		if ($query !== '') {
+			return self::check('info', $label, $detail . ' ' . __('Addresses with parameters are always served by PHP, which removes the ignored parameters.', 'celeris-cache'));
+		}
+		if ($stored === null || preg_match('/^index(-https)?(-mobile)?\.html$/', basename($stored)) !== 1) {
+			return self::check('info', $label, $detail . ' ' . __('This page sends an X-Robots-Tag header: it is always served by PHP, which sends this header again.', 'celeris-cache'));
+		}
+
+		// Même fichier demandé à son adresse publique : ce que coûterait un envoi par le serveur web.
+		$direct = self::directTime($url, $stored, $config);
+		$gain   = $direct !== null ? $median - $direct : null;
+		if ($direct !== null) {
+			$detail .= ' ' . sprintf(
+				/* translators: %s: response time. */
+				__('The same file sent directly by the web server answers in %s.', 'celeris-cache'),
+				self::duration($direct)
+			);
+		}
+
+		$worth = $gain === null || $gain >= 0.005;
+		$saved = $gain !== null && $gain >= 0.005
+			? ' ' . sprintf(
+				/* translators: %s: duration. */
+				__('Estimated gain: about %s less for each page served from the cache.', 'celeris-cache'),
+				self::duration($gain)
+			)
+			: '';
+
+		if (\Celeris\BrowserCache::isApache()) {
+			if (\Celeris\ApacheServe::isEnabled()) {
+				return self::check('warn', $label, $detail . ' ' . __('Serving by Apache is enabled, but its rules were not applied: the .htaccess file may not be read (AllowOverride), mod_rewrite may be missing, or a server placed in front of Apache (nginx, proxy) may answer itself. Check the Celeris block at the top of the .htaccess file.', 'celeris-cache'));
+			}
+			if (!$worth) {
+				return self::check('info', $label, $detail . ' ' . __('The difference with a direct sending by Apache is negligible on this server.', 'celeris-cache'));
+			}
+
+			return self::check('warn', $label, $detail . ' ' . __('Enable “Serve cached pages with Apache, without PHP” in the Cache section, so that Apache sends cached pages itself.', 'celeris-cache') . $saved);
+		}
+
+		if (!empty($GLOBALS['is_nginx'])) {
+			if (!$worth) {
+				return self::check('info', $label, $detail . ' ' . __('The difference with a direct sending by nginx is negligible on this server.', 'celeris-cache'));
+			}
+
+			return self::check('warn', $label, $detail . ' ' . __('Add the nginx rules of the Tools section, so that nginx sends cached pages itself.', 'celeris-cache') . $saved);
+		}
+
+		return self::check('info', $label, $detail . $saved);
+	}
+
+	/**
+	 * Temps de réponse médian du fichier en cache demandé directement à son
+	 * adresse publique (envoyé par le serveur web, sans PHP), ou null si cette
+	 * adresse ne répond pas (accès interdit par le serveur, dossier ailleurs).
+	 *
+	 * @param array<string, mixed> $config
+	 */
+	private static function directTime(string $url, string $stored, array $config): ?float
+	{
+		$root = wp_normalize_path(trailingslashit((string) $config['cache_dir']));
+		$file = wp_normalize_path($stored);
+		if (!str_starts_with($file, $root)) {
+			return null;
+		}
+
+		$scheme = (string) wp_parse_url($url, PHP_URL_SCHEME);
+		$home   = wp_parse_url(home_url());
+		$port   = is_array($home) && isset($home['port']) ? ':' . (int) $home['port'] : '';
+		$host   = is_array($home) ? (string) ($home['host'] ?? '') : '';
+		$public = $scheme . '://' . $host . $port . \Celeris\Nginx::cacheUrlPath() . '/' . implode('/', array_map('rawurlencode', explode('/', substr($file, strlen($root)))));
+
+		$times = [];
+		for ($i = 0; $i < self::PATH_SAMPLES; $i++) {
+			$sample = self::fetch($public);
+			if ($sample['error'] !== '' || $sample['status'] !== 200) {
+				return null;
+			}
+			$times[] = $sample['time'];
+		}
+
+		return self::median($times);
+	}
+
+	/**
+	 * @param list<float> $values Liste non vide.
+	 */
+	private static function median(array $values): float
+	{
+		sort($values);
+		$count  = count($values);
+		$middle = intdiv($count, 2);
+
+		return $count % 2 === 1 ? $values[$middle] : ($values[$middle - 1] + $values[$middle]) / 2;
 	}
 
 	private static function duration(float $seconds): string

@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.18.0
+
+7 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Diagnostic d'une page : « Chemin de réponse ».** Pour une page servie depuis le cache, Celeris indique qui l'envoie (Apache sans PHP, ou PHP), son temps de réponse mesuré depuis le serveur, et ce que coûterait le même fichier envoyé directement par le serveur web. Il conseille ensuite le réglage utile (service par Apache, règles nginx) avec le gain estimé, ou dit que l'écart est négligeable.
+- **Outils : « Environnement serveur ».** Un bouton « Analyser le serveur » affiche le type d'hébergement estimé, la mémoire, les limites du compte, le stockage en mémoire, PHP, OPcache, etc. Rien n'est modifié, aucun service externe n'est contacté ; ce que l'hébergeur ne laisse pas voir est indiqué « non mesurable ».
+- En-têtes de diagnostic : en plus de `X-Celeris-Cache`, une page servie depuis le cache par PHP porte `X-Celeris-Server: php` et `Server-Timing` (durée passée dans PHP). Visibles seulement si le réglage « En-têtes de diagnostic » est activé.
+- Correction : un vidage complet pouvait écrire un avertissement PHP dans le journal quand le dossier du cache était verrouillé ; le vidage se faisait quand même.
+- Pas de cache en mémoire vive (RAM) : étudié, non retenu. Les pages en cache lues souvent sont déjà en mémoire grâce au système ; le vrai gain vient de l'envoi sans PHP (environ 125 ms de moins mesurés sur un hébergement réel, depuis Londres).
+
+### Nouveaux réglages
+
+Aucun. **À tester** : Diagnostic › tester l'accueil, puis lire la ligne « Chemin de réponse » ; Outils › Environnement serveur › « Analyser le serveur ».
+
+### Effet attendu sur les mesures
+
+Aucun par lui-même. Il indique si le réglage « Servir les pages en cache par Apache, sans PHP » (ou les règles nginx) ferait baisser le temps de réponse du serveur.
+
+---
+
 ## 1.17.1
 
 6 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

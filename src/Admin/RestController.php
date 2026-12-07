@@ -48,6 +48,7 @@ final class RestController
 			'/purge'          => ['POST', 'purge'],
 			'/pages'          => ['GET', 'pages'],
 			'/diagnose'       => ['POST', 'diagnose'],
+			'/environment'    => ['GET', 'environment'],
 			'/repair'         => ['POST', 'repair'],
 			'/fonts'          => ['GET', 'fonts'],
 			'/fonts/clear'    => ['POST', 'clearFonts'],
@@ -346,6 +347,14 @@ final class RestController
 	public static function diagnose(\WP_REST_Request $request): \WP_REST_Response
 	{
 		return new \WP_REST_Response(Inspector::diagnose((string) $request->get_param('url')));
+	}
+
+	/**
+	 * Environnement serveur (lecture seule, aucun service externe).
+	 */
+	public static function environment(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(Environment::collect());
 	}
 
 	/**

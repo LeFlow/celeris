@@ -178,8 +178,8 @@ msgstr "Les pages en cache plus anciennes sont régénérées, pour rafraîchir 
 msgid "Diagnostic headers"
 msgstr "En-têtes de diagnostic"
 
-msgid "Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors."
-msgstr "Ajoute les en-têtes X-Celeris-Cache (HIT, STALE, MISS, BYPASS) et X-Celeris-Reason aux réponses. Nécessaire à la section Diagnostic ; sans effet pour les visiteurs."
+msgid "Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS), X-Celeris-Server (php or apache: program that sent the cached copy) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors."
+msgstr "Ajoute les en-têtes X-Celeris-Cache (HIT, STALE, MISS, BYPASS), X-Celeris-Server (php ou apache : programme qui a envoyé la copie en cache) et X-Celeris-Reason aux réponses. Nécessaire à la section Diagnostic ; sans effet pour les visiteurs."
 
 # Pages en cache
 
@@ -2574,3 +2574,347 @@ msgstr "Les pages en cache sont servies par PHP (fichier advanced-cache.php), co
 
 msgid "Celeris: this server refused the rules that serve cached pages with Apache (error 500). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before."
 msgstr "Celeris : ce serveur a refusé les règles qui servent les pages en cache par Apache (erreur 500). L’ancien fichier .htaccess a été remis aussitôt et le réglage désactivé ; les pages en cache sont servies par PHP, comme avant."
+
+# Diagnostic : chemin de réponse et environnement serveur
+
+msgid "Server environment"
+msgstr "Environnement serveur"
+
+msgid "Hosting type, memory, limits of the account and memory storage, as the server itself reports them. Nothing is modified and no external service is contacted; information the host does not give access to is shown as not measurable."
+msgstr "Type d’hébergement, mémoire, limites du compte et stockage en mémoire, tels que le serveur les indique lui-même. Rien n’est modifié et aucun service externe n’est contacté ; une information à laquelle l’hébergeur ne donne pas accès est affichée comme non mesurable."
+
+msgid "Analyse the server"
+msgstr "Analyser le serveur"
+
+msgid "Analysed on %s."
+msgstr "Analyse du %s."
+
+msgid "Hosting type (estimate)"
+msgstr "Type d’hébergement (estimation)"
+
+msgid "Operating system"
+msgstr "Système d’exploitation"
+
+msgid "Web server"
+msgstr "Serveur web"
+
+msgid "%s system: the detection is only possible on Linux"
+msgstr "système %s : la détection n’est possible que sous Linux"
+
+msgid "container marker file present"
+msgstr "fichier marqueur de conteneur présent"
+
+msgid "Kubernetes environment variables"
+msgstr "variables d’environnement Kubernetes"
+
+msgid "process 1 runs in a container group"
+msgstr "le processus 1 s’exécute dans un groupe de conteneur"
+
+msgid "CloudLinux kernel (resources limited per account)"
+msgstr "noyau CloudLinux (ressources limitées par compte)"
+
+msgid "system information hidden by the host"
+msgstr "informations système masquées par l’hébergeur"
+
+msgid "PHP restricted to the folders of the site (open_basedir)"
+msgstr "PHP limité aux dossiers du site (open_basedir)"
+
+msgid "command execution disabled in PHP"
+msgstr "exécution de commandes désactivée dans PHP"
+
+msgid "very large server memory"
+msgstr "mémoire du serveur très importante"
+
+msgid "virtual machine (hypervisor detected)"
+msgstr "machine virtuelle (hyperviseur détecté)"
+
+msgid "no hypervisor detected"
+msgstr "aucun hyperviseur détecté"
+
+msgid "not enough information readable"
+msgstr "trop peu d’informations lisibles"
+
+msgid "Shared hosting"
+msgstr "Hébergement mutualisé"
+
+msgid "Virtual private server (VPS) or cloud instance"
+msgstr "Serveur privé virtuel (VPS) ou instance cloud"
+
+msgid "Dedicated server"
+msgstr "Serveur dédié"
+
+msgid "Container"
+msgstr "Conteneur"
+
+msgid "Unknown"
+msgstr "Inconnu"
+
+msgid "high confidence"
+msgstr "confiance élevée"
+
+msgid "medium confidence"
+msgstr "confiance moyenne"
+
+msgid "low confidence"
+msgstr "confiance faible"
+
+msgid "%1$s (%2$s). Clues: %3$s."
+msgstr "%1$s (%2$s). Indices : %3$s."
+
+msgid "reads the .htaccess files"
+msgstr "lit les fichiers .htaccess"
+
+msgid "Not detected"
+msgstr "Non détecté"
+
+msgid "PHP %1$s, interface %2$s. Memory limit of one PHP request: %3$s (this is not the memory available for a cache)."
+msgstr "PHP %1$s, interface %2$s. Limite mémoire d’une requête PHP : %3$s (ce n’est pas la mémoire disponible pour un cache)."
+
+msgid "PHP"
+msgstr "PHP"
+
+msgid "OPcache enabled (%s of scripts served from memory)."
+msgstr "OPcache actif (%s des scripts servis depuis la mémoire)."
+
+msgid "OPcache enabled; its statistics are not accessible."
+msgstr "OPcache actif ; ses statistiques ne sont pas accessibles."
+
+msgid "OPcache is disabled: PHP compiles its files again at each request. Ask your host to enable it."
+msgstr "OPcache est désactivé : PHP recompile ses fichiers à chaque requête. Demandez à votre hébergeur de l’activer."
+
+msgid "Server memory"
+msgstr "Mémoire du serveur"
+
+msgid "%1$s in total, %2$s available."
+msgstr "%1$s au total, %2$s disponibles."
+
+msgid "unknown"
+msgstr "inconnue"
+
+msgid "Swap: %1$s (%2$s free)."
+msgstr "Swap : %1$s (%2$s libres)."
+
+msgid "No swap."
+msgstr "Pas de swap."
+
+msgid "Memory of the whole machine, shared with all the services and accounts it hosts."
+msgstr "Mémoire de toute la machine, partagée avec tous les services et comptes qu’elle héberge."
+
+msgid "Less than 10 % of the memory is available: the server is under memory pressure."
+msgstr "Moins de 10 % de la mémoire est disponible : le serveur manque de mémoire."
+
+msgid "Memory limit of the account or container"
+msgstr "Limite mémoire du compte ou du conteneur"
+
+msgid "Not verifiable: the host does not give access to the limits of the account (cgroups)."
+msgstr "Non vérifiable : l’hébergeur ne donne pas accès aux limites du compte (cgroups)."
+
+msgid "No specific limit: PHP may use the memory of the whole machine."
+msgstr "Aucune limite propre : PHP peut utiliser la mémoire de toute la machine."
+
+msgid "Limited to %s."
+msgstr "Limitée à %s."
+
+msgid "In use: %1$s (%2$s)."
+msgstr "Utilisée : %1$s (%2$s)."
+
+msgid "The limit is almost reached."
+msgstr "La limite est presque atteinte."
+
+msgid "Processors"
+msgstr "Processeurs"
+
+msgid "Load average: %1$s, %2$s, %3$s (1, 5 and 15 minutes)."
+msgstr "Charge moyenne : %1$s, %2$s, %3$s (1, 5 et 15 minutes)."
+
+msgid "The load exceeds the number of processors: requests wait for their turn."
+msgstr "La charge dépasse le nombre de processeurs : des requêtes attendent leur tour."
+
+msgid "File system: %s."
+msgstr "Système de fichiers : %s."
+
+msgid "Free space: %s."
+msgstr "Espace libre : %s."
+
+msgid "Pages read often stay in the memory of the system (page cache): they are not read from the disk at each visit."
+msgstr "Les pages lues souvent restent dans la mémoire du système (page cache) : elles ne sont pas relues sur le disque à chaque visite."
+
+msgid "Storage of the page cache"
+msgstr "Stockage du cache de pages"
+
+msgid "Memory storage (tmpfs)"
+msgstr "Stockage en mémoire (tmpfs)"
+
+msgid "Not available on this system."
+msgstr "Non disponible sur ce système."
+
+msgid "Not verifiable: PHP cannot reach /dev/shm (open_basedir restriction)."
+msgstr "Non vérifiable : PHP ne peut pas accéder à /dev/shm (restriction open_basedir)."
+
+msgid "/dev/shm is not available."
+msgstr "/dev/shm n’est pas disponible."
+
+msgid "Type: %s."
+msgstr "Type : %s."
+
+msgid "Size: %1$s (%2$s free)."
+msgstr "Taille : %1$s (%2$s libres)."
+
+msgid "Writable by PHP."
+msgstr "Accessible en écriture par PHP."
+
+msgid "Not writable by PHP."
+msgstr "Non accessible en écriture par PHP."
+
+msgid "Shared by all the users of the server."
+msgstr "Partagé par tous les utilisateurs du serveur."
+
+msgid "This is not a memory file system: it cannot be used as a memory cache."
+msgstr "Ce n’est pas un système de fichiers en mémoire : il ne peut pas servir de cache en mémoire."
+
+msgid "Redis PHP extension"
+msgstr "extension PHP Redis"
+
+msgid "Memcached PHP extension"
+msgstr "extension PHP Memcached"
+
+msgid "Available: %s. Celeris does not use them; no connection is attempted."
+msgstr "Disponibles : %s. Celeris ne les utilise pas ; aucune connexion n’est tentée."
+
+msgid "None (APCu, Redis, Memcached)."
+msgstr "Aucun (APCu, Redis, Memcached)."
+
+msgid "Object caches"
+msgstr "Caches d’objets"
+
+msgid "Memory cache (RAM)"
+msgstr "Cache en mémoire vive (RAM)"
+
+msgid "Before considering it, check the response path of a page above: when cached pages are served by PHP, serving them directly by the web server saves far more time than storing them in memory."
+msgstr "Avant de l’envisager, vérifiez le chemin de réponse d’une page ci-dessus : quand les pages en cache sont servies par PHP, les faire envoyer directement par le serveur web fait gagner bien plus de temps que de les stocker en mémoire."
+
+msgid "No memory storage usable: the disk cache remains the right choice."
+msgstr "Aucun stockage en mémoire utilisable : le cache sur disque reste le bon choix."
+
+msgid "Memory storage not verifiable on this server: the disk cache remains the safe choice."
+msgstr "Stockage en mémoire non vérifiable sur ce serveur : le cache sur disque reste le choix sûr."
+
+msgid "Memory storage present, but the memory quota of the account cannot be verified: a memory cache would not be safe here."
+msgstr "Stockage en mémoire présent, mais le quota mémoire du compte n’est pas vérifiable : un cache en mémoire ne serait pas sûr ici."
+
+msgid "Memory storage available (tmpfs)."
+msgstr "Stockage en mémoire disponible (tmpfs)."
+
+msgid "Not measurable: the host does not give access to this information."
+msgstr "Non mesurable : l’hébergeur ne donne pas accès à cette information."
+
+msgid "Not measurable on this operating system (Linux only)."
+msgstr "Non mesurable sur ce système d’exploitation (Linux uniquement)."
+
+msgid "The page was answered without going through PHP (%s, measured from the server itself): probably sent directly by nginx with the rules of the Tools section, or by a cache placed in front of the site (host proxy, CDN). Neither can add the diagnostic header, so this cannot be confirmed."
+msgstr "La page a été envoyée sans passer par PHP (%s, mesuré depuis le serveur lui-même) : probablement directement par nginx avec les règles de la section Outils, ou par un cache placé devant le site (proxy de l’hébergeur, CDN). Ni l’un ni l’autre ne peut ajouter l’en-tête de diagnostic : impossible de le confirmer."
+
+msgid "Response path"
+msgstr "Chemin de réponse"
+
+msgid "The page was not served from the cache during the measurement: try again in a moment."
+msgstr "La page n’a pas été servie depuis le cache pendant la mesure : réessayez dans un instant."
+
+msgid "Served directly by Apache, without starting PHP: %1$s (median of %2$d requests made from the server itself). This is the fastest path offered by Celeris."
+msgstr "Servie directement par Apache, sans démarrer PHP : %1$s (médiane de %2$d requêtes faites depuis le serveur lui-même). C’est le chemin le plus rapide proposé par Celeris."
+
+msgid "Served by PHP (file advanced-cache.php, without loading WordPress): %1$s (median of %2$d requests made from the server itself)."
+msgstr "Servie par PHP (fichier advanced-cache.php, sans charger WordPress) : %1$s (médiane de %2$d requêtes faites depuis le serveur lui-même)."
+
+msgid "PHP itself reports %s from the start of the request: the rest is spent by the web server, before PHP starts or while it waits for a free PHP process."
+msgstr "PHP lui-même indique %s depuis le début de la requête : le reste est passé dans le serveur web, avant le démarrage de PHP ou en attendant un processus PHP libre."
+
+msgid "Addresses with parameters are always served by PHP, which removes the ignored parameters."
+msgstr "Les adresses avec paramètres sont toujours servies par PHP, qui retire les paramètres ignorés."
+
+msgid "This page sends an X-Robots-Tag header: it is always served by PHP, which sends this header again."
+msgstr "Cette page envoie un en-tête X-Robots-Tag : elle est toujours servie par PHP, qui renvoie cet en-tête."
+
+msgid "The same file sent directly by the web server answers in %s."
+msgstr "Le même fichier envoyé directement par le serveur web répond en %s."
+
+msgid "Estimated gain: about %s less for each page served from the cache."
+msgstr "Gain estimé : environ %s de moins pour chaque page servie depuis le cache."
+
+msgid "Serving by Apache is enabled, but its rules were not applied: the .htaccess file may not be read (AllowOverride), mod_rewrite may be missing, or a server placed in front of Apache (nginx, proxy) may answer itself. Check the Celeris block at the top of the .htaccess file."
+msgstr "Le service par Apache est activé, mais ses règles n’ont pas été appliquées : le fichier .htaccess n’est peut-être pas lu (AllowOverride), mod_rewrite manque peut-être, ou un serveur placé devant Apache (nginx, proxy) répond lui-même. Vérifiez le bloc Celeris en tête du fichier .htaccess."
+
+msgid "The difference with a direct sending by Apache is negligible on this server."
+msgstr "L’écart avec un envoi direct par Apache est négligeable sur ce serveur."
+
+msgid "Enable “Serve cached pages with Apache, without PHP” in the Cache section, so that Apache sends cached pages itself."
+msgstr "Activez « Servir les pages en cache par Apache, sans PHP » dans la section Cache, pour qu’Apache envoie lui-même les pages en cache."
+
+msgid "The difference with a direct sending by nginx is negligible on this server."
+msgstr "L’écart avec un envoi direct par nginx est négligeable sur ce serveur."
+
+msgid "Add the nginx rules of the Tools section, so that nginx sends cached pages itself."
+msgstr "Ajoutez les règles nginx de la section Outils, pour que nginx envoie lui-même les pages en cache."
+
+#. translators: %d: number of processors.
+msgid "%d processor visible."
+msgid_plural "%d processors visible."
+msgstr[0] "%d processeur visible."
+msgstr[1] "%d processeurs visibles."
+
+msgid "local address (%s)"
+msgstr "adresse locale (%s)"
+
+msgid "WordPress environment type “%s”"
+msgstr "type d’environnement WordPress « %s »"
+
+msgid "Local development environment: the measurements do not reflect the production server"
+msgstr "Environnement de développement local : les mesures ne reflètent pas le serveur de production"
+
+msgid "Apache modules"
+msgstr "Modules Apache"
+
+msgid "Not applicable: the web server is not Apache."
+msgstr "Sans objet : le serveur web n’est pas Apache."
+
+msgid "Not visible from PHP (PHP runs separately from Apache, for example with PHP-FPM). The Diagnostic of a page shows whether the rules of Celeris are applied."
+msgstr "Non visibles depuis PHP (PHP fonctionne à part d’Apache, par exemple avec PHP-FPM). Le diagnostic d’une page indique si les règles de Celeris sont appliquées."
+
+msgid "serving cached pages without PHP"
+msgstr "service des pages en cache sans PHP"
+
+msgid "headers of the cached pages and browser cache"
+msgstr "en-têtes des pages en cache et cache navigateur"
+
+msgid "compression"
+msgstr "compression"
+
+msgid "Brotli compression"
+msgstr "compression Brotli"
+
+msgid "HTTP/2"
+msgstr "HTTP/2"
+
+msgid "expiry dates"
+msgstr "dates d’expiration"
+
+msgid "Present: %s."
+msgstr "Présents : %s."
+
+msgid "none"
+msgstr "aucun"
+
+msgid "Missing: %s."
+msgstr "Absents : %s."
+
+msgid "mod_rewrite and mod_headers are needed to serve cached pages with Apache, without PHP."
+msgstr "mod_rewrite et mod_headers sont nécessaires pour servir les pages en cache par Apache, sans PHP."
+
+msgid "Database"
+msgstr "Base de données"
+
+msgid "%1$s %2$s. Not used to serve cached pages: only generated pages query it."
+msgstr "%1$s %2$s. Inutilisée pour servir les pages en cache : seules les pages générées l’interrogent."
+
+msgid "Free space: %1$s of %2$s."
+msgstr "Espace libre : %1$s sur %2$s."

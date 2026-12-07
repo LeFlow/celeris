@@ -832,20 +832,33 @@
 			verdict.className = 'cel-verdict cel-verdict-' + state;
 			verdict.replaceChildren(icon(state), document.createTextNode(' ' + (t.verdicts[data.verdict] || '')));
 
-			const list = $('[data-diagnose-checks]');
-			list.replaceChildren();
-			data.checks.forEach((check) => {
-				const item = document.createElement('li');
-				item.className = 'is-' + check.state;
+			renderChecks($('[data-diagnose-checks]'), data.checks);
+		});
+	}
 
-				const title = document.createElement('strong');
-				title.textContent = check.label;
-				const detail = document.createElement('span');
-				detail.textContent = check.detail;
+	// Lignes de diagnostic { state, label, detail } : texte seulement, jamais de HTML.
+	function renderChecks(list, checks) {
+		list.replaceChildren();
+		checks.forEach((check) => {
+			const item = document.createElement('li');
+			item.className = 'is-' + check.state;
 
-				item.append(icon(check.state), title, detail);
-				list.append(item);
-			});
+			const title = document.createElement('strong');
+			title.textContent = check.label;
+			const detail = document.createElement('span');
+			detail.textContent = check.detail;
+
+			item.append(icon(check.state), title, detail);
+			list.append(item);
+		});
+	}
+
+	async function environment(button) {
+		await busy(button, async () => {
+			const data = await api('/environment');
+			$('[data-environment-result]').hidden = false;
+			renderChecks($('[data-environment-checks]'), data.checks);
+			$('[data-environment-date]').textContent = format(t.environmentDate, new Date(data.measured * 1000).toLocaleString(locale));
 		});
 	}
 
@@ -906,6 +919,7 @@
 		},
 
 		diagnose: (button) => diagnose(button),
+		environment: (button) => environment(button),
 
 		'pages-refresh': (button) => loadPages(button),
 

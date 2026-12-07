@@ -270,6 +270,8 @@ final class Admin
 					'browserCacheDays'     => __('%d days', 'celeris-cache'),
 					'preloadStateIdleManual' => __('No preloading in progress. Automatic restart is disabled: click “Preload now” to generate all the pages.', 'celeris-cache'),
 					'invalidFile'     => __('The file is neither a Celeris nor a WP Rocket settings export.', 'celeris-cache'),
+					/* translators: %s: date and time. */
+					'environmentDate' => __('Analysed on %s.', 'celeris-cache'),
 					'verdicts'        => [
 						'cached'   => __('This page is served from the cache.', 'celeris-cache'),
 						'excluded' => __('This page is not served from the cache.', 'celeris-cache'),

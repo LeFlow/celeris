@@ -326,7 +326,7 @@ final class Page
 			self::toggle(
 				'debug_header',
 				__('Diagnostic headers', 'celeris-cache'),
-				__('Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors.', 'celeris-cache'),
+				__('Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS), X-Celeris-Server (php or apache: program that sent the cached copy) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors.', 'celeris-cache'),
 				__('No diagnostic header: the Diagnostic section cannot tell whether a page comes from the cache.', 'celeris-cache')
 			);
 			self::toggle(
@@ -1139,6 +1139,16 @@ final class Page
 						<li class="is-info"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span> <span><strong><?php esc_html_e('Information', 'celeris-cache'); ?></strong> &mdash; <?php esc_html_e('neither good nor bad: for example a copy not generated yet (it will be created on the next visit or by preloading), or a page containing security tokens.', 'celeris-cache'); ?></span></li>
 					</ul>
 				</div>
+			</div>
+		</div>
+
+		<div class="cel-card">
+			<h3><?php esc_html_e('Server environment', 'celeris-cache'); ?></h3>
+			<p class="cel-intro"><?php esc_html_e('Hosting type, memory, limits of the account and memory storage, as the server itself reports them. Nothing is modified and no external service is contacted; information the host does not give access to is shown as not measurable.', 'celeris-cache'); ?></p>
+			<button type="button" class="button" data-action="environment"><span class="dashicons dashicons-performance"></span> <?php esc_html_e('Analyse the server', 'celeris-cache'); ?></button>
+			<div class="cel-diagnostic" data-environment-result hidden>
+				<ul class="cel-checks cel-checks-detailed" data-environment-checks></ul>
+				<p class="description" data-environment-date></p>
 			</div>
 		</div>
 		<?php

@@ -219,7 +219,7 @@ final class Purger
 		if (is_dir($dir)) {
 			// Renommage d'abord : le cache disparaît d'un coup, puis on supprime tranquillement.
 			$trash = Config::cacheDir() . '.trash-' . Config::host() . '-' . bin2hex(random_bytes(4));
-			if (rename(rtrim($dir, '/'), $trash)) {
+			if (@rename(rtrim($dir, '/'), $trash)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- dossier verrouillé (Windows) : suppression directe ci-dessous.
 				Filesystem::deleteTree($trash);
 			} else {
 				Filesystem::deleteTree($dir);
