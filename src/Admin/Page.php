@@ -329,12 +329,16 @@ final class Page
 				__('Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS), X-Celeris-Server (php or apache: program that sent the cached copy) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors.', 'celeris-cache'),
 				__('No diagnostic header: the Diagnostic section cannot tell whether a page comes from the cache.', 'celeris-cache')
 			);
-			self::toggle(
-				'apache_direct',
-				__('Serve cached pages with Apache, without PHP', 'celeris-cache'),
-				__('Apache sends the cached copy of a page by itself, without starting PHP: faster server response, less load. The rules are written at the top of the .htaccess file of the site, between # BEGIN Celeris and # END Celeris, with the same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Apache does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Apache (or LiteSpeed) only; on nginx, use the rules of the Tools section.', 'celeris-cache'),
-				__('Cached pages are served by PHP (file advanced-cache.php), as usual: slightly slower server response.', 'celeris-cache')
-			);
+			if (BrowserCache::isApache()) {
+				self::toggle(
+					'apache_direct',
+					__('Serve cached pages with Apache, without PHP', 'celeris-cache'),
+					__('Apache sends the cached copy of a page by itself, without starting PHP: faster server response, less load. The rules are written at the top of the .htaccess file of the site, between # BEGIN Celeris and # END Celeris, with the same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Apache does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Apache (or LiteSpeed) only; on nginx, use the rules of the Tools section.', 'celeris-cache'),
+					__('Cached pages are served by PHP (file advanced-cache.php), as usual: slightly slower server response.', 'celeris-cache')
+				);
+			} else {
+				self::serveWithoutApache();
+			}
 			self::toggle(
 				'browser_cache',
 				__('Browser cache of static files', 'celeris-cache'),
@@ -1806,6 +1810,51 @@ final class Page
 				</label>
 			</div>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Serveur qui ne lit pas les .htaccess (nginx…) : le service par Apache est
+	 * affiché désactivé, sans effet (forcé à « non » à l'enregistrement), et
+	 * sous nginx son équivalent (extraits de Nginx, à copier dans sa configuration).
+	 */
+	private static function serveWithoutApache(): void
+	{
+		$nginx = !empty($GLOBALS['is_nginx']);
+		?>
+		<div class="cel-field">
+			<div class="cel-field-text">
+				<span class="cel-field-title"><?php esc_html_e('Serve cached pages with Apache, without PHP', 'celeris-cache'); ?></span>
+				<p><?php echo esc_html($nginx ? __('Not available: this server is nginx, which does not read the .htaccess files. The setting stays disabled; its nginx equivalent is just below.', 'celeris-cache') : __('Not available: this server does not read the .htaccess files. The setting stays disabled; cached pages are served by PHP.', 'celeris-cache')); ?></p>
+			</div>
+			<div class="cel-field-control">
+				<label class="cel-switch">
+					<input type="checkbox" disabled aria-label="<?php esc_attr_e('Not available on this server', 'celeris-cache'); ?>">
+					<span class="cel-switch-slider" aria-hidden="true"></span>
+				</label>
+			</div>
+		</div>
+		<?php if ($nginx) : ?>
+			<div class="cel-field">
+				<div class="cel-field-text">
+					<span class="cel-field-title"><?php esc_html_e('Serve cached pages with nginx, without PHP', 'celeris-cache'); ?></span>
+					<p><?php esc_html_e('nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: add the two extracts below to the configuration of the site (or ask your host), test it (nginx -t), reload nginx, then check the “Response path” line of the Diagnostic section. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache.', 'celeris-cache'); ?></p>
+					<details class="cel-nginx-rules">
+						<summary><?php esc_html_e('nginx rules', 'celeris-cache'); ?></summary>
+						<p><?php esc_html_e('Add this block inside the server { } block of the site:', 'celeris-cache'); ?></p>
+						<div class="cel-code">
+							<pre data-copy-source="cache-nginx-server"><?php echo esc_html(Nginx::serverSnippet()); ?></pre>
+							<button type="button" class="button button-small" data-action="copy" data-copy="cache-nginx-server"><span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'celeris-cache'); ?></button>
+						</div>
+						<p><?php esc_html_e('In location / { }, replace the try_files directive with:', 'celeris-cache'); ?></p>
+						<div class="cel-code">
+							<pre data-copy-source="cache-nginx-location"><?php echo esc_html(Nginx::locationSnippet()); ?></pre>
+							<button type="button" class="button button-small" data-action="copy" data-copy="cache-nginx-location"><span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'celeris-cache'); ?></button>
+						</div>
+					</details>
+				</div>
+			</div>
+		<?php endif; ?>
 		<?php
 	}
 

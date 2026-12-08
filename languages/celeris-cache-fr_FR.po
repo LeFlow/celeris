@@ -2589,6 +2589,24 @@ msgstr "Analyser le serveur"
 msgid "Analysed on %s."
 msgstr "Analyse du %s."
 
+msgid "Not available: this server is nginx, which does not read the .htaccess files. The setting stays disabled; its nginx equivalent is just below."
+msgstr "Indisponible : ce serveur est nginx, qui ne lit pas les fichiers .htaccess. Le réglage reste désactivé ; son équivalent pour nginx est juste en dessous."
+
+msgid "Not available: this server does not read the .htaccess files. The setting stays disabled; cached pages are served by PHP."
+msgstr "Indisponible : ce serveur ne lit pas les fichiers .htaccess. Le réglage reste désactivé ; les pages en cache sont servies par PHP."
+
+msgid "Not available on this server"
+msgstr "Indisponible sur ce serveur"
+
+msgid "Serve cached pages with nginx, without PHP"
+msgstr "Servir les pages en cache par nginx, sans PHP"
+
+msgid "nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: add the two extracts below to the configuration of the site (or ask your host), test it (nginx -t), reload nginx, then check the “Response path” line of the Diagnostic section. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache."
+msgstr "nginx envoie lui-même la copie en cache d’une page, sans démarrer PHP : réponse du serveur plus rapide, moins de charge. Mêmes conditions que le cache (utilisateurs connectés, paniers, paramètres et cookies exclus passent toujours par WordPress). Celeris ne peut pas modifier la configuration de nginx : ajoutez les deux extraits ci-dessous à la configuration du site (ou demandez-le à l’hébergeur), testez-la (nginx -t), rechargez nginx, puis contrôlez la ligne « Chemin de réponse » de la section Diagnostic. nginx ne connaît pas l’âge des fichiers : une copie expirée peut être servie jusqu’à une heure de plus, jusqu’au nettoyage horaire. Recopiez les extraits après avoir changé les cookies exclus ou le cache séparé pour les mobiles."
+
+msgid "nginx rules"
+msgstr "Règles nginx"
+
 msgid "Problem"
 msgstr "Problème"
 

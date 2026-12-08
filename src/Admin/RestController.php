@@ -103,6 +103,12 @@ final class RestController
 		$clean  = Settings::sanitize($input);
 		$errors = Settings::errors();
 
+		// Serveur qui ne lit pas les .htaccess (nginx…) : service par Apache sans effet, toujours désactivé.
+		// Seulement ici (requête de l'administration) : en ligne de commande, le serveur n'est pas connu.
+		if (!\Celeris\BrowserCache::isApache()) {
+			$clean['apache_direct'] = false;
+		}
+
 		update_option(Settings::OPTION, $clean);
 
 		return new \WP_REST_Response([

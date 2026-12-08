@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.18.2
+
+8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Sur un serveur nginx (ou tout serveur qui ne lit pas le fichier .htaccess), le réglage « Servir les pages en cache par Apache, sans PHP » est grisé avec la mention « Indisponible », et il est toujours enregistré désactivé.
+- Sous nginx, l'équivalent s'affiche juste en dessous : « Servir les pages en cache par nginx, sans PHP », avec les deux extraits de configuration à copier. Celeris ne peut pas modifier la configuration de nginx lui-même.
+- Un hébergement où nginx est placé devant Apache (cas courant en mutualisé) garde le réglage Apache : c'est Apache qui lit le .htaccess.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun par lui-même. Sous nginx, une fois les extraits ajoutés, même effet que le réglage Apache : réponse du serveur plus rapide pour les pages en cache.
+
+---
+
 ## 1.18.1
 
 8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
