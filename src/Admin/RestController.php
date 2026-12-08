@@ -109,6 +109,10 @@ final class RestController
 		if (!\Celeris\BrowserCache::isApache()) {
 			$clean['apache_direct'] = false;
 		}
+		// De même, service par nginx seulement sous nginx (réglage affiché seulement là).
+		if (empty($GLOBALS['is_nginx'])) {
+			$clean['nginx_direct'] = false;
+		}
 
 		update_option(Settings::OPTION, $clean);
 

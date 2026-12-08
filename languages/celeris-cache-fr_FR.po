@@ -2589,15 +2589,6 @@ msgstr "Analyser le serveur"
 msgid "Analysed on %s."
 msgstr "Analyse du %s."
 
-msgid "Not available: this server is nginx, which does not read the .htaccess files. The setting stays disabled; its nginx equivalent is just below."
-msgstr "Indisponible : ce serveur est nginx, qui ne lit pas les fichiers .htaccess. Le réglage reste désactivé ; son équivalent pour nginx est juste en dessous."
-
-msgid "Not available: this server does not read the .htaccess files. The setting stays disabled; cached pages are served by PHP."
-msgstr "Indisponible : ce serveur ne lit pas les fichiers .htaccess. Le réglage reste désactivé ; les pages en cache sont servies par PHP."
-
-msgid "Not available on this server"
-msgstr "Indisponible sur ce serveur"
-
 msgid "Serve cached pages with nginx, without PHP"
 msgstr "Servir les pages en cache par nginx, sans PHP"
 

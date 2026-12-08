@@ -1815,27 +1815,15 @@ final class Page
 	}
 
 	/**
-	 * Serveur qui ne lit pas les .htaccess (nginx…) : le service par Apache est
-	 * affiché désactivé, sans effet (forcé à « non » à l'enregistrement), et
-	 * sous nginx son équivalent : interrupteur (NginxServe), contrôle des règles
-	 * et extraits de Nginx à ajouter une fois à sa configuration.
+	 * Serveur qui ne lit pas les .htaccess : le service par Apache n'est pas
+	 * affiché (forcé à « non » à l'enregistrement). Sous nginx, son équivalent :
+	 * interrupteur (NginxServe), contrôle des règles et extraits de Nginx à
+	 * ajouter une fois à sa configuration. Autre serveur : rien.
 	 */
 	private static function serveWithoutApache(): void
 	{
 		$nginx = !empty($GLOBALS['is_nginx']);
 		?>
-		<div class="cel-field">
-			<div class="cel-field-text">
-				<span class="cel-field-title"><?php esc_html_e('Serve cached pages with Apache, without PHP', 'celeris-cache'); ?></span>
-				<p><?php echo esc_html($nginx ? __('Not available: this server is nginx, which does not read the .htaccess files. The setting stays disabled; its nginx equivalent is just below.', 'celeris-cache') : __('Not available: this server does not read the .htaccess files. The setting stays disabled; cached pages are served by PHP.', 'celeris-cache')); ?></p>
-			</div>
-			<div class="cel-field-control">
-				<label class="cel-switch">
-					<input type="checkbox" disabled aria-label="<?php esc_attr_e('Not available on this server', 'celeris-cache'); ?>">
-					<span class="cel-switch-slider" aria-hidden="true"></span>
-				</label>
-			</div>
-		</div>
 		<?php if ($nginx) : ?>
 			<?php
 			self::toggle(

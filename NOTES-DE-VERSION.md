@@ -84,6 +84,24 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.18.5
+
+8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Section Cache : seul le réglage qui correspond au serveur est affiché. Sous Apache, « Servir les pages en cache par Apache, sans PHP » ; sous nginx, « Servir les pages en cache par nginx, sans PHP ». La ligne grisée « Indisponible » a disparu. Un hébergement où nginx est placé devant Apache affiche le réglage Apache.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.18.4
 
 8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
