@@ -30,6 +30,14 @@
 	/* Utilitaires : API, notifications, confirmation                      */
 	/* ------------------------------------------------------------------ */
 
+	// Adresse de l'API. Serveur qui n'envoie pas /wp-json/ à WordPress (nginx sans règle pour
+	// WordPress, réécriture absente) : repli sur index.php?rest_route=, qui fonctionne partout.
+	let restBase = cfg.restUrl;
+
+	function restAddress(base, path) {
+		return base === cfg.restUrl ? base + path : base + path.replace('?', '&');
+	}
+
 	async function api(path, { method = 'GET', body } = {}, retried = false) {
 		const headers = { 'X-WP-Nonce': cfg.nonce };
 		if (body !== undefined) {
@@ -38,7 +46,7 @@
 
 		let response;
 		try {
-			response = await fetch(cfg.restUrl + path, {
+			response = await fetch(restAddress(restBase, path), {
 				method,
 				headers,
 				credentials: 'same-origin',
@@ -54,6 +62,12 @@
 			data = await response.json();
 		} catch (e) {
 			// Réponse non JSON (erreur PHP, page de maintenance…) : traitée plus bas.
+		}
+
+		// 404 sans réponse de WordPress : l'adresse /wp-json/ n'atteint pas WordPress, nouvel essai par index.php.
+		if (response.status === 404 && data === null && restBase !== cfg.restFallback && cfg.restFallback) {
+			restBase = cfg.restFallback;
+			return api(path, { method, body }, retried);
 		}
 
 		// Jeton expiré (page ouverte longtemps) : on en demande un neuf et on rejoue la requête une fois.

@@ -84,6 +84,24 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.18.4
+
+8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Correction : sur un serveur qui ne transmet pas les adresses /wp-json/ à WordPress (nginx mal configuré, réécriture d'adresses absente), l'enregistrement des réglages de Celeris échouait (« Une erreur s'est produite », erreur 404). Celeris passe alors automatiquement par une adresse qui fonctionne partout (index.php?rest_route=). Les autres adresses du site restent à corriger dans la configuration du serveur.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.18.3
 
 8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -194,6 +194,8 @@ final class Admin
 			'celerisAdmin',
 			[
 				'restUrl'  => esc_url_raw(rest_url(RestController::NAMESPACE)),
+				// Repli si le serveur n'envoie pas /wp-json/ à WordPress (assets/admin.js, api()).
+				'restFallback' => esc_url_raw(add_query_arg('rest_route', '/' . RestController::NAMESPACE, home_url('/index.php'))),
 				'nonce'    => wp_create_nonce('wp_rest'),
 				// Renouvellement du jeton après une longue session (action fournie par WordPress).
 				'nonceUrl' => admin_url('admin-ajax.php?action=rest-nonce'),

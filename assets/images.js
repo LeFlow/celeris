@@ -26,8 +26,23 @@
 	const size = (bytes) => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' Mo' : Math.round(bytes / 1024) + ' Ko';
 	const number = (value) => Number(value).toLocaleString(document.documentElement.lang || undefined);
 
+	// Repli si le serveur n'envoie pas /wp-json/ à WordPress (voir api() dans admin.js).
+	let restBase = admin.restUrl;
+	async function restFetch(path, options) {
+		const address = (base) => base + (base === admin.restUrl ? path : path.replace('?', '&'));
+		let response = await fetch(address(restBase), options);
+		if (response.status === 404 && restBase !== admin.restFallback && admin.restFallback) {
+			const data = await response.clone().json().catch(() => null);
+			if (data === null) {
+				restBase = admin.restFallback;
+				response = await fetch(address(restBase), options);
+			}
+		}
+		return response;
+	}
+
 	async function api(path, method = 'GET') {
-		const response = await fetch(admin.restUrl + path, {
+		const response = await restFetch(path, {
 			method,
 			credentials: 'same-origin',
 			headers: { 'X-WP-Nonce': admin.nonce },
