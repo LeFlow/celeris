@@ -121,7 +121,17 @@ Aucun.
 
 ### Effet attendu sur les mesures
 
-Aucun tant que le réglage est désactivé. Activé, gain probablement faible sur le temps de réponse du serveur (le système garde déjà en mémoire les fichiers lus récemment), à confirmer par des mesures : il n'a pas encore été mesuré. Aucun effet quand Apache ou nginx servent les pages sans PHP.
+Aucun tant que le réglage est désactivé. Aucun effet quand Apache ou nginx servent les pages sans PHP.
+
+Mesuré sur le site de test (Windows, nginx, PHP 8.5 en FastCGI, APCu 5.1.28), page d'accueil en cache servie par PHP, 150 visites par série : **aucun gain mesurable**.
+
+| Série | Temps PHP (médiane) | Temps total (médiane) |
+|---|---|---|
+| Mémoire activée | 1,1 ms | 4,3 ms |
+| Mémoire désactivée | 1,0 ms | 4,9 ms |
+| Mémoire réactivée | 1,1 ms | 4,6 ms |
+
+Les écarts restent dans le bruit de mesure : le système garde déjà en mémoire les fichiers lus récemment. Sur ce serveur, chaque processus PHP a sa propre mémoire APCu (PHP en CGI sous Windows) : chacun garde sa copie des pages. Pas encore mesuré sur un serveur Linux avec PHP-FPM.
 
 ---
 
