@@ -1149,6 +1149,14 @@ final class Page
 			<div class="cel-diagnostic" data-environment-result hidden>
 				<ul class="cel-checks cel-checks-detailed" data-environment-checks></ul>
 				<p class="description" data-environment-date></p>
+				<div class="cel-legend">
+					<p class="cel-legend-title"><?php esc_html_e('Legend', 'celeris-cache'); ?></p>
+					<ul>
+						<li class="is-ok"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> <span><strong><?php esc_html_e('OK', 'celeris-cache'); ?></strong> &mdash; <?php esc_html_e('favourable to the speed of the site.', 'celeris-cache'); ?></span></li>
+						<li class="is-warn"><span class="dashicons dashicons-warning" aria-hidden="true"></span> <span><strong><?php esc_html_e('To check', 'celeris-cache'); ?></strong> &mdash; <?php esc_html_e('may slow the site down or limit what Celeris can do; the text says what to do (often a request to the host).', 'celeris-cache'); ?></span></li>
+						<li class="is-info"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span> <span><strong><?php esc_html_e('Information', 'celeris-cache'); ?></strong> &mdash; <?php esc_html_e('what the server reports, neither good nor bad; “not measurable” means the host does not give access to it, which is common on shared hosting.', 'celeris-cache'); ?></span></li>
+					</ul>
+				</div>
 			</div>
 		</div>
 		<?php

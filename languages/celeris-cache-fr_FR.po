@@ -2589,6 +2589,18 @@ msgstr "Analyser le serveur"
 msgid "Analysed on %s."
 msgstr "Analyse du %s."
 
+msgid "Problem"
+msgstr "Problème"
+
+msgid "favourable to the speed of the site."
+msgstr "favorable à la rapidité du site."
+
+msgid "may slow the site down or limit what Celeris can do; the text says what to do (often a request to the host)."
+msgstr "peut ralentir le site ou limiter ce que Celeris peut faire ; le texte indique quoi faire (souvent une demande à l’hébergeur)."
+
+msgid "what the server reports, neither good nor bad; “not measurable” means the host does not give access to it, which is common on shared hosting."
+msgstr "ce que le serveur indique, ni bon ni mauvais ; « non mesurable » signifie que l’hébergeur n’y donne pas accès, ce qui est courant en hébergement mutualisé."
+
 msgid "Hosting type (estimate)"
 msgstr "Type d’hébergement (estimation)"
 

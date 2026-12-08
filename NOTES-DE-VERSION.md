@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.18.1
+
+8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Les ronds de couleur des résultats (Diagnostic, Environnement serveur) affichent leur sens au survol : OK, À vérifier, Problème, Information.
+- Une légende explique ces ronds sous « Environnement serveur », comme sous le diagnostic d'une page.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.18.0
 
 7 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

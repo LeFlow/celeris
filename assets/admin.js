@@ -420,6 +420,12 @@
 		const icons = { ok: 'dashicons-yes-alt', ko: 'dashicons-dismiss', warn: 'dashicons-warning', info: 'dashicons-info-outline' };
 		const span = document.createElement('span');
 		span.className = 'dashicons ' + (icons[state] || icons.info);
+		const label = (t.states || {})[state] || '';
+		if (label !== '') {
+			span.title = label;
+			span.setAttribute('role', 'img');
+			span.setAttribute('aria-label', label);
+		}
 		return span;
 	}
 
