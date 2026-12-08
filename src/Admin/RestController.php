@@ -43,6 +43,7 @@ final class RestController
 			'/settings/import-rocket' => ['POST', 'importRocket'],
 			'/browser-cache'  => ['GET', 'browserCache'],
 			'/browser-cache/check' => ['POST', 'browserCacheCheck'],
+			'/nginx/check'    => ['POST', 'nginxCheck'],
 			'/vitals'         => ['GET', 'vitals'],
 			'/vitals/clear'   => ['POST', 'clearVitals'],
 			'/purge'          => ['POST', 'purge'],
@@ -191,6 +192,14 @@ final class RestController
 	public static function browserCacheCheck(): \WP_REST_Response
 	{
 		return new \WP_REST_Response(\Celeris\BrowserCache::check(true));
+	}
+
+	/**
+	 * Règles nginx : contrôle immédiat (NginxServe::check()).
+	 */
+	public static function nginxCheck(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(\Celeris\NginxServe::check());
 	}
 
 	/**

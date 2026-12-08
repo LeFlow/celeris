@@ -86,6 +86,8 @@ final class Lifecycle
 
 		// Cache navigateur des fichiers statiques (.htaccess sur Apache).
 		BrowserCache::sync();
+		// Fichier témoin des règles nginx (réglage nginx_direct).
+		NginxServe::sync();
 
 		if (DropIn::hasConflict()) {
 			set_transient(self::NOTICE_TRANSIENT, 'conflict', DAY_IN_SECONDS);
@@ -145,6 +147,11 @@ final class Lifecycle
 		// où Apache n'est pas détecté ; .htaccess remplacé par un déploiement) : elles sont réécrites.
 		if ((BrowserCache::isEnabled() || ApacheServe::isEnabled()) && BrowserCache::isApache() && !BrowserCache::isWritten()) {
 			BrowserCache::sync();
+		}
+
+		// Fichier témoin des règles nginx disparu (dossier du cache supprimé à la main) : recréé.
+		if (NginxServe::isEnabled() && !is_file(NginxServe::flagFile())) {
+			NginxServe::sync();
 		}
 
 		$previous       = (string) get_option(self::VERSION_OPTION);

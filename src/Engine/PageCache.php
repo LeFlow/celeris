@@ -31,6 +31,12 @@ final class PageCache
 	 */
 	public const SERVER_HEADER = 'X-Celeris-Server';
 
+	/**
+	 * En-tête de requête du contrôle des règles nginx (NginxServe::check()) :
+	 * le drop-in y répond toujours par SERVER_HEADER, même sans en-têtes de diagnostic.
+	 */
+	public const PROBE_HEADER = 'X-Celeris-Probe';
+
 	/** Nom de la durée PHP d'une page servie depuis le cache, dans l'en-tête Server-Timing. */
 	public const HIT_TIMING = 'celeris-hit';
 
@@ -91,6 +97,11 @@ final class PageCache
 	 */
 	public function run(): void
 	{
+		// Contrôle des règles nginx : la réponse dit que PHP a été démarré.
+		if ($this->request->serverString('HTTP_' . strtoupper(str_replace('-', '_', self::PROBE_HEADER))) === '1' && !headers_sent()) {
+			header(self::SERVER_HEADER . ': php');
+		}
+
 		if (empty($this->config['enabled'])) {
 			return;
 		}

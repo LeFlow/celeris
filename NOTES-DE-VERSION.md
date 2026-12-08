@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.18.3
+
+8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Sous nginx, « Servir les pages en cache par nginx, sans PHP » devient un interrupteur, comme le réglage Apache. Les règles nginx sont ajoutées une seule fois à la configuration du serveur (par vous ou par l'hébergeur) ; ensuite l'interrupteur les active ou les désactive sans recharger nginx.
+- Bouton « Vérifier les règles nginx » : dit si la page d'accueil est bien envoyée sans PHP.
+- **Règles nginx déjà copiées avant cette version** : elles ignorent l'interrupteur et restent actives. Les remplacer par les nouvelles (section Cache ou Outils), puis recharger nginx ; le bouton de vérification signale ce cas.
+
+### Nouveaux réglages
+
+- **Servir les pages en cache par nginx, sans PHP** (section Cache, visible seulement sous nginx), désactivé par défaut. Pour les essais : activé, une fois les règles ajoutées et nginx rechargé.
+
+### Effet attendu sur les mesures
+
+Avec les règles en place et l'interrupteur activé : réponse du serveur plus rapide pour les pages en cache (PHP n'est plus démarré).
+
+---
+
 ## 1.18.2
 
 8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

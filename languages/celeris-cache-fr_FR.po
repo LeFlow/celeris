@@ -2607,6 +2607,36 @@ msgstr "nginx envoie lui-même la copie en cache d’une page, sans démarrer PH
 msgid "nginx rules"
 msgstr "Règles nginx"
 
+msgid "Check the nginx rules"
+msgstr "Vérifier les règles nginx"
+
+msgid "nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: the two extracts below are added once to the configuration of the site (or by your host), then nginx is reloaded; this switch then turns them on and off without reloading nginx. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache."
+msgstr "nginx envoie lui-même la copie en cache d’une page, sans démarrer PHP : réponse du serveur plus rapide, moins de charge. Mêmes conditions que le cache (utilisateurs connectés, paniers, paramètres et cookies exclus passent toujours par WordPress). Celeris ne peut pas modifier la configuration de nginx : les deux extraits ci-dessous y sont ajoutés une fois (par vous ou par l’hébergeur), puis nginx est rechargé ; cet interrupteur les active et les désactive ensuite sans recharger nginx. nginx ne connaît pas l’âge des fichiers : une copie expirée peut être servie jusqu’à une heure de plus, jusqu’au nettoyage horaire. Recopiez les extraits après avoir changé les cookies exclus ou le cache séparé pour les mobiles."
+
+msgid "Cached pages are served by PHP (file advanced-cache.php): slightly slower server response. The nginx rules, if installed, stay inactive."
+msgstr "Les pages en cache sont servies par PHP (fichier advanced-cache.php) : réponse du serveur un peu plus lente. Les règles nginx, si elles sont installées, restent inactives."
+
+msgid "Enable “Serve cached pages with nginx, without PHP” in the Cache section: the rules stay inactive while it is disabled, and it turns them on and off without reloading nginx."
+msgstr "Activez « Servir les pages en cache par nginx, sans PHP » dans la section Cache : les règles restent inactives tant qu’il est désactivé, et il les active ou les désactive sans recharger nginx."
+
+msgid "The cache is disabled or not installed: nothing to check."
+msgstr "Le cache est désactivé ou pas installé : rien à vérifier."
+
+msgid "The site could not request its home page (%s): the rules cannot be checked from here. Use the Diagnostic section from your browser."
+msgstr "Le site n’a pas pu demander sa page d’accueil (%s) : les règles ne peuvent pas être vérifiées d’ici. Utilisez la section Diagnostic depuis votre navigateur."
+
+msgid "Not applied: the home page was sent by PHP. Add the two extracts below to the nginx configuration of the site, then reload nginx (or ask your host)."
+msgstr "Non appliquées : la page d’accueil a été envoyée par PHP. Ajoutez les deux extraits ci-dessous à la configuration nginx du site, puis rechargez nginx (ou demandez-le à l’hébergeur)."
+
+msgid "Applied: the home page was sent without starting PHP."
+msgstr "Appliquées : la page d’accueil a été envoyée sans démarrer PHP."
+
+msgid "Switch disabled: cached pages are served by PHP. The check cannot tell whether the rules are installed; enable the switch, save, then check again."
+msgstr "Interrupteur désactivé : les pages en cache sont servies par PHP. Le contrôle ne peut pas dire si les règles sont installées ; activez l’interrupteur, enregistrez, puis vérifiez à nouveau."
+
+msgid "The home page was sent without starting PHP although the switch is disabled: the nginx configuration probably contains rules from a version older than 1.18.3, which ignore the switch (or a cache placed in front of the site answered). Replace them with the extracts below."
+msgstr "La page d’accueil a été envoyée sans démarrer PHP alors que l’interrupteur est désactivé : la configuration nginx contient probablement des règles d’une version antérieure à 1.18.3, qui ignorent l’interrupteur (ou un cache placé devant le site a répondu). Remplacez-les par les extraits ci-dessous."
+
 msgid "Problem"
 msgstr "Problème"
 
@@ -2948,3 +2978,6 @@ msgstr "%1$s %2$s. Inutilisée pour servir les pages en cache : seules les pages
 
 msgid "Free space: %1$s of %2$s."
 msgstr "Espace libre : %1$s sur %2$s."
+
+msgid "The home page has no cached copy (excluded, or not cacheable): the rules cannot be checked with it."
+msgstr "La page d’accueil n’a pas de copie en cache (exclue, ou impossible à mettre en cache) : les règles ne peuvent pas être vérifiées avec elle."

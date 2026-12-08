@@ -1200,6 +1200,7 @@ final class Page
 					</div>
 				</li>
 				<li><?php esc_html_e('Test the configuration (nginx -t), reload nginx, then check a page in the Diagnostic section.', 'celeris-cache'); ?></li>
+				<li><?php esc_html_e('Enable “Serve cached pages with nginx, without PHP” in the Cache section: the rules stay inactive while it is disabled, and it turns them on and off without reloading nginx.', 'celeris-cache'); ?></li>
 			</ol>
 			<p class="description"><?php esc_html_e('The rules depend on the cookie exclusions: update them on the server after changing those settings.', 'celeris-cache'); ?></p>
 		</div>
@@ -1816,7 +1817,8 @@ final class Page
 	/**
 	 * Serveur qui ne lit pas les .htaccess (nginx…) : le service par Apache est
 	 * affiché désactivé, sans effet (forcé à « non » à l'enregistrement), et
-	 * sous nginx son équivalent (extraits de Nginx, à copier dans sa configuration).
+	 * sous nginx son équivalent : interrupteur (NginxServe), contrôle des règles
+	 * et extraits de Nginx à ajouter une fois à sa configuration.
 	 */
 	private static function serveWithoutApache(): void
 	{
@@ -1835,10 +1837,18 @@ final class Page
 			</div>
 		</div>
 		<?php if ($nginx) : ?>
+			<?php
+			self::toggle(
+				'nginx_direct',
+				__('Serve cached pages with nginx, without PHP', 'celeris-cache'),
+				__('nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: the two extracts below are added once to the configuration of the site (or by your host), then nginx is reloaded; this switch then turns them on and off without reloading nginx. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache.', 'celeris-cache'),
+				__('Cached pages are served by PHP (file advanced-cache.php): slightly slower server response. The nginx rules, if installed, stay inactive.', 'celeris-cache')
+			);
+			?>
 			<div class="cel-field">
 				<div class="cel-field-text">
-					<span class="cel-field-title"><?php esc_html_e('Serve cached pages with nginx, without PHP', 'celeris-cache'); ?></span>
-					<p><?php esc_html_e('nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: add the two extracts below to the configuration of the site (or ask your host), test it (nginx -t), reload nginx, then check the “Response path” line of the Diagnostic section. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache.', 'celeris-cache'); ?></p>
+					<ul class="cel-checks cel-checks-detailed" data-nginx-check hidden></ul>
+					<p><button type="button" class="button" data-action="nginx-check"><?php esc_html_e('Check the nginx rules', 'celeris-cache'); ?></button></p>
 					<details class="cel-nginx-rules">
 						<summary><?php esc_html_e('nginx rules', 'celeris-cache'); ?></summary>
 						<p><?php esc_html_e('Add this block inside the server { } block of the site:', 'celeris-cache'); ?></p>

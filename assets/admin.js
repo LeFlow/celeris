@@ -995,6 +995,12 @@
 		'browser-cache-check': async (button) => {
 			await busy(button, () => loadBrowserCache(true));
 		},
+
+		'nginx-check': (button) => busy(button, async () => {
+			const list = $('[data-nginx-check]');
+			list.hidden = false;
+			renderChecks(list, [await api('/nginx/check', { method: 'POST', body: {} })]);
+		}),
 		'import-rocket-cancel': () => {
 			rocketFile = null;
 			$('[data-import-report]').hidden = true;

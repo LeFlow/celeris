@@ -311,6 +311,7 @@ final class Admin
 		\Celeris\Recipes\Recipes::compile();
 		Purger::queueAll(true);
 		\Celeris\BrowserCache::sync();
+		\Celeris\NginxServe::sync();
 		\Celeris\Optimizer\WebpCopies::schedule(5);
 		\Celeris\Maintenance\DatabaseCleaner::reschedule();
 	}

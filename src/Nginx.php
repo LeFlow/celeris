@@ -15,6 +15,8 @@ defined('ABSPATH') || exit;
  * Génère les règles nginx qui servent les pages en cache sans démarrer PHP.
  *
  * Facultatif : sans ces règles, le drop-in sert le cache depuis PHP.
+ * Inactives tant que le fichier témoin de NginxServe est absent (réglage
+ * nginx_direct désactivé) : l'interrupteur agit sans recharger nginx.
  * Les règles ne vérifient que la méthode, la chaîne de requête et les
  * cookies ; les exclusions d'URL n'ont pas besoin d'y figurer puisque les
  * pages exclues ne sont jamais écrites sur le disque.
@@ -48,6 +50,8 @@ final class Nginx
 			'set $celeris_bypass "";',
 			'if ($request_method !~ ^(GET|HEAD)$) { set $celeris_bypass 1; }',
 			'if ($args != "") { set $celeris_bypass 1; }',
+			'# Interrupteur de Celeris (Cache › Servir les pages en cache par nginx) : fichier témoin.',
+			'if (!-f $document_root' . self::cacheUrlPath() . '/' . NginxServe::FLAG . ') { set $celeris_bypass 1; }',
 		];
 
 		if ($cookiePattern !== '') {
