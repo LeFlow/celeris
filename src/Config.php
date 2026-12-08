@@ -169,6 +169,9 @@ final class Config
 			'ignored_query_params'   => $settings['ignored_query_params'],
 			'debug_header'           => $settings['debug_header'],
 			'ignore_session_nocache' => $settings['ignore_session_nocache'],
+			// Cache mémoire facultatif des pages servies par PHP (Engine\RamCache).
+			'ram_cache'              => $settings['ram_cache'],
+			'ram_cache_bytes'        => $settings['ram_cache_mb'] * MB_IN_BYTES,
 		];
 	}
 

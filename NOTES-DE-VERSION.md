@@ -84,6 +84,29 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.19.0
+
+8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Nouveau cache mémoire facultatif, section Cache, carte « Cache en mémoire vive (RAM) ». Il garde en mémoire (extension PHP APCu) une copie des pages en cache les plus visitées, pour les pages servies par PHP. Les fichiers du cache restent la référence : une copie n'est servie que tant que son fichier n'a pas changé.
+- Il ne sert à rien quand les pages sont envoyées directement par Apache ou nginx (réglages « Servir les pages en cache par Apache / nginx, sans PHP ») : ces pages ne passent pas par PHP.
+- Sans l'extension APCu sur le serveur, le réglage est indisponible.
+- Boutons « Afficher les statistiques » (part des pages servies depuis la mémoire) et « Vider la mémoire » (le cache sur le disque est conservé).
+- Diagnostic sous nginx : si le service par nginx est activé mais que les pages passent encore par PHP, la ligne « Chemin de réponse » le signale et renvoie vers « Vérifier les règles nginx ».
+
+### Nouveaux réglages
+
+- **Garder en mémoire les pages les plus visitées** (désactivé par défaut) : **Laisser désactivé**, sauf sur un serveur où les pages en cache passent par PHP et où APCu est actif ; dans ce cas **À tester**, en comparant le temps de réponse du serveur avec et sans.
+- **Budget mémoire** (32 Mo) : **Défaut**. Il est limité à la moitié de la mémoire APCu du serveur, partagée avec d'autres extensions.
+
+### Effet attendu sur les mesures
+
+Aucun tant que le réglage est désactivé. Activé, gain probablement faible sur le temps de réponse du serveur (le système garde déjà en mémoire les fichiers lus récemment), à confirmer par des mesures : il n'a pas encore été mesuré. Aucun effet quand Apache ou nginx servent les pages sans PHP.
+
+---
+
 ## 1.18.5
 
 8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

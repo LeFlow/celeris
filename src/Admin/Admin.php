@@ -274,6 +274,7 @@ final class Admin
 					'invalidFile'     => __('The file is neither a Celeris nor a WP Rocket settings export.', 'celeris-cache'),
 					/* translators: %s: date and time. */
 					'environmentDate' => __('Analysed on %s.', 'celeris-cache'),
+					'ramDate'         => __('Figures read on %s.', 'celeris-cache'),
 					// Infobulle des ronds de résultat (diagnostic, environnement serveur).
 					'states'          => [
 						'ok'   => __('OK', 'celeris-cache'),

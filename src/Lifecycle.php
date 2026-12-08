@@ -60,6 +60,8 @@ final class Lifecycle
 		DropIn::remove();
 		DropIn::setWpCache(false);
 		Filesystem::deleteTree(Config::cacheDir());
+		// Cache mémoire facultatif : copies et compteurs retirés de la mémoire partagée (APCu).
+		Engine\RamCache::clear(Config::cacheDir(), true);
 		Config::delete();
 		wp_clear_scheduled_hook(self::CRON_HOOK);
 		BrowserCache::remove();

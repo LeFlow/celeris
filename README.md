@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.18.5
+- **Version :** 1.19.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.19.0
+
+- Cache mémoire facultatif des pages servies par PHP (`src/Engine/RamCache.php`, réglages `ram_cache`, désactivé par défaut, et `ram_cache_mb`, 32 Mo, de 8 à 1024 ; carte « Cache en mémoire vive (RAM) » de la section Cache). Une page en cache servie au moins `MIN_HITS` (2) fois par le drop-in est copiée dans la mémoire partagée APCu (au plus 2 Mo par page, durée de vie 24 h), puis envoyée depuis la mémoire tant que son fichier garde la même signature (`fstat` : taille, date, inode, date de changement, périphérique) ; mise en mémoire au moins 2 s après l'écriture du fichier (pas d'inode sous Windows). Le fichier reste la référence : vidage, expiration et régénération s'appliquent aussitôt. Budget par installation (clés préfixées par l'empreinte du dossier du cache), plafonné à la moitié de `apc.shm_size` (APCu partagé, vidé entièrement quand il est plein avec `apc.ttl=0`) ; les copies mises en mémoire le plus tôt sortent d'abord. Index modifié sous verrou APCu (`apcu_add`, 5 s) : verrou pris, la page n'est pas mise en mémoire cette fois. Copies retirées au vidage complet, à la désactivation de l'extension et quand le réglage est coupé (toutes les clés de l'installation, par `APCUIterator`) ; copies dont le fichier a disparu retirées après le vidage d'une page, d'une arborescence ou des pages expirées (`RamCache::prune()`). Réglage forcé à « non » à l'enregistrement si APCu n'est pas actif. Fichier chargé par `PageCache` seulement si le réglage est actif. En-tête de diagnostic `X-Celeris-Ram: HIT|MISS`, `Server-Timing` « Cache (PHP, RAM) ». État et statistiques (`src/Admin/RamStatus.php`, routes `/ram` et `/ram/clear`) : APCu, état, mémoire utilisée, pages servies depuis la mémoire ou le disque (réponses 304 et HEAD non comptées).
+- Diagnostic, « Chemin de réponse » sous nginx : interrupteur nginx actif mais page servie par PHP signalé (règles absentes ou nginx non rechargé, renvoi vers « Vérifier les règles nginx ») ; sinon, conseil d'ajouter les extraits de la section Cache puis d'activer l'interrupteur (au lieu de la section Outils).
 
 ### 1.18.5
 

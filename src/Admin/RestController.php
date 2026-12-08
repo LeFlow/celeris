@@ -50,6 +50,8 @@ final class RestController
 			'/pages'          => ['GET', 'pages'],
 			'/diagnose'       => ['POST', 'diagnose'],
 			'/environment'    => ['GET', 'environment'],
+			'/ram'            => ['GET', 'ramStatus'],
+			'/ram/clear'      => ['POST', 'ramClear'],
 			'/repair'         => ['POST', 'repair'],
 			'/fonts'          => ['GET', 'fonts'],
 			'/fonts/clear'    => ['POST', 'clearFonts'],
@@ -113,8 +115,18 @@ final class RestController
 		if (empty($GLOBALS['is_nginx'])) {
 			$clean['nginx_direct'] = false;
 		}
+		// Cache mémoire : seulement si APCu est actif pour les pages de l'administration (même PHP que le site).
+		if (!\Celeris\Engine\RamCache::available()) {
+			$clean['ram_cache'] = false;
+		}
+		$ramBefore = !empty(Settings::get()['ram_cache']);
 
 		update_option(Settings::OPTION, $clean);
+
+		// Cache mémoire coupé : la mémoire partagée est libérée aussitôt (sinon jusqu'à 24 h).
+		if ($ramBefore && empty($clean['ram_cache'])) {
+			\Celeris\Engine\RamCache::clear(\Celeris\Config::cacheDir(), true);
+		}
 
 		return new \WP_REST_Response([
 			'settings' => Settings::get(),
@@ -374,6 +386,28 @@ final class RestController
 	public static function environment(): \WP_REST_Response
 	{
 		return new \WP_REST_Response(Environment::collect());
+	}
+
+	/**
+	 * Cache mémoire facultatif : état et statistiques (lecture seule).
+	 */
+	public static function ramStatus(): \WP_REST_Response
+	{
+		return new \WP_REST_Response(RamStatus::collect());
+	}
+
+	/**
+	 * Cache mémoire facultatif : retire toutes les pages de la mémoire (le cache sur disque est conservé).
+	 */
+	public static function ramClear(): \WP_REST_Response
+	{
+		$count = RamStatus::clear();
+
+		return new \WP_REST_Response([
+			'status'  => RamStatus::collect(),
+			/* translators: %d: number of pages. */
+			'message' => sprintf(_n('%d page removed from memory. The cache on the disk is kept.', '%d pages removed from memory. The cache on the disk is kept.', $count, 'celeris-cache'), $count),
+		]);
 	}
 
 	/**

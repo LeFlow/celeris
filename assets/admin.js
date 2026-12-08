@@ -882,6 +882,16 @@
 		});
 	}
 
+	/** Cache mémoire facultatif : état et statistiques (section Cache). */
+	function renderRam(data) {
+		const list = $('[data-ram-checks]');
+		const date = $('[data-ram-date]');
+		list.hidden = false;
+		renderChecks(list, data.checks);
+		date.hidden = false;
+		date.textContent = format(t.ramDate, new Date(data.measured * 1000).toLocaleString(locale));
+	}
+
 	$('[data-diagnose-url]').addEventListener('keydown', (event) => {
 		if (event.key === 'Enter') {
 			event.preventDefault();
@@ -1009,6 +1019,14 @@
 		'browser-cache-check': async (button) => {
 			await busy(button, () => loadBrowserCache(true));
 		},
+
+		'ram-status': (button) => busy(button, async () => renderRam(await api('/ram'))),
+
+		'ram-clear': (button) => busy(button, async () => {
+			const data = await api('/ram/clear', { method: 'POST', body: {} });
+			renderRam(data.status);
+			toast(data.message);
+		}),
 
 		'nginx-check': (button) => busy(button, async () => {
 			const list = $('[data-nginx-check]');

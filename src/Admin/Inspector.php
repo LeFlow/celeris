@@ -495,11 +495,16 @@ final class Inspector
 		}
 
 		if (!empty($GLOBALS['is_nginx'])) {
+			// Interrupteur actif mais page servie par PHP : règles absentes de la configuration, ou nginx non rechargé.
+			if (\Celeris\NginxServe::isEnabled()) {
+				return self::check('warn', $label, $detail . ' ' . __('Serving by nginx is enabled, but its rules were not applied: the two extracts of the Cache section are probably missing from the nginx configuration of the site, or nginx was not reloaded after adding them. Use “Check the nginx rules” in the Cache section.', 'celeris-cache'));
+			}
 			if (!$worth) {
 				return self::check('info', $label, $detail . ' ' . __('The difference with a direct sending by nginx is negligible on this server.', 'celeris-cache'));
 			}
 
-			return self::check('warn', $label, $detail . ' ' . __('Add the nginx rules of the Tools section, so that nginx sends cached pages itself.', 'celeris-cache') . $saved);
+			// Les règles restent inactives tant que l'interrupteur (fichier témoin NginxServe::FLAG) est désactivé.
+			return self::check('warn', $label, $detail . ' ' . __('Add the two nginx extracts of the Cache section to the configuration of the site (once, then reload nginx), then enable “Serve cached pages with nginx, without PHP”: the rules stay inactive while this switch is disabled.', 'celeris-cache') . $saved);
 		}
 
 		return self::check('info', $label, $detail . $saved);

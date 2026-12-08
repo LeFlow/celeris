@@ -27,7 +27,7 @@ final class Settings
 
 	/** Champs de chaque section. */
 	public const SECTIONS = [
-		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'debug_header', 'browser_cache', 'apache_direct', 'nginx_direct'],
+		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'debug_header', 'browser_cache', 'apache_direct', 'nginx_direct', 'ram_cache', 'ram_cache_mb'],
 		'rules' => ['excluded_paths', 'optimize_excluded_paths', 'rejected_cookies', 'ignored_query_params', 'always_purge_urls', 'purge_all_post_types', 'ignore_session_nocache'],
 		'media' => ['lazyload_images', 'lazyload_iframes', 'lazyload_skip', 'lazyload_exclusions', 'youtube_facade', 'image_dimensions', 'lazy_render', 'lazyload_backgrounds', 'image_format', 'image_webp_existing'],
 		'fonts' => ['google_fonts_local', 'google_fonts_preload', 'google_fonts_swap', 'icon_fonts_block', 'preload_fonts', 'preconnect_domains'],
@@ -48,6 +48,7 @@ final class Settings
 		'browser_cache',
 		'apache_direct',
 		'nginx_direct',
+		'ram_cache',
 		'ignore_session_nocache',
 		'lazyload_images',
 		'lazyload_iframes',
@@ -88,6 +89,8 @@ final class Settings
 		'delay_js_timeout' => [0, 30],
 		'db_revisions_keep' => [0, 100],
 		'vitals_sample'  => [1, 100],
+		// Budget du cache mémoire facultatif, en Mo (Engine\RamCache::MIN_MB, MAX_MB).
+		'ram_cache_mb'   => [8, 1024],
 	];
 
 	/**
@@ -135,6 +138,9 @@ final class Settings
 			'browser_cache'          => true,
 			'apache_direct'          => false,
 			'nginx_direct'           => false,
+			// Cache mémoire (APCu) des pages servies par PHP : désactivé par défaut.
+			'ram_cache'              => false,
+			'ram_cache_mb'           => 32,
 			'excluded_paths'         => [],
 			'optimize_excluded_paths' => [],
 			'rejected_cookies'       => [],

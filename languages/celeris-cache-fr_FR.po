@@ -2904,8 +2904,11 @@ msgstr "Activez « Servir les pages en cache par Apache, sans PHP » dans la sec
 msgid "The difference with a direct sending by nginx is negligible on this server."
 msgstr "L’écart avec un envoi direct par nginx est négligeable sur ce serveur."
 
-msgid "Add the nginx rules of the Tools section, so that nginx sends cached pages itself."
-msgstr "Ajoutez les règles nginx de la section Outils, pour que nginx envoie lui-même les pages en cache."
+msgid "Add the two nginx extracts of the Cache section to the configuration of the site (once, then reload nginx), then enable “Serve cached pages with nginx, without PHP”: the rules stay inactive while this switch is disabled."
+msgstr "Ajoutez les deux extraits nginx de la section Cache à la configuration du site (une seule fois, puis rechargez nginx), puis activez « Servir les pages en cache par nginx, sans PHP » : les règles restent inactives tant que cet interrupteur est désactivé."
+
+msgid "Serving by nginx is enabled, but its rules were not applied: the two extracts of the Cache section are probably missing from the nginx configuration of the site, or nginx was not reloaded after adding them. Use “Check the nginx rules” in the Cache section."
+msgstr "Le service par nginx est activé, mais ses règles n’ont pas été appliquées : les deux extraits de la section Cache manquent sans doute dans la configuration nginx du site, ou nginx n’a pas été rechargé après leur ajout. Utilisez « Vérifier les règles nginx » dans la section Cache."
 
 #. translators: %d: number of processors.
 msgid "%d processor visible."
@@ -2972,3 +2975,94 @@ msgstr "Espace libre : %1$s sur %2$s."
 
 msgid "The home page has no cached copy (excluded, or not cacheable): the rules cannot be checked with it."
 msgstr "La page d’accueil n’a pas de copie en cache (exclue, ou impossible à mettre en cache) : les règles ne peuvent pas être vérifiées avec elle."
+
+msgid "Shared memory (APCu)"
+msgstr "Mémoire partagée (APCu)"
+
+msgid "APCu is not active for PHP on this server: the memory cache cannot be enabled. The disk cache keeps working normally. To use it, ask your host to enable the PHP extension APCu."
+msgstr "APCu n’est pas actif pour PHP sur ce serveur : le cache mémoire ne peut pas être activé. Le cache sur disque continue de fonctionner normalement. Pour l’utiliser, demandez à votre hébergeur d’activer l’extension PHP APCu."
+
+msgid "APCu active (shared memory: %1$s, PHP: %2$s)."
+msgstr "APCu actif (mémoire partagée : %1$s, PHP : %2$s)."
+
+msgid "PHP runs as CGI: depending on the configuration, each PHP process may keep its own memory, which makes the memory cache much less effective. Check the share of pages served from memory below."
+msgstr "PHP fonctionne en CGI : selon la configuration, chaque processus PHP peut garder sa propre mémoire, ce qui rend le cache mémoire bien moins efficace. Vérifiez ci-dessous la part des pages servies depuis la mémoire."
+
+msgid "State"
+msgstr "État"
+
+msgid "Disabled: cached pages are read from the disk, as usual."
+msgstr "Désactivé : les pages en cache sont lues sur le disque, comme d’habitude."
+
+msgid "Enabled, but the page cache is disabled: nothing is kept in memory."
+msgstr "Activé, mais le cache de pages est désactivé : rien n’est gardé en mémoire."
+
+msgid "Enabled. Cached pages are sent directly by the web server, without PHP: the memory cache only serves the pages that still go through PHP (addresses with ignored parameters, pages with an X-Robots-Tag header, or when the rules of the web server are not applied)."
+msgstr "Activé. Les pages en cache sont envoyées directement par le serveur web, sans PHP : le cache mémoire ne sert que les pages qui passent encore par PHP (adresses avec des paramètres ignorés, pages avec un en-tête X-Robots-Tag, ou quand les règles du serveur web ne sont pas appliquées)."
+
+msgid "Enabled: a cached page visited at least %d times is kept in memory, within the budget, and served from there as long as its file on the disk is unchanged."
+msgstr "Activé : une page en cache visitée au moins %d fois est gardée en mémoire, dans la limite du budget, et servie depuis la mémoire tant que son fichier sur le disque n’a pas changé."
+
+msgid "Memory used"
+msgstr "Mémoire utilisée"
+
+msgid "Pages served by PHP from the cache"
+msgstr "Pages en cache servies par PHP"
+
+msgid "No page served by PHP from the cache since the counters started."
+msgstr "Aucune page en cache servie par PHP depuis le début du comptage."
+
+msgid "%1$s from memory, %2$s from the disk (%3$s %% from memory), since %4$s."
+msgstr "%1$s depuis la mémoire, %2$s depuis le disque (%3$s %% depuis la mémoire), depuis le %4$s."
+
+msgid "Pages put in memory: %1$s; removed to respect the budget: %2$s."
+msgstr "Pages mises en mémoire : %1$s ; retirées pour respecter le budget : %2$s."
+
+msgid "Figures of the PHP processes that answered this request."
+msgstr "Chiffres des processus PHP qui ont répondu à cette demande."
+
+msgid "Optional. Keeps in memory a copy of the most visited cached pages, for the pages served by PHP. The files on the disk remain the reference: a copy in memory is only served while its file is unchanged, so clearing the cache, expiry and regeneration apply to it at once. The operating system already keeps recently read files in memory: on most servers the gain is small; serving cached pages directly by the web server (above) saves far more. Check the effect with the statistics below and the Diagnostic section."
+msgstr "Facultatif. Garde en mémoire une copie des pages en cache les plus visitées, pour les pages servies par PHP. Les fichiers sur le disque restent la référence : une copie en mémoire n’est servie que tant que son fichier n’a pas changé, le vidage du cache, l’expiration et la régénération s’y appliquent donc aussitôt. Le système d’exploitation garde déjà en mémoire les fichiers lus récemment : sur la plupart des serveurs, le gain est faible ; servir les pages en cache directement par le serveur web (ci-dessus) fait gagner bien plus. Vérifiez l’effet avec les statistiques ci-dessous et la section Diagnostic."
+
+msgid "Not available on this server: the PHP extension APCu is not active. The switch stays disabled."
+msgstr "Indisponible sur ce serveur : l’extension PHP APCu n’est pas active. L’interrupteur reste désactivé."
+
+msgid "Keep the most visited pages in memory"
+msgstr "Garder en mémoire les pages les plus visitées"
+
+msgid "A cached page served by PHP at least %d times is copied into the shared memory of PHP (APCu), within the budget below, and then sent from there without reading the disk. The least recently stored pages leave first when the budget is reached. Pages sent directly by Apache or nginx do not go through PHP and are not concerned."
+msgstr "Une page en cache servie par PHP au moins %d fois est copiée dans la mémoire partagée de PHP (APCu), dans la limite du budget ci-dessous, puis envoyée depuis la mémoire sans lire le disque. Les pages mises en mémoire le plus anciennement sortent en premier quand le budget est atteint. Les pages envoyées directement par Apache ou nginx ne passent pas par PHP et ne sont pas concernées."
+
+msgid "Cached pages served by PHP are read from the disk at each visit, as usual (the operating system usually keeps them in memory by itself)."
+msgstr "Les pages en cache servies par PHP sont lues sur le disque à chaque visite, comme d’habitude (le système d’exploitation les garde en général en mémoire de lui-même)."
+
+msgid "Memory budget"
+msgstr "Budget mémoire"
+
+msgid "Maximum memory used by the copies of the pages of this site. It is limited to half of the APCu memory (apc.shm_size): this memory is shared with other extensions (object cache…) and is emptied entirely when it is full."
+msgstr "Mémoire maximale utilisée par les copies des pages de ce site. Elle est limitée à la moitié de la mémoire APCu (apc.shm_size) : cette mémoire est partagée avec d’autres extensions (cache d’objets…) et se vide entièrement quand elle est pleine."
+
+msgid "MB"
+msgstr "Mo"
+
+msgid "Show the statistics"
+msgstr "Afficher les statistiques"
+
+msgid "Empty the memory"
+msgstr "Vider la mémoire"
+
+msgid "The budget set (%1$s) is reduced to half of the APCu memory (%2$s), which is shared with other extensions and is emptied entirely when it is full."
+msgstr "Le budget réglé (%1$s) est ramené à la moitié de la mémoire APCu (%2$s), partagée avec d’autres extensions et vidée entièrement quand elle est pleine."
+
+msgid "Figures read on %s."
+msgstr "Chiffres relevés le %s."
+
+msgid "%1$d page in memory, %2$s used of a budget of %3$s."
+msgid_plural "%1$d pages in memory, %2$s used of a budget of %3$s."
+msgstr[0] "%1$d page en mémoire, %2$s utilisés sur un budget de %3$s."
+msgstr[1] "%1$d pages en mémoire, %2$s utilisés sur un budget de %3$s."
+
+msgid "%d page removed from memory. The cache on the disk is kept."
+msgid_plural "%d pages removed from memory. The cache on the disk is kept."
+msgstr[0] "%d page retirée de la mémoire. Le cache sur le disque est conservé."
+msgstr[1] "%d pages retirées de la mémoire. Le cache sur le disque est conservé."
