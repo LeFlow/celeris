@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.50.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Une page retirée (brouillon, privée, corbeille) disparaît du cache tout de suite, même juste après un autre vidage.
+- La désactivation de Celeris ne laisse plus de fichiers ni de règles derrière elle.
+- Un Auteur qui modifie sans cesse un élément commun (bloc réutilisable) ne vide plus tout le cache qu'une fois toutes les 30 minutes au plus.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.49.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

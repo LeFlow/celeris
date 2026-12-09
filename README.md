@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.49.0
+- **Version :** 1.50.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.50.0
+
+Vidages du cache (audit indépendant de la 1.46.0) :
+
+- Vidage complet reporté (écart minimal entre deux vidages automatiques) : les vidages ciblés de la même requête étaient abandonnés. Une page dépubliée, passée en privé ou mise à la corbeille par un Éditeur peu après un autre vidage restait servie jusqu'au vidage reporté (jusqu'à environ 5 minutes). Ils sont maintenant faits tout de suite, seul le vidage complet est reporté (`Purger::flush()`, constat F-01). Vérifié par essai.
+- Désactivation de Celeris : le vidage de fin de requête (`deactivated_plugin` → `Hooks::onExtensionsChanged()`) recréait la configuration du domaine, le bloc `.htaccess` et les tâches du préchargement que la désactivation venait de retirer. Il n'a plus lieu pour Celeris lui-même (F-02). Vérifié par essai (défaut reproduit avec l'ancien code, puis corrigé ; réactivation normale).
+- Vidages complets répétés déclenchés par un utilisateur qui ne peut modifier que ses propres contenus (Auteur, Contributeur ; sans `edit_others_posts`) : espacés de 30 minutes au lieu de 5 (`Purger::LIMITED_PURGE_INTERVAL`). Un Auteur qui réenregistrait un bloc réutilisable en boucle pouvait garder le cache vide en permanence (F-17).
 
 ### 1.49.0
 

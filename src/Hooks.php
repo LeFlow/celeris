@@ -244,11 +244,19 @@ final class Hooks
 	 */
 	public static function onExtensionsChanged(mixed $plugin = ''): void
 	{
+		$self = is_string($plugin) && $plugin === plugin_basename(PLUGIN_FILE);
+
+		// Celeris lui-même désactivé : sa désactivation vient de tout retirer (configuration, bloc
+		// .htaccess, cache, tâches) ; un vidage en fin de requête les recréerait.
+		if ($self && doing_action('deactivated_plugin')) {
+			return;
+		}
+
 		Purger::queueAll(true);
 		Recipes\Recipes::maybeCompile();
 
-		// Celeris lui-même désactivé : plus rien à réécrire.
-		if (is_string($plugin) && $plugin === plugin_basename(PLUGIN_FILE)) {
+		// Celeris lui-même activé : la configuration vient d'être écrite.
+		if ($self) {
 			return;
 		}
 

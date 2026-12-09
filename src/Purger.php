@@ -34,6 +34,13 @@ final class Purger
 	/** Écart porté à cette durée quand les vidages automatiques se répètent (secondes). */
 	public const REPEATED_PURGE_INTERVAL = 300;
 
+	/**
+	 * Écart des vidages complets répétés déclenchés par un utilisateur qui ne peut modifier que
+	 * ses propres contenus (Auteur, Contributeur) : 30 minutes. Un Auteur qui réenregistre un bloc
+	 * réutilisable en boucle ne peut plus garder tout le cache vide.
+	 */
+	public const LIMITED_PURGE_INTERVAL = 1800;
+
 	/** Date du dernier vidage complet déclenché automatiquement (pas par un administrateur). */
 	private const LAST_AUTO_PURGE_OPTION = 'celeris_cache_last_auto_purge';
 
@@ -185,19 +192,25 @@ final class Purger
 			}
 		}
 
+		// Vidage complet reporté (écart minimal) : les vidages ciblés de la même requête (page
+		// dépubliée, mise à la corbeille…) sont faits tout de suite, sans attendre le report.
+		$targeted = !self::$pendingAll;
 		if (self::$pendingAll) {
 			if (self::shouldDefer()) {
 				self::deferAll();
+				$targeted = true;
 			} else {
 				self::purgeAll();
 			}
-		} else {
+		}
+
+		if ($targeted) {
 			foreach (array_keys(self::$pendingTrees) as $url) {
 				self::purgeTree($url);
 			}
 		}
 
-		if (!self::$pendingAll && self::$pendingUrls !== []) {
+		if ($targeted && self::$pendingUrls !== []) {
 			// Traductions : versions des pages dans les autres langues, lues dans leurs copies
 			// en cache (liens hreflang) avant de les supprimer. Un seul niveau : chaque page
 			// liste toutes ses langues.
@@ -257,7 +270,11 @@ final class Purger
 	{
 		$lastAuto = (int) get_option(self::LAST_AUTO_PURGE_OPTION, 0);
 
-		return $lastAuto > time() - 10 * MINUTE_IN_SECONDS ? self::REPEATED_PURGE_INTERVAL : self::MIN_PURGE_INTERVAL;
+		if ($lastAuto <= time() - 10 * MINUTE_IN_SECONDS) {
+			return self::MIN_PURGE_INTERVAL;
+		}
+
+		return get_current_user_id() > 0 && !current_user_can('edit_others_posts') ? self::LIMITED_PURGE_INTERVAL : self::REPEATED_PURGE_INTERVAL;
 	}
 
 	/**
