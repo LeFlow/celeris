@@ -257,8 +257,8 @@ final class DatabaseCleaner
 
 			case 'spam_comments':
 				return (int) $wpdb->get_var($wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->comments} WHERE comment_approved = 'spam' AND comment_date_gmt < %s",
-					gmdate('Y-m-d H:i:s', time() - self::SPAM_AGE)
+					"SELECT COUNT(*) FROM {$wpdb->comments} c " . self::spamCommentsJoinWhere(),
+					time() - self::SPAM_AGE
 				));
 
 			case 'trashed_comments':
@@ -321,8 +321,8 @@ final class DatabaseCleaner
 
 			case 'spam_comments':
 				$ids = $wpdb->get_col($wpdb->prepare(
-					"SELECT comment_ID FROM {$wpdb->comments} WHERE comment_approved = 'spam' AND comment_date_gmt < %s LIMIT %d",
-					gmdate('Y-m-d H:i:s', time() - self::SPAM_AGE),
+					"SELECT c.comment_ID FROM {$wpdb->comments} c " . self::spamCommentsJoinWhere() . ' LIMIT %d',
+					time() - self::SPAM_AGE,
 					self::BATCH
 				));
 				return self::deleteComments($ids, $inTime);
@@ -506,7 +506,7 @@ final class DatabaseCleaner
 
 		return "LEFT JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_wp_trash_meta_time'
 			WHERE p.post_status = 'trash' AND p.post_type IN (" . self::cleanableTypesSql() . ") AND p.post_type NOT IN (" . self::protectedTypesSql() . ")
-				AND (t.meta_value IS NULL OR CAST(t.meta_value AS UNSIGNED) < %d)";
+				AND COALESCE(CAST(t.meta_value AS UNSIGNED), UNIX_TIMESTAMP(p.post_modified_gmt)) < %d";
 	}
 
 	/**
@@ -519,7 +519,22 @@ final class DatabaseCleaner
 		global $wpdb;
 
 		return "LEFT JOIN {$wpdb->commentmeta} t ON t.comment_id = c.comment_ID AND t.meta_key = '_wp_trash_meta_time'
-			WHERE c.comment_approved = 'trash' AND (t.meta_value IS NULL OR CAST(t.meta_value AS UNSIGNED) < %d)";
+			WHERE c.comment_approved = 'trash' AND COALESCE(CAST(t.meta_value AS UNSIGNED), UNIX_TIMESTAMP(c.comment_date_gmt)) < %d";
+	}
+
+	/**
+	 * Commentaires indésirables depuis assez longtemps : date du marquage (enregistrée par
+	 * WordPress quand un commentaire est marqué comme indésirable), ou, à défaut (classé
+	 * indésirable dès son envoi), date du commentaire. Avant, seule la date du commentaire
+	 * comptait : un ancien commentaire marqué par erreur était supprimé au passage suivant.
+	 * Attend un paramètre %d (timestamp limite).
+	 */
+	private static function spamCommentsJoinWhere(): string
+	{
+		global $wpdb;
+
+		return "LEFT JOIN {$wpdb->commentmeta} t ON t.comment_id = c.comment_ID AND t.meta_key = '_wp_trash_meta_time'
+			WHERE c.comment_approved = 'spam' AND COALESCE(CAST(t.meta_value AS UNSIGNED), UNIX_TIMESTAMP(c.comment_date_gmt)) < %d";
 	}
 
 	/**
@@ -557,10 +572,31 @@ final class DatabaseCleaner
 		$wpdb->query('SET SESSION information_schema_stats_expiry = 0');
 		$wpdb->suppress_errors($suppress);
 
-		// Uniquement les tables connues de cette installation (préfixe exact).
+		// Uniquement les tables de cette installation : celles du préfixe, sauf celles d'une autre
+		// installation WordPress de la même base dont le préfixe commence pareil (« wp_ » et
+		// « wp_boutique_ » : ses tables wp_boutique_options et wp_boutique_posts la trahissent).
+		$all     = array_map('strval', (array) $wpdb->get_col($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($wpdb->prefix) . '%')));
+		$foreign = [];
+		foreach ($all as $table) {
+			if (str_ends_with($table, 'options') && $table !== $wpdb->prefix . 'options') {
+				$other = substr($table, 0, -strlen('options'));
+				if (str_starts_with($other, $wpdb->prefix) && in_array($other . 'posts', $all, true)) {
+					$foreign[] = $other;
+				}
+			}
+		}
 		$known = array_values($wpdb->tables('all'));
-		foreach ((array) $wpdb->get_col($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($wpdb->prefix) . '%')) as $table) {
-			$known[] = (string) $table;
+		foreach ($all as $table) {
+			$mine = true;
+			foreach ($foreign as $other) {
+				if (str_starts_with($table, $other)) {
+					$mine = false;
+					break;
+				}
+			}
+			if ($mine) {
+				$known[] = $table;
+			}
 		}
 
 		$rows = $wpdb->get_results($wpdb->prepare(

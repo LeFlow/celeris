@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.30.0
+- **Version :** 1.31.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.31.0
+
+- Nettoyage de la base :
+  - commentaires indésirables supprimés selon la date de leur marquage (`_wp_trash_meta_time`, posée par WordPress), à défaut selon celle du commentaire (classé indésirable dès l'envoi). Avant, seule la date du commentaire comptait : un ancien commentaire marqué par erreur était supprimé définitivement au passage suivant, sans le délai de 15 jours annoncé (constat A-02 de l'audit du 9 décembre 2026) ;
+  - contenus et commentaires dans la corbeille sans date de mise à la corbeille : date de modification (ou du commentaire) au lieu d'une suppression immédiate (S-18) ;
+  - optimisation des tables : les tables d'une autre installation WordPress de la même base dont le préfixe commence pareil (`wp_` et `wp_boutique_`, reconnues à leurs tables `options` et `posts`) ne sont plus touchées (A-01).
+- Import d'un fichier de réglages Celeris : le nettoyage automatique de la base (`db_auto`, `db_auto_items`, `db_revisions_keep`) n'est jamais repris du fichier, les valeurs actuelles sont gardées (`SettingsTransfer::KEPT_ON_IMPORT`). Avant, un fichier reçu d'un tiers pouvait activer chaque nuit la suppression de toutes les révisions, sans la confirmation du nettoyage manuel (A-03).
 
 ### 1.30.0
 

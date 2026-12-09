@@ -20,6 +20,9 @@ defined('ABSPATH') || exit;
  */
 final class SettingsTransfer
 {
+	/** Réglages jamais repris d'un fichier importé (nettoyage automatique de la base). */
+	private const KEPT_ON_IMPORT = ['db_auto', 'db_auto_items', 'db_revisions_keep'];
+
 	/** Identifiant du format de fichier. */
 	public const FORMAT = 'celeris-settings';
 
@@ -68,6 +71,17 @@ final class SettingsTransfer
 		unset($settings[Settings::SECTION_FIELD]);
 
 		$clean = Settings::sanitize($settings);
+
+		// Nettoyage automatique de la base (suppressions définitives, chaque nuit) : jamais activé ni
+		// élargi par un fichier importé, qui peut venir d'un tiers. Les valeurs actuelles sont gardées ;
+		// ces réglages se changent dans la section Base de données, avec leur confirmation.
+		$current = Settings::get();
+		foreach (self::KEPT_ON_IMPORT as $key) {
+			if (array_key_exists($key, $current)) {
+				$clean[$key] = $current[$key];
+			}
+		}
+
 		update_option(Settings::OPTION, $clean);
 
 		return $clean;

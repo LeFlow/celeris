@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.31.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Nettoyage de la base :
+  - un commentaire marqué comme indésirable n'est supprimé que 15 jours après son marquage, même s'il est ancien ;
+  - un contenu ou un commentaire placé dans la corbeille sans date (import, autre outil) n'est plus supprimé tout de suite ;
+  - l'optimisation des tables ne touche plus les tables d'un autre site WordPress installé dans la même base.
+- Import d'un fichier de réglages Celeris : le nettoyage automatique de la base n'est plus repris du fichier (il se règle dans la section Base de données, avec sa confirmation). Les autres réglages sont importés comme avant.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.30.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
