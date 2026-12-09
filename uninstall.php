@@ -40,6 +40,7 @@ wp_clear_scheduled_hook('celeris_cache_purge_expired');
 wp_clear_scheduled_hook('celeris_cache_deferred_purge');
 wp_clear_scheduled_hook('celeris_preload_batch');
 wp_clear_scheduled_hook('celeris_db_cleanup');
+wp_clear_scheduled_hook('celeris_webp_copies');
 delete_option('celeris_db_last_cleanup');
 delete_option('celeris_preload_sync');
 delete_option('celeris_preload_lock');

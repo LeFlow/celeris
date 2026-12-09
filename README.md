@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.46.1
+- **Version :** 1.47.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.47.0
+
+- Copies WebP (constat M-03 de l'audit indépendant de la 1.46.0) : le renommage des envois nommés comme une copie (`photo.jpg.webp` → `photo-jpg.webp`) ne portait que sur le nom envoyé (`wp_handle_upload_prefilter`, `wp_handle_sideload_prefilter`). Un nom comme `photo.jpg%.webp`, `photo.jpg#.webp` ou `photo.jpg.webp.` passait, puis WordPress le nettoyait en `photo.jpg.webp` : un Auteur pouvait remplacer, auprès des navigateurs qui acceptent le WebP, une image d'un autre pas encore convertie (vérifié). La même règle est maintenant appliquée au nom nettoyé (filtre `sanitize_file_name`, appelé par `wp_unique_filename()` avant le contrôle des noms déjà pris, donc sans risque d'écraser un fichier), pour tous les envois, y compris `wp_upload_bits()` (vérifié). Toujours actif, même réglage désactivé.
+- Désinstallation : la tâche planifiée des copies WebP (`celeris_webp_copies`) est aussi retirée.
 
 ### 1.46.1
 

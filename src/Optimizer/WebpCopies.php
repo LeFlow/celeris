@@ -72,6 +72,10 @@ final class WebpCopies
 		// ne puisse remplacer l'image d'un autre auprès des navigateurs qui acceptent le WebP.
 		add_filter('wp_handle_upload_prefilter', [self::class, 'onUpload']);
 		add_filter('wp_handle_sideload_prefilter', [self::class, 'onUpload']);
+		// Nom final, après nettoyage par WordPress (« photo.jpg%.webp » devient « photo.jpg.webp ») :
+		// sanitize_file_name est appliqué au début de wp_unique_filename(), pour tous les envois
+		// (formulaire, import par adresse, wp_upload_bits), avant le contrôle des noms déjà pris.
+		add_filter('sanitize_file_name', [self::class, 'onFileName']);
 		// Contrôle quotidien : une image remplacée sous le même nom (FTP) est reconvertie.
 		add_action(\Celeris\Lifecycle::CRON_HOOK, [self::class, 'dailyCheck']);
 	}
@@ -89,10 +93,29 @@ final class WebpCopies
 	public static function onUpload(mixed $file): mixed
 	{
 		if (is_array($file) && is_string($file['name'] ?? null)) {
-			$file['name'] = (string) preg_replace('/\.(jpe?g)(' . preg_quote(self::SUFFIX, '/') . ')$/i', '-$1$2', $file['name']);
+			$file['name'] = self::safeName($file['name']);
 		}
 
 		return $file;
+	}
+
+	/**
+	 * Même règle sur le nom nettoyé par WordPress (filtre sanitize_file_name).
+	 *
+	 * @param mixed $name
+	 * @return mixed
+	 */
+	public static function onFileName(mixed $name): mixed
+	{
+		return is_string($name) ? self::safeName($name) : $name;
+	}
+
+	/**
+	 * « photo.jpg.webp » devient « photo-jpg.webp » : jamais pris pour la copie de « photo.jpg ».
+	 */
+	private static function safeName(string $name): string
+	{
+		return (string) preg_replace('/\.(jpe?g)(' . preg_quote(self::SUFFIX, '/') . ')$/i', '-$1$2', $name);
 	}
 
 	/**

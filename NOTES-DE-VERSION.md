@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.47.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Servir les images en WebP » : un utilisateur qui peut envoyer des fichiers (Auteur) ne peut plus, par un nom de fichier particulier, faire passer son image pour la copie WebP de l'image d'un autre. Aucun changement pour les noms de fichiers ordinaires.
+- La désinstallation retire aussi la tâche planifiée des copies WebP.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.46.1
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
