@@ -426,6 +426,11 @@ final class PageCache
 		$ram   = $this->ramCache();
 		$entry = $ram?->fetch($file, $stat);
 
+		// En-têtes de la copie en mémoire soumis à la même liste que ceux du fichier : sinon, copie ignorée.
+		if ($entry !== null && array_filter($entry['headers'], static fn(string $line): bool => !self::isStoredHeader($line)) !== []) {
+			$entry = null;
+		}
+
 		$headers = [];
 		if ($entry !== null) {
 			$headers = $entry['headers'];
@@ -538,8 +543,7 @@ final class PageCache
 			}
 
 			// Seuls les en-têtes prévus sont acceptés : le fichier ne peut pas injecter autre chose.
-			$name = strtolower(trim(explode(':', $line, 2)[0]));
-			if (!in_array($name, self::STORED_HEADERS, true) || !str_contains($line, ':')) {
+			if (!self::isStoredHeader($line)) {
 				return null;
 			}
 
@@ -547,6 +551,19 @@ final class PageCache
 		}
 
 		return null;
+	}
+
+	/**
+	 * En-tête conservé avec une page (fichier ou copie en mémoire) : nom prévu
+	 * par STORED_HEADERS, sans retour à la ligne.
+	 */
+	private static function isStoredHeader(string $line): bool
+	{
+		if (!str_contains($line, ':') || strpbrk($line, "\r\n\0") !== false || strlen($line) > 2048) {
+			return false;
+		}
+
+		return in_array(strtolower(trim(explode(':', $line, 2)[0])), self::STORED_HEADERS, true);
 	}
 
 	/**

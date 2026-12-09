@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.20.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Cache en mémoire vive (APCu), sécurité : sur un serveur où la mémoire APCu est partagée avec d'autres sites, un de ces sites pouvait remplacer une page gardée en mémoire (contenu et en-têtes), et elle était ensuite servie à tous les visiteurs. Chaque copie en mémoire est maintenant signée avec une clé secrète propre au site, qui n'est jamais placée dans cette mémoire : une copie modifiée ou fabriquée ailleurs est refusée, et la page est servie depuis le disque.
+- Les en-têtes renvoyés avec une page gardée en mémoire sont limités, comme pour les fichiers, à l'en-tête d'indexation (`X-Robots-Tag`).
+- Les copies déjà en mémoire avant la mise à jour ne sont plus servies : elles sont remplacées au fil des visites.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun tant que le cache mémoire est désactivé (réglage par défaut). Activé, la vérification de la signature ajoute un calcul à chaque page servie depuis la mémoire (voir la mesure ci-dessous) ; le cache mémoire n'avait déjà montré aucun gain mesurable en 1.19.0.
+
+Mesuré sur le site de test (Windows, nginx, PHP 8.5 en FastCGI, APCu), page d'accueil en cache servie par PHP, 150 visites par série : temps PHP médian **1,0 ms** pour une page servie depuis la mémoire avec vérification de la signature, **0,9 ms** depuis le disque. L'écart reste dans le bruit de mesure : toujours aucun gain mesurable du cache mémoire.
+
+---
+
 ## 1.19.1
 
 8 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

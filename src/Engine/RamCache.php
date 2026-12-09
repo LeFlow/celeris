@@ -35,6 +35,14 @@ namespace Celeris\Engine;
  *
  * Ce cache ne concerne que les pages servies par PHP (advanced-cache.php) :
  * les pages envoyées directement par Apache ou nginx ne passent jamais ici.
+ *
+ * Intégrité : APCu peut être partagé avec d'autres sites du même groupe de
+ * processus PHP, qui peuvent lire et écrire ses clés (open_basedir protège
+ * les fichiers, pas cette mémoire). Chaque copie est donc signée (HMAC
+ * SHA-256 du fichier, de sa signature, des en-têtes et du contenu) avec un
+ * secret aléatoire rangé dans le fichier de configuration du domaine, jamais
+ * dans APCu : une copie modifiée ou fabriquée ailleurs est refusée, et la
+ * page est servie depuis le disque. Sans secret, le cache mémoire reste inactif.
  */
 final class RamCache
 {
@@ -67,9 +75,14 @@ final class RamCache
 	/** Compteurs des statistiques. */
 	private const STATS = ['ram' => 's:ram', 'disk' => 's:disk', 'stored' => 's:stored', 'evicted' => 's:evicted'];
 
+	/** Longueur minimale du secret de signature (caractères). */
+	private const MIN_SECRET = 32;
+
 	private function __construct(
 		private readonly string $prefix,
 		private readonly int $budget,
+		#[\SensitiveParameter]
+		private readonly string $secret,
 	) {
 	}
 
@@ -93,12 +106,14 @@ final class RamCache
 			return null;
 		}
 
+		// Sans secret (configuration écrite par une version antérieure), aucune copie ne pourrait être vérifiée.
+		$secret = (string) ($config['ram_secret'] ?? '');
 		$budget = self::effectiveBudget((int) ($config['ram_cache_bytes'] ?? 0));
-		if ($budget <= 0) {
+		if ($budget <= 0 || strlen($secret) < self::MIN_SECRET) {
 			return null;
 		}
 
-		return new self(self::prefix((string) ($config['cache_dir'] ?? '')), $budget);
+		return new self(self::prefix((string) ($config['cache_dir'] ?? '')), $budget, $secret);
 	}
 
 	/**
@@ -151,13 +166,26 @@ final class RamCache
 			return null;
 		}
 
-		if (($entry['sig'] ?? null) !== self::signature($stat) || !is_string($entry['b'] ?? null) || !is_array($entry['h'] ?? null)) {
-			// Fichier réécrit ou remplacé depuis : copie caduque.
+		$sig = self::signature($stat);
+		if (($entry['sig'] ?? null) !== $sig || !is_string($entry['b'] ?? null) || !is_array($entry['h'] ?? null) || !is_string($entry['m'] ?? null)) {
+			// Fichier réécrit ou remplacé depuis, ou copie d'une version sans signature : copie caduque.
 			apcu_delete($key);
 			return null;
 		}
 
-		return ['headers' => array_values(array_filter($entry['h'], 'is_string')), 'body' => $entry['b']];
+		$headers = $entry['h'];
+		if (!array_is_list($headers) || count($headers) !== count(array_filter($headers, 'is_string'))) {
+			apcu_delete($key);
+			return null;
+		}
+
+		// Copie modifiée ou fabriquée hors de cette installation : refusée, la page est servie depuis le disque.
+		if (!hash_equals($this->mac($file, $sig, $headers, $entry['b']), $entry['m'])) {
+			apcu_delete($key);
+			return null;
+		}
+
+		return ['headers' => $headers, 'body' => $entry['b']];
 	}
 
 	/**
@@ -238,7 +266,9 @@ final class RamCache
 			}
 
 			// Mémoire APCu pleine (apc.shm_size) : apcu_store échoue, la page reste servie depuis le disque.
-			if (apcu_store($this->prefix . 'p:' . $hash, ['sig' => self::signature($stat), 'h' => $headers, 'b' => $body], self::TTL)) {
+			$sig = self::signature($stat);
+			$mac = $this->mac($file, $sig, $headers, $body);
+			if (apcu_store($this->prefix . 'p:' . $hash, ['sig' => $sig, 'h' => $headers, 'b' => $body, 'm' => $mac], self::TTL)) {
 				$index[$hash] = ['b' => $bytes, 'f' => $file];
 				apcu_delete($this->prefix . 'n:' . $hash);
 				$this->count('stored');
@@ -414,6 +444,25 @@ final class RamCache
 			return;
 		}
 		apcu_inc($key);
+	}
+
+	/**
+	 * Code d'authentification d'une copie : lie le contenu et les en-têtes au
+	 * fichier et à son état sur le disque. Calculé par morceaux, sans copier
+	 * la page en mémoire.
+	 *
+	 * @param list<string> $headers
+	 */
+	private function mac(string $file, string $sig, array $headers, string $body): string
+	{
+		$context = hash_init('sha256', HASH_HMAC, $this->secret);
+		hash_update($context, strlen($file) . ':' . $file . "\n" . $sig . "\n" . count($headers) . "\n");
+		foreach ($headers as $line) {
+			hash_update($context, strlen($line) . ':' . $line . "\n");
+		}
+		hash_update($context, $body);
+
+		return hash_final($context);
 	}
 
 	/**
