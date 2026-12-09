@@ -284,6 +284,12 @@ final class Request
 		if (preg_match('#\.(php|xml|xsl|txt|json)$#i', $relative) === 1 || preg_match('#\.php/#i', $relative) === 1) {
 			return 'excluded-file';
 		}
+		// Segment terminé par un point ou une espace (« page..../ », « page%20/ ») : WordPress affiche
+		// la même page, mais chaque variante créerait sa propre copie (disque rempli par des adresses
+		// inventées). Seule l'adresse réelle est mise en cache.
+		if (preg_match('#[. ](/|$)#', $relative) === 1) {
+			return 'non-canonical';
+		}
 		if (preg_match('#/feed/?$#i', $relative) === 1) {
 			return 'feed';
 		}

@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.47.0
+- **Version :** 1.48.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.48.0
+
+Constats de l'audit indépendant de la 1.46.0 :
+
+- Adresses inventées (M-04) : WordPress affiche une page aussi pour `page..../`, `page%20/` ou `/PAGE/`, et chaque variante créait sa propre copie ; un visiteur pouvait remplir le disque (dossiers distincts sur les systèmes de fichiers sensibles à la casse). Un segment terminé par un point ou une espace n'est plus mis en cache (`Request::bypassReason()`), ni l'adresse d'un contenu qui ne diffère de son adresse réelle (`wp_get_canonical_url()`) que par la casse (`PageCache::refusalReason()`). Nouvelle raison `non-canonical`. Vérifié sur le site de test.
+- Paramètres de suivi recopiés dans la page (F-14) : toutes les valeurs des paramètres ignorés sont contrôlées (100 au plus ; au-delà, la page n'est pas enregistrée), au lieu des 20 premières ; formes recherchées en plus : sans tenir compte de la casse, `urlencode` et JSON (`\/`).
+- Jetons de sécurité personnels (F-15) : un identifiant de visiteur anonyme non numérique (`t_…`, filtre `nonce_user_logged_out`) était converti en 0 et le jeton n'était pas reconnu comme personnel.
+- Cookie des contenus protégés par mot de passe : une constante `PASS_COOKIE` personnalisée est ajoutée aux cookies qui interdisent le cache, comme `LOGGED_IN_COOKIE` (F-16).
 
 ### 1.47.0
 

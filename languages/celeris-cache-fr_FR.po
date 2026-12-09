@@ -3023,3 +3023,6 @@ msgstr "Les pages sont servies par Apache ou nginx quand ce réglage est activé
 
 msgid "The request sends cookies and “Cache only pages generated without cookies” is enabled: the page will be saved by preloading or by a visit without cookies."
 msgstr "La demande envoie des cookies et « Mettre en cache seulement les pages générées sans cookie » est activé : la page sera enregistrée par le préchargement ou par une visite sans cookie."
+
+msgid "The address differs from the real address of the page (dot or space at the end of a segment, different letter case): WordPress shows the same page, but each variant would create its own copy. Only the real address is cached."
+msgstr "L’adresse diffère de l’adresse réelle de la page (point ou espace en fin de segment, majuscules différentes) : WordPress affiche la même page, mais chaque variante créerait sa propre copie. Seule l’adresse réelle est mise en cache."

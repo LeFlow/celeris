@@ -318,6 +318,7 @@ final class Inspector
 			'invalid-path'      => __('The address contains invalid characters.', 'celeris-cache'),
 			'outside-site'      => __('The address is outside the WordPress site.', 'celeris-cache'),
 			'excluded-area'     => __('Administration, REST API and wp-content files are never cached.', 'celeris-cache'),
+			'non-canonical'     => __('The address differs from the real address of the page (dot or space at the end of a segment, different letter case): WordPress shows the same page, but each variant would create its own copy. Only the real address is cached.', 'celeris-cache'),
 			'excluded-file'     => __('PHP, XML, TXT and JSON files are never cached.', 'celeris-cache'),
 			'feed'              => __('RSS feeds are never cached.', 'celeris-cache'),
 			'excluded-uri'      => __('The URL matches an exclusion (Advanced rules, or pages excluded by a compatibility module: cart, checkout, account…).', 'celeris-cache'),

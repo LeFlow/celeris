@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.48.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Une adresse modifiée à la main (points ou espaces à la fin, majuscules) n'est plus enregistrée comme une page à part : seule l'adresse réelle est mise en cache. Empêche de remplir le disque du serveur avec des adresses inventées.
+- Contrôle renforcé des paramètres de suivi (`utm_source`…) recopiés dans la page, des jetons de sécurité propres à un visiteur et du cookie des contenus protégés par mot de passe : dans ces cas, la page n'est pas mise en cache.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun pour les adresses réelles des pages.
+
+---
+
 ## 1.47.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

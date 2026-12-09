@@ -146,6 +146,10 @@ final class Config
 		if (defined('LOGGED_IN_COOKIE') && is_string(LOGGED_IN_COOKIE) && LOGGED_IN_COOKIE !== '' && !str_starts_with(LOGGED_IN_COOKIE, 'wordpress_logged_in_')) {
 			$defaults[] = LOGGED_IN_COOKIE;
 		}
+		// Même chose pour le cookie des contenus protégés par mot de passe (constante PASS_COOKIE).
+		if (defined('PASS_COOKIE') && is_string(PASS_COOKIE) && PASS_COOKIE !== '' && !str_starts_with(PASS_COOKIE, 'wp-postpass_')) {
+			$defaults[] = PASS_COOKIE;
+		}
 		$cookies = (array) apply_filters(
 			'celeris_cache_rejected_cookies',
 			array_merge($defaults, $settings['rejected_cookies'])

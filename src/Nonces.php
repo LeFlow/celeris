@@ -55,7 +55,7 @@ final class Nonces
 	public static function track($uid, $action = -1)
 	{
 		// Identifiant non nul pour un visiteur non connecté (session d'une extension) : jeton personnel.
-		if (!self::$computing && (int) $uid !== 0) {
+		if (!self::$computing && $uid !== 0 && $uid !== '0' && $uid !== '' && $uid !== null && $uid !== false) {
 			self::$personal = true;
 		}
 

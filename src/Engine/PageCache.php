@@ -93,6 +93,9 @@ final class PageCache
 	/** @var list<string> Valeurs des paramètres ignorés retirés de la requête (voir stripIgnoredParams()). */
 	private array $ignoredValues = [];
 
+	/** Trop de valeurs de paramètres ignorés pour les contrôler toutes. */
+	private bool $ignoredOverflow = false;
+
 	/** En-têtes de diagnostic envoyés pour cette requête (réglage, ou clé interne reçue). */
 	private bool $debug = false;
 
@@ -211,8 +214,13 @@ final class PageCache
 
 			if (in_array($name, $ignored, true)) {
 				$value = urldecode(explode('=', $pair, 2)[1] ?? '');
-				if (strlen($value) > 3 && count($this->ignoredValues) < 20) {
-					$this->ignoredValues[] = $value;
+				if (strlen($value) > 3) {
+					// Au-delà de 100 valeurs (requête forgée pour noyer la vraie), la page n'est pas enregistrée.
+					if (count($this->ignoredValues) < 100) {
+						$this->ignoredValues[] = $value;
+					} else {
+						$this->ignoredOverflow = true;
+					}
 				}
 				// PHP range « ref.id » sous ref_id et « a[b] » sous a : la clé réelle est retirée aussi,
 				// sinon WordPress verrait encore le paramètre et la page enregistrée en dépendrait.
@@ -668,9 +676,29 @@ final class PageCache
 
 		// Paramètre ignoré (utm_source…) recopié dans la page : il reste lisible autrement que par $_GET
 		// (filter_input(), getenv()) et la page enregistrée sous l'adresse sans paramètre le servirait à tous.
+		// Formes recherchées : brute (sans tenir compte de la casse), HTML, adresse, JSON.
+		if ($this->ignoredOverflow) {
+			return 'ignored-param';
+		}
 		foreach ($this->ignoredValues as $value) {
-			if (str_contains($buffer, $value) || str_contains($buffer, htmlspecialchars($value, ENT_QUOTES)) || str_contains($buffer, rawurlencode($value))) {
-				return 'ignored-param';
+			$json = trim((string) json_encode($value), '"');
+			foreach ([$value, htmlspecialchars($value, ENT_QUOTES), rawurlencode($value), urlencode($value), $json] as $form) {
+				if ($form !== '' && stripos($buffer, $form) !== false) {
+					return 'ignored-param';
+				}
+			}
+		}
+
+		// Adresse d'un contenu qui ne diffère de son adresse réelle que par la casse (« /Page/ ») :
+		// WordPress affiche la même page, mais chaque variante créerait sa propre copie.
+		if (function_exists('is_singular') && is_singular() && function_exists('wp_get_canonical_url')) {
+			$canonical = wp_get_canonical_url();
+			$requested = $this->request->path();
+			if (is_string($canonical) && $requested !== null) {
+				$canonicalPath = rawurldecode((string) wp_parse_url($canonical, PHP_URL_PATH));
+				if ($canonicalPath !== $requested && strcasecmp(rtrim($canonicalPath, '/'), rtrim($requested, '/')) === 0) {
+					return 'non-canonical';
+				}
 			}
 		}
 
