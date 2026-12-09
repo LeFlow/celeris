@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.20.0
+- **Version :** 1.21.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,10 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.21.0
+
+- Cache mémoire (APCu) retiré : aucun gain mesuré (1.19.0 et 1.20.0), le coût d'une page servie par PHP vient du démarrage de PHP et non de la lecture du fichier, que le système garde déjà en mémoire. Supprimés : `src/Engine/RamCache.php`, `src/Admin/RamStatus.php`, réglages `ram_cache` et `ram_cache_mb`, carte « Cache en mémoire vive (RAM) », routes `/ram` et `/ram/clear`, en-tête `X-Celeris-Ram`, paramètre `$locked` de `Page::toggle()` et classe `cel-field-locked`. À la mise à jour, l'option `celeris_ram_secret` et les clés APCu `celeris:` encore présentes sont retirées (`Lifecycle::removeRamCache()`). Conservé de 1.19.0 : les messages du diagnostic nginx. Étudié et écarté : un cache sur tmpfs (`/dev/shm` ou montage dédié) servi par Apache ou nginx, sans gain attendu face au cache de fichiers du système, avec des risques (mémoire partagée par tous les comptes, sans quota ; montage réservé à root ; lien symbolique exigé par Apache).
 
 ### 1.20.0
 

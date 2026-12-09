@@ -60,14 +60,6 @@ final class Hooks
 
 	public static function register(): void
 	{
-		// Cache mémoire facultatif : libéré avec le vidage complet (ses copies seraient de toute façon
-		// ignorées, leur fichier sur le disque ayant disparu).
-		add_action('celeris_cache_purged_all', [self::class, 'clearRamCache']);
-		// Pages vidées seules ou expirées : leurs copies, jamais plus servies, libèrent le budget.
-		add_action('celeris_cache_purged_url', [self::class, 'pruneRamCache']);
-		add_action('celeris_cache_purged_tree', [self::class, 'pruneRamCache']);
-		add_action('celeris_cache_purged_expired', [self::class, 'pruneRamCache']);
-
 		// Contenus.
 		add_action('transition_post_status', [self::class, 'onTransition'], 10, 3);
 		add_action('post_updated', [self::class, 'onPostUpdated'], 10, 3);
@@ -305,21 +297,5 @@ final class Hooks
 		}
 
 		return false;
-	}
-
-	/**
-	 * Retire de la mémoire (APCu) les pages du cache mémoire facultatif. Sans effet s'il n'a jamais servi.
-	 */
-	public static function clearRamCache(): void
-	{
-		Engine\RamCache::clear(Config::cacheDir());
-	}
-
-	/**
-	 * Retire de la mémoire les copies dont le fichier a été supprimé. Sans effet sans APCu.
-	 */
-	public static function pruneRamCache(): void
-	{
-		Engine\RamCache::prune(Config::cacheDir());
 	}
 }

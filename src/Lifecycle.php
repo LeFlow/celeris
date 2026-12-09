@@ -60,8 +60,6 @@ final class Lifecycle
 		DropIn::remove();
 		DropIn::setWpCache(false);
 		Filesystem::deleteTree(Config::cacheDir());
-		// Cache mémoire facultatif : copies et compteurs retirés de la mémoire partagée (APCu).
-		Engine\RamCache::clear(Config::cacheDir(), true);
 		Config::delete();
 		wp_clear_scheduled_hook(self::CRON_HOOK);
 		BrowserCache::remove();
@@ -133,6 +131,20 @@ final class Lifecycle
 		}
 	}
 
+	/**
+	 * Restes du cache mémoire (APCu) des versions 1.19.0 à 1.20.0, retiré en
+	 * 1.21.0 : secret de signature et copies encore en mémoire (clés
+	 * « celeris: », visibles des seuls processus PHP de cette requête).
+	 */
+	private static function removeRamCache(): void
+	{
+		delete_option('celeris_ram_secret');
+
+		if (function_exists('apcu_enabled') && apcu_enabled() && class_exists('APCUIterator')) {
+			apcu_delete(new \APCUIterator('/^celeris:/', APC_ITER_KEY));
+		}
+	}
+
 	public static function maybeUpgrade(): void
 	{
 		// admin_init est aussi déclenché par admin-ajax.php, y compris pour des visiteurs anonymes :
@@ -158,6 +170,10 @@ final class Lifecycle
 
 		$previous       = (string) get_option(self::VERSION_OPTION);
 		$versionChanged = $previous !== VERSION;
+
+		if ($versionChanged) {
+			self::removeRamCache();
+		}
 
 		if (!$versionChanged) {
 			$problem = get_transient(self::NOTICE_TRANSIENT);

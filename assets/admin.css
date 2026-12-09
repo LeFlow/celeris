@@ -402,20 +402,6 @@
 	transform: translateX(20px);
 }
 
-.cel-switch input:disabled {
-	cursor: not-allowed;
-}
-
-.cel-switch input:disabled + .cel-switch-slider {
-	opacity: 0.5;
-}
-
-/* Réglage indisponible sur ce serveur (ex. cache mémoire sans APCu) : grisé, non modifiable. */
-.cel-field-locked .cel-field-title,
-.cel-field-locked .cel-field-text p {
-	color: #8c8f94;
-}
-
 .cel-switch input:focus-visible + .cel-switch-slider {
 	outline: 2px solid var(--cel-accent);
 	outline-offset: 2px;

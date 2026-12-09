@@ -169,32 +169,7 @@ final class Config
 			'ignored_query_params'   => $settings['ignored_query_params'],
 			'debug_header'           => $settings['debug_header'],
 			'ignore_session_nocache' => $settings['ignore_session_nocache'],
-			// Cache mémoire facultatif des pages servies par PHP (Engine\RamCache).
-			'ram_cache'              => $settings['ram_cache'],
-			'ram_cache_bytes'        => $settings['ram_cache_mb'] * MB_IN_BYTES,
-			// Secret de signature des copies en mémoire : jamais stocké dans APCu (Engine\RamCache::mac()).
-			'ram_secret'             => $settings['ram_cache'] ? self::ramSecret() : '',
 		];
-	}
-
-	/** Option du secret de signature du cache mémoire. */
-	public const RAM_SECRET_OPTION = 'celeris_ram_secret';
-
-	/**
-	 * Secret aléatoire de signature des copies en mémoire, créé au premier
-	 * besoin (64 caractères hexadécimaux, option non chargée d'office).
-	 */
-	public static function ramSecret(): string
-	{
-		$secret = get_option(self::RAM_SECRET_OPTION, '');
-
-		if (!is_string($secret) || preg_match('/^[0-9a-f]{64}$/', $secret) !== 1) {
-			$secret = bin2hex(random_bytes(32));
-			delete_option(self::RAM_SECRET_OPTION);
-			add_option(self::RAM_SECRET_OPTION, $secret, '', false);
-		}
-
-		return $secret;
 	}
 
 	/** Délai maximal pendant lequel une page expirée reste servie (secondes). */

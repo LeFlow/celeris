@@ -84,6 +84,29 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.21.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Le cache en mémoire vive (APCu), ajouté en 1.19.0, est retiré : il n'a apporté aucun gain mesurable. Ce qui coûte quand PHP sert une page en cache, c'est le démarrage de PHP, pas la lecture du fichier, que le système garde déjà en mémoire. Le gain réel vient du service des pages par Apache ou nginx, sans PHP.
+- La carte « Cache en mémoire vive (RAM) » de la section Cache disparaît. À la mise à jour, les copies encore en mémoire et la clé de signature de la 1.20.0 sont supprimées.
+- Les messages du diagnostic nginx ajoutés en 1.19.0 sont conservés.
+- Étudié et écarté : garder les pages en cache dans un dossier en mémoire (tmpfs) servi par Apache ou nginx. Gain attendu négligeable face au cache de fichiers du système, et risques pour la stabilité du serveur (mémoire partagée par tous les comptes, sans quota).
+
+En dehors du diagnostic nginx, Celeris se comporte de nouveau comme en 1.18.5.
+
+### Nouveaux réglages
+
+Aucun. Réglages retirés : « Garder en mémoire les pages les plus visitées » et « Budget mémoire ».
+
+### Effet attendu sur les mesures
+
+Aucun : le cache mémoire était désactivé par défaut et sans gain mesuré.
+
+---
+
 ## 1.20.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

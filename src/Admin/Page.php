@@ -361,59 +361,7 @@ final class Page
 			</div>
 		</div>
 		<?php
-		self::ramCache();
 		self::sectionEnd();
-	}
-
-	/**
-	 * Cache mémoire facultatif (Engine\RamCache) : carte à part, sous les
-	 * réglages du cache. Désactivé par défaut ; sans lui, rien ne change.
-	 */
-	private static function ramCache(): void
-	{
-		$available = \Celeris\Engine\RamCache::available();
-		?>
-		<div class="cel-card">
-			<h3><?php esc_html_e('Memory cache (RAM)', 'celeris-cache'); ?></h3>
-			<p class="cel-intro"><?php esc_html_e('Optional. Keeps in memory a copy of the most visited cached pages, for the pages served by PHP. The files on the disk remain the reference: a copy in memory is only served while its file is unchanged, so clearing the cache, expiry and regeneration apply to it at once. The operating system already keeps recently read files in memory: on most servers the gain is small; serving cached pages directly by the web server (above) saves far more. Check the effect with the statistics below and the Diagnostic section.', 'celeris-cache'); ?></p>
-			<?php if (!$available) : ?>
-				<p class="description"><?php esc_html_e('Not available on this server: the PHP extension APCu is not active. The switch stays disabled.', 'celeris-cache'); ?></p>
-			<?php endif; ?>
-			<?php
-			self::toggle(
-				'ram_cache',
-				__('Keep the most visited pages in memory', 'celeris-cache'),
-				/* translators: %d: number of visits. */
-				sprintf(__('A cached page served by PHP at least %d times is copied into the shared memory of PHP (APCu), within the budget below, and then sent from there without reading the disk. The least recently stored pages leave first when the budget is reached. Pages sent directly by Apache or nginx do not go through PHP and are not concerned.', 'celeris-cache'), \Celeris\Engine\RamCache::MIN_HITS),
-				__('Cached pages served by PHP are read from the disk at each visit, as usual (the operating system usually keeps them in memory by itself).', 'celeris-cache'),
-				false,
-				!$available // Sans APCu : interrupteur grisé (le réglage serait de toute façon forcé à « non »).
-			);
-			?>
-			<div class="cel-field<?php echo $available ? '' : ' cel-field-locked'; ?>">
-				<div class="cel-field-text">
-					<label class="cel-field-title" for="cel-ram_cache_mb"><?php esc_html_e('Memory budget', 'celeris-cache'); ?></label>
-					<p><?php esc_html_e('Maximum memory used by the copies of the pages of this site. It is limited to half of the APCu memory (apc.shm_size): this memory is shared with other extensions (object cache…) and is emptied entirely when it is full.', 'celeris-cache'); ?></p>
-				</div>
-				<div class="cel-field-control">
-					<input type="number" id="cel-ram_cache_mb" class="small-text" min="<?php echo (int) \Celeris\Engine\RamCache::MIN_MB; ?>" max="<?php echo (int) \Celeris\Engine\RamCache::MAX_MB; ?>" data-setting="ram_cache_mb"<?php echo $available ? '' : ' disabled'; ?>>
-					<span><?php esc_html_e('MB', 'celeris-cache'); ?></span>
-				</div>
-			</div>
-			<div class="cel-field">
-				<div class="cel-field-text">
-					<ul class="cel-checks cel-checks-detailed" data-ram-checks hidden></ul>
-					<p class="description" data-ram-date hidden></p>
-					<p>
-						<button type="button" class="button" data-action="ram-status"><span class="dashicons dashicons-chart-bar"></span> <?php esc_html_e('Show the statistics', 'celeris-cache'); ?></button>
-						<?php if ($available) : ?>
-							<button type="button" class="button" data-action="ram-clear"><?php esc_html_e('Empty the memory', 'celeris-cache'); ?></button>
-						<?php endif; ?>
-					</p>
-				</div>
-			</div>
-		</div>
-		<?php
 	}
 
 	/**
@@ -1842,11 +1790,11 @@ final class Page
 	 * interrupteur activé = réglage à false (titre écrit dans le sens « activé
 	 * optimise », pour un réglage enregistré dans l'autre sens).
 	 */
-	private static function toggle(string $field, string $title, string $description, string $disabled = '', bool $invert = false, bool $locked = false): void
+	private static function toggle(string $field, string $title, string $description, string $disabled = '', bool $invert = false): void
 	{
 		$id = 'cel-' . $field;
 		?>
-		<div class="cel-field<?php echo $disabled !== '' ? ' cel-states' : ''; ?><?php echo $locked ? ' cel-field-locked' : ''; ?>">
+		<div class="cel-field<?php echo $disabled !== '' ? ' cel-states' : ''; ?>">
 			<div class="cel-field-text">
 				<label class="cel-field-title" for="<?php echo esc_attr($id); ?>"><?php echo esc_html($title); ?></label>
 				<?php if ($disabled === '') : ?>
@@ -1858,7 +1806,7 @@ final class Page
 			</div>
 			<div class="cel-field-control">
 				<label class="cel-switch">
-					<input type="checkbox" id="<?php echo esc_attr($id); ?>" data-setting="<?php echo esc_attr($field); ?>"<?php echo $invert ? ' data-invert' : ''; ?><?php echo $locked ? ' disabled' : ''; ?>>
+					<input type="checkbox" id="<?php echo esc_attr($id); ?>" data-setting="<?php echo esc_attr($field); ?>"<?php echo $invert ? ' data-invert' : ''; ?>>
 					<span class="cel-switch-slider" aria-hidden="true"></span>
 				</label>
 			</div>

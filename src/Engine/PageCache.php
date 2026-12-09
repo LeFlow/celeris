@@ -37,9 +37,6 @@ final class PageCache
 	 */
 	public const PROBE_HEADER = 'X-Celeris-Probe';
 
-	/** En-tête de diagnostic du cache mémoire facultatif (HIT : page servie depuis la mémoire). */
-	public const RAM_HEADER = 'X-Celeris-Ram';
-
 	/** Nom de la durée PHP d'une page servie depuis le cache, dans l'en-tête Server-Timing. */
 	public const HIT_TIMING = 'celeris-hit';
 
@@ -422,19 +419,8 @@ final class PageCache
 			return;
 		}
 
-		// Cache mémoire facultatif (réglage ram_cache) : null s'il est désactivé, le service reste alors inchangé.
-		$ram   = $this->ramCache();
-		$entry = $ram?->fetch($file, $stat);
-
-		// En-têtes de la copie en mémoire soumis à la même liste que ceux du fichier : sinon, copie ignorée.
-		if ($entry !== null && array_filter($entry['headers'], static fn(string $line): bool => !self::isStoredHeader($line)) !== []) {
-			$entry = null;
-		}
-
 		$headers = [];
-		if ($entry !== null) {
-			$headers = $entry['headers'];
-		} elseif (str_ends_with($file, '.noindex.html')) {
+		if (str_ends_with($file, '.noindex.html')) {
 			$headers = self::readStoredHeaders($handle);
 
 			// Fichier illisible ou sans page après les en-têtes : la page est régénérée.
@@ -462,10 +448,7 @@ final class PageCache
 		// depuis le début de la requête (démarrage de PHP compris, réseau exclu).
 		if (!empty($this->config['debug_header']) && !headers_sent()) {
 			header(self::SERVER_HEADER . ': php');
-			header(sprintf('Server-Timing: %s;dur=%.1F;desc="%s"', self::HIT_TIMING, self::elapsed(), $entry !== null ? 'Cache (PHP, RAM)' : 'Cache (PHP)'), false);
-			if ($ram !== null) {
-				header(self::RAM_HEADER . ': ' . ($entry !== null ? 'HIT' : 'MISS'));
-			}
+			header(sprintf('Server-Timing: %s;dur=%.1F;desc="Cache (PHP)"', self::HIT_TIMING, self::elapsed()), false);
 		}
 
 		$since = $this->request->serverString('HTTP_IF_MODIFIED_SINCE');
@@ -479,45 +462,11 @@ final class PageCache
 		}
 
 		if ($this->request->method() !== 'HEAD') {
-			if ($entry !== null) {
-				$ram->served();
-				echo $entry['body']; // phpcs:ignore WordPress.Security.EscapeOutput -- page en cache, identique au fichier.
-			} elseif ($ram !== null && $ram->wants($file, $stat)) {
-				// Page lue en entier pour être mise en mémoire (même contenu que fpassthru()).
-				$offset = (int) ftell($handle);
-				$body   = stream_get_contents($handle);
-				if ($body !== false) {
-					echo $body; // phpcs:ignore WordPress.Security.EscapeOutput -- page en cache, identique au fichier.
-					$ram->store($file, $stat, $headers, $body, $offset);
-				}
-			} else {
-				fpassthru($handle);
-			}
+			fpassthru($handle);
 		}
 
 		fclose($handle);
 		exit;
-	}
-
-	/**
-	 * Cache mémoire (Engine\RamCache), chargé seulement si le réglage est
-	 * actif et APCu disponible ; null sinon.
-	 */
-	private function ramCache(): ?RamCache
-	{
-		if (empty($this->config['ram_cache'])) {
-			return null;
-		}
-
-		if (!class_exists(RamCache::class, false)) {
-			$file = __DIR__ . '/RamCache.php';
-			if (!is_file($file)) {
-				return null;
-			}
-			require_once $file;
-		}
-
-		return RamCache::fromConfig($this->config);
 	}
 
 	/**
@@ -543,7 +492,8 @@ final class PageCache
 			}
 
 			// Seuls les en-têtes prévus sont acceptés : le fichier ne peut pas injecter autre chose.
-			if (!self::isStoredHeader($line)) {
+			$name = strtolower(trim(explode(':', $line, 2)[0]));
+			if (!in_array($name, self::STORED_HEADERS, true) || !str_contains($line, ':')) {
 				return null;
 			}
 
@@ -551,19 +501,6 @@ final class PageCache
 		}
 
 		return null;
-	}
-
-	/**
-	 * En-tête conservé avec une page (fichier ou copie en mémoire) : nom prévu
-	 * par STORED_HEADERS, sans retour à la ligne.
-	 */
-	private static function isStoredHeader(string $line): bool
-	{
-		if (!str_contains($line, ':') || strpbrk($line, "\r\n\0") !== false || strlen($line) > 2048) {
-			return false;
-		}
-
-		return in_array(strtolower(trim(explode(':', $line, 2)[0])), self::STORED_HEADERS, true);
 	}
 
 	/**
