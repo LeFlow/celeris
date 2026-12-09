@@ -95,6 +95,7 @@ final class Hooks
 		add_action(Lifecycle::CRON_HOOK, [Purger::class, 'purgeExpired']);
 		add_action(Lifecycle::CRON_HOOK, [Optimizer\Styles::class, 'cleanup']);
 		add_action(Lifecycle::CRON_HOOK, [Vitals\Store::class, 'cleanup']);
+		add_action(Lifecycle::CRON_HOOK, [Config::class, 'rotateKeys']);
 	}
 
 	/**

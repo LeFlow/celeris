@@ -25,6 +25,7 @@ delete_option('celeris_recipes_kept');
 delete_option('celeris_update_watch');
 delete_option('celeris_ram_secret');
 delete_option('celeris_internal_key');
+delete_option('celeris_keys_rotated');
 delete_option('celeris_preload_duration');
 delete_transient('celeris_htaccess_reverted');
 delete_transient('celeris_conflicts_detected');

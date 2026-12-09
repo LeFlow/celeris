@@ -553,6 +553,20 @@ final class Preloader
 	/**
 	 * Clé de la route de lancement, créée au premier besoin.
 	 */
+	/**
+	 * Nouvelle clé au prochain usage, sauf pendant un lot (sa requête porte l'ancienne clé).
+	 */
+	public static function rotateKey(): bool
+	{
+		if (get_option(self::LOCK) !== false) {
+			return false;
+		}
+
+		delete_option(self::KEY_OPTION);
+
+		return true;
+	}
+
 	private static function key(): string
 	{
 		$key = (string) get_option(self::KEY_OPTION, '');

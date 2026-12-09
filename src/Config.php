@@ -214,6 +214,36 @@ final class Config
 		return $key;
 	}
 
+	/** Date du dernier renouvellement des clés. */
+	public const KEYS_ROTATED_OPTION = 'celeris_keys_rotated';
+
+	/**
+	 * Renouvelle chaque semaine la clé interne et la clé du préchargement (tâche horaire) : une
+	 * clé interceptée (requêtes du site vers lui-même derrière un proxy ou un CDN) ne sert pas
+	 * longtemps. Jamais pendant un lot de préchargement.
+	 */
+	public static function rotateKeys(): void
+	{
+		$last = (int) get_option(self::KEYS_ROTATED_OPTION, 0);
+		if ($last > time() - WEEK_IN_SECONDS) {
+			return;
+		}
+
+		// Premier passage : date notée, clés gardées.
+		if ($last === 0) {
+			update_option(self::KEYS_ROTATED_OPTION, time(), false);
+			return;
+		}
+
+		if (!Preload\Preloader::rotateKey()) {
+			return;
+		}
+
+		delete_option(self::INTERNAL_KEY_OPTION);
+		update_option(self::KEYS_ROTATED_OPTION, time(), false);
+		self::write();
+	}
+
 	/** Délai maximal pendant lequel une page expirée reste servie (secondes). */
 	public const MAX_STALE_GRACE = 2 * HOUR_IN_SECONDS;
 

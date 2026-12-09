@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.55.0
+- **Version :** 1.56.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -311,6 +311,13 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.56.0
+
+Constats faibles de l'audit indépendant de la 1.46.0 :
+
+- Ancien domaine : quand l'adresse du site change sans passer par le réglage « Adresse web du site » (constante `WP_HOME`, recherche-remplacement en base, copie de `wp-content`), la configuration et les pages de l'ancien domaine restaient sur le disque, servies sans fin par Apache ou nginx sans être vidées ni expirer. Le nettoyage horaire retire maintenant toute configuration et tout dossier de pages d'un autre domaine que celui du site (`Purger::removeOtherHosts()`). Il garde les fichiers de protection, les feuilles de style et polices (`_assets`, `_fonts`) et les fichiers en cours d'écriture (F-11). Vérifié sur le site de test.
+- La clé interne (requêtes du site vers lui-même) et la clé du préchargement sont renouvelées chaque semaine par la tâche horaire, jamais pendant un lot de préchargement ; la configuration du drop-in est réécrite avec la nouvelle clé (`Config::rotateKeys()`). Une clé interceptée derrière un proxy ou un CDN ne sert pas longtemps (F-06). Vérifié : premier passage sans changement, rien avant une semaine, rien pendant un lot, puis clés renouvelées et configuration réécrite.
 
 ### 1.55.0
 

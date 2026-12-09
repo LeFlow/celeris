@@ -409,6 +409,36 @@ final class Purger
 	 * Nécessaire quand nginx sert les fichiers directement : il ne connaît
 	 * pas la durée de vie configurée.
 	 */
+	/**
+	 * Configuration et copies d'un autre domaine (ancien domaine du site, changé par la constante
+	 * WP_HOME, une recherche-remplacement en base ou une copie de wp-content) : Celeris ne sert qu'un
+	 * domaine, celui de l'adresse du site. Sans ce retrait, Apache et nginx serviraient indéfiniment
+	 * les pages figées de l'ancien domaine, jamais vidées ni expirées.
+	 */
+	public static function removeOtherHosts(): void
+	{
+		$host = Config::host();
+		if ($host === '') {
+			return;
+		}
+
+		foreach (glob(Config::configDir() . '*.php') ?: [] as $file) {
+			$name = basename($file, '.php');
+			// index.php de protection, configuration du domaine, fichiers temporaires d'une écriture en cours.
+			if ($name !== 'index' && $name !== $host && !str_contains($name, '.tmp') && is_file($file)) {
+				@unlink($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+		}
+
+		foreach (glob(Config::cacheDir() . '*', GLOB_ONLYDIR) ?: [] as $dir) {
+			$name = basename($dir);
+			// Feuilles de style et polices (_assets, _fonts), dossiers techniques (.trash-…) : gardés.
+			if ($name !== $host && !str_starts_with($name, '_') && !str_starts_with($name, '.')) {
+				Filesystem::deleteTree($dir);
+			}
+		}
+	}
+
 	public static function purgeExpired(): void
 	{
 		$settings = Settings::get();
@@ -425,6 +455,8 @@ final class Purger
 		foreach (glob(Config::cacheDir() . '.trash-*', GLOB_ONLYDIR) ?: [] as $trash) {
 			Filesystem::deleteTree($trash);
 		}
+
+		self::removeOtherHosts();
 
 		// Pages expirées gardées (servies en attendant) : le préchargement doit les régénérer.
 		$stale = $grace > 0 ? Filesystem::countPagesOlderThan(Config::hostCacheDir(), $lifespan) : 0;
