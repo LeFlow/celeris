@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.59.0
+- **Version :** 1.60.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -312,6 +312,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.60.0
+
+- Règles nginx manquantes ou d'avant la 1.58.0 : message visible sur tous les écrans de l'administration (aussi celui de Celeris), seulement sous nginx et seulement si un contrôle les trouve absentes ou anciennes. Il disparaît dès qu'un contrôle les trouve à jour.
+  - Pages en cache, avec « Servir les pages en cache par nginx » actif : l'accueil envoyé par PHP signale des règles absentes ; l'accueil envoyé par nginx sans `Cache-Control: no-cache` signale des règles d'avant la 1.58.0, ou des `add_header` propres à `location /`.
+  - Images WebP, avec « Images existantes en WebP » actif : une image JPEG de la médiathèque qui a sa copie WebP est demandée avec `Accept: image/webp`. Si elle revient en JPEG, les règles sont absentes ou d'avant la 1.58.0. Sans copie WebP sur le disque, rien n'est signalé.
+- Contrôle : bouton « Vérifier les règles nginx » de la section Cache, qui affiche aussi le résultat des images WebP. Contrôle automatique toutes les 6 heures par la tâche horaire, dans une requête servie par nginx (`NginxServe::audit()`, `NginxServe::checkWebp()`, option `celeris_nginx_outdated`, retirée à la désinstallation). Un réglage désactivé entre-temps retire aussitôt sa partie du message.
+- Vérifié sur le site de test avec des réponses simulées de nginx (anciennes règles, pages à jour sans WebP, règles complètes, règles absentes ; réglages désactivés ; serveur Apache). Les en-têtes simulés sont ceux relevés sur nginx 1.22 et 1.30 pour la 1.58.0. Contrôle non vérifié sur un vrai site sous nginx.
 
 ### 1.59.0
 

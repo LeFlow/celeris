@@ -457,6 +457,20 @@ final class Admin
 			self::notice('error', __('Celeris Cache does not support WordPress multisite networks: the cache, the drop-in, wp-config.php and the .htaccess file are shared by all the sites of the network, so the administrator of one site acts on all the others. Deactivate the extension on this network.', 'celeris-cache'));
 		}
 
+		// Règles nginx à recopier (contrôle des en-têtes réellement servis) : aussi sur l'écran de Celeris.
+		$nginx = \Celeris\NginxServe::outdated();
+		if ($nginx !== []) {
+			$parts = ['pages' => __('cached pages', 'celeris-cache'), 'webp' => __('WebP images', 'celeris-cache')];
+			self::notice(
+				'warning',
+				sprintf(
+					/* translators: %s: parts concerned (cached pages, WebP images). */
+					__('Celeris: the nginx rules of the site are missing or date from before version 1.58.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found.', 'celeris-cache'),
+					implode(', ', array_map(static fn(string $part): string => $parts[$part], $nginx))
+				)
+			);
+		}
+
 		$screen = get_current_screen();
 		if ($screen !== null && $screen->id === self::$hookSuffix) {
 			return;

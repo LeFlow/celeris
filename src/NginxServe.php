@@ -111,14 +111,129 @@ final class NginxServe
 		$php = (string) wp_remote_retrieve_header($response, PageCache::SERVER_HEADER) !== '';
 
 		if (self::isEnabled()) {
-			return $php
-				? ['state' => 'warn', 'label' => $label, 'detail' => __('Not applied: the home page was sent by PHP. Add the two extracts below to the nginx configuration of the site, then reload nginx (or ask your host).', 'celeris-cache')]
-				: ['state' => 'ok', 'label' => $label, 'detail' => __('Applied: the home page was sent without starting PHP.', 'celeris-cache')];
+			if ($php) {
+				self::markOutdated('pages', true);
+
+				return ['state' => 'warn', 'label' => $label, 'detail' => __('Not applied: the home page was sent by PHP. Add the two extracts below to the nginx configuration of the site, then reload nginx (or ask your host).', 'celeris-cache')];
+			}
+
+			// Règles de la 1.58.0 : Cache-Control: no-cache sur les pages servies par nginx.
+			$current = str_contains(strtolower((string) wp_remote_retrieve_header($response, 'cache-control')), 'no-cache');
+			self::markOutdated('pages', !$current);
+
+			return $current
+				? ['state' => 'ok', 'label' => $label, 'detail' => __('Applied: the home page was sent without starting PHP.', 'celeris-cache')]
+				: ['state' => 'warn', 'label' => $label, 'detail' => __('Applied, but the rules date from before version 1.58.0 (no Cache-Control header on the page sent by nginx), or location / has its own add_header directives: replace the extracts below, then reload nginx. With add_header in location /, also copy there the two add_header lines of the extract.', 'celeris-cache')];
 		}
+
+		// Interrupteur désactivé : les règles des pages ne servent pas, rien à signaler.
+		self::markOutdated('pages', false);
 
 		return $php
 			? ['state' => 'info', 'label' => $label, 'detail' => __('Switch disabled: cached pages are served by PHP. The check cannot tell whether the rules are installed; enable the switch, save, then check again.', 'celeris-cache')]
 			: ['state' => 'warn', 'label' => $label, 'detail' => __('The home page was sent without starting PHP although the switch is disabled: the nginx configuration probably contains rules from a version older than 1.18.3, which ignore the switch (or a cache placed in front of the site answered). Replace them with the extracts below.', 'celeris-cache')];
+	}
+
+	/** Règles nginx absentes ou d'avant la 1.58.0, constatées par le dernier contrôle : list<'pages'|'webp'>. */
+	public const OUTDATED_OPTION = 'celeris_nginx_outdated';
+
+	/** Contrôle automatique fait il y a moins de 6 heures. */
+	private const AUDIT_TRANSIENT = 'celeris_nginx_audit';
+
+	/**
+	 * Règles nginx à recopier (message de l'administration) : seulement sous nginx.
+	 *
+	 * @return list<string>
+	 */
+	public static function outdated(): array
+	{
+		if (empty($GLOBALS['is_nginx'])) {
+			return [];
+		}
+		$outdated = get_option(self::OUTDATED_OPTION, []);
+
+		// Réglage désactivé depuis le contrôle : ses règles ne servent plus, rien à signaler.
+		$wanted = array_merge(self::isEnabled() ? ['pages'] : [], Optimizer\WebpCopies::rulesWanted() ? ['webp'] : []);
+
+		return is_array($outdated) ? array_values(array_intersect($wanted, $outdated)) : [];
+	}
+
+	private static function markOutdated(string $part, bool $outdated): void
+	{
+		$current = get_option(self::OUTDATED_OPTION, []);
+		$current = is_array($current) ? $current : [];
+		$updated = array_values(array_unique($outdated ? array_merge($current, [$part]) : array_diff($current, [$part])));
+		sort($updated);
+
+		if ($updated !== $current) {
+			update_option(self::OUTDATED_OPTION, $updated, false);
+		}
+	}
+
+	/**
+	 * Contrôle automatique (tâche horaire, au plus toutes les 6 heures), seulement dans une
+	 * requête servie par nginx (en ligne de commande, le serveur n'est pas connu).
+	 */
+	public static function audit(): void
+	{
+		if (empty($GLOBALS['is_nginx']) || get_transient(self::AUDIT_TRANSIENT)) {
+			return;
+		}
+		set_transient(self::AUDIT_TRANSIENT, 1, 6 * HOUR_IN_SECONDS);
+
+		self::check();
+		self::checkWebp();
+	}
+
+	/**
+	 * Images WebP : une image JPEG de la médiathèque qui a sa copie WebP est demandée comme
+	 * un navigateur qui accepte le WebP. Envoyée en JPEG : règles absentes ou d'avant la 1.58.0
+	 * (les « if » de leur location faisaient toujours servir le JPEG).
+	 *
+	 * @return array{state: string, label: string, detail: string}|null Null : rien à contrôler.
+	 */
+	public static function checkWebp(): ?array
+	{
+		$label = __('nginx rules of WebP images', 'celeris-cache');
+		if (!Optimizer\WebpCopies::rulesWanted()) {
+			self::markOutdated('webp', false);
+
+			return null;
+		}
+
+		$uploads = wp_get_upload_dir();
+		$copy    = null;
+		foreach (['/*/*/*.jpg.webp', '/*/*/*.jpeg.webp', '/*.jpg.webp'] as $pattern) {
+			$found = glob(untrailingslashit((string) $uploads['basedir']) . $pattern) ?: [];
+			if ($found !== []) {
+				$copy = $found[0];
+				break;
+			}
+		}
+		$original = $copy !== null ? substr($copy, 0, -strlen(Optimizer\WebpCopies::SUFFIX)) : '';
+		if ($original === '' || !is_file($original)) {
+			return null;
+		}
+
+		$relative = ltrim(substr(wp_normalize_path($original), strlen(wp_normalize_path(untrailingslashit((string) $uploads['basedir'])))), '/');
+		$url      = trailingslashit((string) $uploads['baseurl']) . implode('/', array_map('rawurlencode', explode('/', $relative)));
+		$response = wp_remote_get($url, [
+			'timeout'     => 10,
+			'redirection' => 0,
+			'sslverify'   => Urls::verifyLocalSsl(),
+			'cookies'     => [],
+			'headers'     => ['Accept' => 'image/avif,image/webp,*/*'],
+		]);
+		if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
+			return null;
+		}
+
+		$webp = str_contains(strtolower((string) wp_remote_retrieve_header($response, 'content-type')), 'image/webp');
+		self::markOutdated('webp', !$webp);
+
+		return $webp
+			? ['state' => 'ok', 'label' => $label, 'detail' => __('Applied: a JPEG image with a WebP copy is sent in WebP to browsers that accept it.', 'celeris-cache')]
+			: ['state' => 'warn', 'label' => $label, 'detail' => __('Missing or older than version 1.58.0: a JPEG image with a WebP copy is still sent as JPEG to browsers that accept WebP. Replace the block of the browser cache and WebP images (Cache section) in the nginx configuration, then reload nginx.', 'celeris-cache')];
 	}
 
 	/**

@@ -96,6 +96,7 @@ final class Hooks
 		add_action(Lifecycle::CRON_HOOK, [Optimizer\Styles::class, 'cleanup']);
 		add_action(Lifecycle::CRON_HOOK, [Vitals\Store::class, 'cleanup']);
 		add_action(Lifecycle::CRON_HOOK, [Config::class, 'rotateKeys']);
+		add_action(Lifecycle::CRON_HOOK, [NginxServe::class, 'audit']);
 	}
 
 	/**

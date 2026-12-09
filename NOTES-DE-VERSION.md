@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.60.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change (serveurs nginx seulement)
+
+- Un message s'affiche dans l'administration quand les règles nginx des pages en cache ou des images WebP manquent ou datent d'avant la 1.58.0. Il indique quoi recopier et disparaît quand les règles sont à jour.
+- Le bouton « Vérifier les règles nginx » vérifie aussi les images WebP et met le message à jour aussitôt. Un contrôle automatique passe aussi toutes les 6 heures.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.59.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

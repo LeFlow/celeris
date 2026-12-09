@@ -225,7 +225,13 @@ final class RestController
 	 */
 	public static function nginxCheck(): \WP_REST_Response
 	{
-		return new \WP_REST_Response(\Celeris\NginxServe::check());
+		$checks = [\Celeris\NginxServe::check()];
+		$webp   = \Celeris\NginxServe::checkWebp();
+		if ($webp !== null) {
+			$checks[] = $webp;
+		}
+
+		return new \WP_REST_Response($checks);
 	}
 
 	/**
