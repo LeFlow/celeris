@@ -73,6 +73,8 @@ final class WooCommerce implements Integration
 		'woocommerce_store_pages_only',
 		'woocommerce_private_link',
 		'woocommerce_share_key',
+		// Emplacement du client par défaut (géolocalisation) : change les prix et taxes affichés.
+		'woocommerce_default_customer_address',
 	];
 
 	/** Pages de la boutique dont le chemin change les exclusions. */
@@ -94,8 +96,28 @@ final class WooCommerce implements Integration
 	 */
 	private const COOKIES = ['woocommerce_items_in_cart', 'woocommerce_cart_hash', 'woocommerce_recently_viewed', 'wp_woocommerce_session_', 'woo-share'];
 
+	/**
+	 * @param mixed $checks
+	 * @return mixed
+	 */
+	public static function statusChecks(mixed $checks): mixed
+	{
+		if (is_array($checks) && get_option('woocommerce_default_customer_address') === 'geolocation') {
+			$checks[] = [
+				'key'   => 'woocommerce_geolocation',
+				'label' => __('WooCommerce: geolocation not compatible with the page cache', 'celeris-cache'),
+				'ok'    => false,
+				'help'  => __('“Default customer location” is set to “Geolocate”: prices and taxes calculated for the country of the first visitor would be shown to everyone. Choose “Geolocate (with page caching support)” in WooCommerce › Settings › General.', 'celeris-cache'),
+			];
+		}
+
+		return $checks;
+	}
+
 	public static function register(): void
 	{
+		// Géolocalisation sans prise en charge du cache : signalée dans l'état de l'installation.
+		add_filter('celeris_status_checks', [self::class, 'statusChecks']);
 		// Panier, commande et compte : refusés dès le drop-in, avant le chargement de WordPress.
 		add_filter('celeris_cache_excluded_paths', [self::class, 'excludedPaths']);
 

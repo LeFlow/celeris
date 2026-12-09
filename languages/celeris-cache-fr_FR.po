@@ -3030,3 +3030,15 @@ msgstr "L’adresse diffère de l’adresse réelle de la page (point ou espace 
 #. translators: %s: names of the settings with an invalid value.
 msgid "The settings have been imported, except these invalid values, which were not applied: %s"
 msgstr "Les réglages ont été importés, sauf ces valeurs non valables, qui n’ont pas été appliquées : %s"
+
+msgid "OPcache does not reread modified files"
+msgstr "OPcache ne relit pas les fichiers modifiés"
+
+msgid "With opcache.validate_timestamps=0 and opcache.restrict_api, Celeris cannot refresh its configuration: saved settings only apply after PHP is restarted. Allow this folder in opcache.restrict_api, or restart PHP after each change of settings."
+msgstr "Avec opcache.validate_timestamps=0 et opcache.restrict_api, Celeris ne peut pas rafraîchir sa configuration : les réglages enregistrés ne s’appliquent qu’au redémarrage de PHP. Autorisez ce dossier dans opcache.restrict_api, ou redémarrez PHP après chaque changement de réglages."
+
+msgid "WooCommerce: geolocation not compatible with the page cache"
+msgstr "WooCommerce : géolocalisation incompatible avec le cache de pages"
+
+msgid "“Default customer location” is set to “Geolocate”: prices and taxes calculated for the country of the first visitor would be shown to everyone. Choose “Geolocate (with page caching support)” in WooCommerce › Settings › General."
+msgstr "« Emplacement du client par défaut » vaut « Géolocaliser » : les prix et taxes calculés pour le pays du premier visiteur seraient montrés à tous. Choisissez « Géolocaliser (avec prise en charge de la mise en cache des pages) » dans WooCommerce › Réglages › Général."

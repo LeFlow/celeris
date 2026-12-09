@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.54.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Tableau de bord : deux nouveaux signalements, seulement quand ils s'appliquent :
+  - serveur dont OPcache empêche Celeris de prendre en compte les réglages enregistrés avant un redémarrage de PHP ;
+  - boutique WooCommerce en « Géolocaliser » sans prise en charge du cache, qui montrerait à tous les prix du premier visiteur.
+- Bannière de consentement non reconnue : ajouter ses scripts dans « Scripts jamais retardés » et aussi dans « Scripts à ne pas différer » si « Différer les scripts » est actif.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.53.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

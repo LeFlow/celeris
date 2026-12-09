@@ -91,6 +91,36 @@ final class Status
 			];
 		}
 
+		// OPcache qui ne relit jamais les fichiers et réserve son invalidation à d'autres dossiers :
+		// la configuration réécrite à l'enregistrement des réglages n'est pas prise en compte.
+		$restrict = (string) ini_get('opcache.restrict_api');
+		if (function_exists('opcache_invalidate') && (bool) ini_get('opcache.enable') && !(bool) ini_get('opcache.validate_timestamps') && $restrict !== '' && !str_starts_with(wp_normalize_path(__FILE__), wp_normalize_path($restrict))) {
+			$checks[] = [
+				'key'   => 'opcache',
+				'label' => __('OPcache does not reread modified files', 'celeris-cache'),
+				'ok'    => false,
+				'help'  => __('With opcache.validate_timestamps=0 and opcache.restrict_api, Celeris cannot refresh its configuration: saved settings only apply after PHP is restarted. Allow this folder in opcache.restrict_api, or restart PHP after each change of settings.', 'celeris-cache'),
+			];
+		}
+
+		/**
+		 * Contrôles ajoutés à l'état de l'installation (modules de compatibilité, extensions).
+		 * Chaque contrôle : key, label, ok, help. Ils ne changent pas l'état du cache de pages.
+		 *
+		 * @param list<array{key: string, label: string, ok: bool, help: string}> $checks
+		 */
+		$extra = apply_filters('celeris_status_checks', []);
+		foreach (is_array($extra) ? $extra : [] as $check) {
+			if (is_array($check) && isset($check['key'], $check['label'], $check['ok'])) {
+				$checks[] = [
+					'key'   => (string) $check['key'],
+					'label' => (string) $check['label'],
+					'ok'    => (bool) $check['ok'],
+					'help'  => (string) ($check['help'] ?? ''),
+				];
+			}
+		}
+
 		$preload = Preloader::status();
 
 		return [
