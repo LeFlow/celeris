@@ -50,6 +50,10 @@ final class Lifecycle
 
 		self::setup();
 
+		// Copies laissées par une installation précédente (suppression qui avait échoué, requête en cours
+		// pendant la désactivation) : jamais servies, elles n'ont pas été vidées depuis.
+		Purger::purgeAll();
+
 		if (!wp_next_scheduled(self::CRON_HOOK)) {
 			wp_schedule_event(time() + HOUR_IN_SECONDS, 'hourly', self::CRON_HOOK);
 		}

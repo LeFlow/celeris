@@ -249,6 +249,18 @@ final class PageCache
 
 	private function captureBuffer(string $buffer, int $phase): string
 	{
+		// Extension désactivée sans passer par sa désactivation (dossier renommé puis remis, mise à
+		// jour interrompue) : le drop-in reste, mais plus rien ne vide le cache. Rien n'est enregistré,
+		// et la configuration du domaine est retirée : le drop-in, Apache et nginx cessent de servir.
+		if (($phase & PHP_OUTPUT_HANDLER_FINAL) !== 0 && $this->targetFile !== null && function_exists('did_action') && did_action('plugins_loaded') && !class_exists('Celeris\\Plugin', false)) {
+			$this->targetFile = null;
+			$config = rtrim(str_replace('\\', '/', dirname((string) ($this->config['cache_dir'] ?? ''), 2)), '/') . '/celeris-cache-config/' . $this->request->host() . '.php';
+			if (is_file($config)) {
+				@unlink($config); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+
+			return $buffer;
+		}
 		if (($phase & PHP_OUTPUT_HANDLER_CLEAN) !== 0) {
 			// ob_end_clean / ob_get_clean : le tampon est fermé sans être envoyé
 			// (téléchargement de fichier, etc.) : rien à enregistrer.

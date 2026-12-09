@@ -145,9 +145,18 @@ final class BrowserCache
 		}
 
 		$newline = str_contains($current, "\r\n") ? "\r\n" : "\n";
-		$updated = $bom . ($block === ''
-			? $without
-			: str_replace("\n", $newline, $block) . $newline . $newline . ltrim($without, "\r\n"));
+		if ($block === '') {
+			$updated = $bom . $without;
+		} else {
+			// Juste avant le bloc de WordPress : les règles du site écrites avant lui (accès refusé par
+			// adresse ou par IP, maintenance) s'appliquent avant que Celeris serve une page en cache.
+			// Sans bloc WordPress, en tête du fichier, comme avant.
+			$text   = str_replace("\n", $newline, $block) . $newline . $newline;
+			$anchor = preg_match('/^# BEGIN WordPress[ \t]*$/m', $without, $found, PREG_OFFSET_CAPTURE) === 1 ? (int) $found[0][1] : -1;
+			$updated = $bom . ($anchor > 0
+				? substr($without, 0, $anchor) . $text . substr($without, $anchor)
+				: $text . ltrim($without, "\r\n"));
+		}
 
 		if ($updated === $current) {
 			return 'unchanged';

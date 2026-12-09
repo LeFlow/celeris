@@ -400,7 +400,7 @@ final class WebpCopies
 			"\tRewriteRule \\.jpe?g$ %{REQUEST_URI}" . self::SUFFIX . ' [NC,T=image/webp,L]',
 			'</IfModule>',
 			'<IfModule mod_headers.c>',
-			"\t<FilesMatch \"\\.jpe?g(\\.webp)?$\">",
+			"\t<FilesMatch \"(?i)\\.jpe?g(\\.webp)?$\">",
 			"\t\tHeader merge Vary Accept",
 			"\t</FilesMatch>",
 			'</IfModule>',

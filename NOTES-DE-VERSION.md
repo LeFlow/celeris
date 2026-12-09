@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.43.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Apache : le bloc de Celeris est placé juste avant celui de WordPress dans le fichier .htaccess. Les restrictions d'accès du site (par adresse, par IP, maintenance) placées avant s'appliquent désormais aussi aux pages en cache. Le fichier est réécrit automatiquement à la mise à jour.
+- Une extension Celeris désactivée sans passer par l'écran des extensions (dossier renommé puis remis) ne sert plus de pages figées.
+- Les images JPEG en majuscules servies en WebP indiquent aux CDN qu'elles varient selon le navigateur.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.42.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
