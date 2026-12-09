@@ -60,6 +60,10 @@
 			return;
 		}
 		var target = event.target && event.target.closest ? event.target.closest('a, button, [role="button"], input, label, summary, [onclick]') : null;
+		// Bannière de consentement (non retardée) : son choix part tout de suite, jamais après les scripts retardés.
+		if (target && target.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [id*="gdpr" i], [class*="gdpr" i]')) {
+			return;
+		}
 		if (target) {
 			event.preventDefault();
 			event.stopImmediatePropagation();

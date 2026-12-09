@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.45.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Différer les scripts » : l'outil de consentement aux cookies n'est plus jamais différé ; aucune mesure d'audience ne peut partir avant lui.
+- Retardement des scripts : un clic sur la bannière de consentement est pris en compte immédiatement, sans attendre le chargement des autres scripts.
+- Assistant de compatibilité : la politique de sécurité du site reste active pendant l'analyse.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.44.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

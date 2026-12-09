@@ -180,10 +180,20 @@ final class Assistant
 	 */
 	public static function allowFrame(): void
 	{
-		if (!headers_sent()) {
-			foreach (self::PROBE_HEADERS as $name => $value) {
-				header($name . ': ' . $value);
+		if (headers_sent()) {
+			return;
+		}
+
+		// Politique de sécurité du site posée en PHP : complétée (frame-ancestors), jamais remplacée.
+		$policy = '';
+		foreach (headers_list() as $header) {
+			if (stripos($header, 'content-security-policy:') === 0) {
+				$policy = trim(substr($header, strlen('content-security-policy:')));
 			}
+		}
+
+		foreach (self::PROBE_HEADERS as $name => $value) {
+			header($name . ': ' . ($name === 'Content-Security-Policy' ? self::withFrameAncestors($policy) : $value));
 		}
 	}
 
@@ -193,7 +203,31 @@ final class Assistant
 	 */
 	public static function filterHeaders(array $headers): array
 	{
-		return self::PROBE_HEADERS + $headers;
+		$policy = '';
+		foreach ($headers as $name => $value) {
+			if (strcasecmp((string) $name, 'Content-Security-Policy') === 0) {
+				$policy = (string) $value;
+				unset($headers[$name]);
+			}
+		}
+
+		return ['Content-Security-Policy' => self::withFrameAncestors($policy)] + self::PROBE_HEADERS + $headers;
+	}
+
+	/**
+	 * Politique de sécurité du site, dont seule la directive frame-ancestors est remplacée par
+	 * « 'self' » (cadre de l'écran de Celeris) : ses autres protections (script-src…) restent
+	 * actives pendant l'analyse.
+	 */
+	private static function withFrameAncestors(string $policy): string
+	{
+		$directives = array_filter(
+			array_map('trim', explode(';', $policy)),
+			static fn(string $directive): bool => $directive !== '' && stripos($directive, 'frame-ancestors') !== 0
+		);
+		$directives[] = "frame-ancestors 'self'";
+
+		return implode('; ', $directives);
 	}
 
 	/**

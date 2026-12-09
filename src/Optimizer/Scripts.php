@@ -170,6 +170,12 @@ final class Scripts
 				continue;
 			}
 
+			// Outil de consentement : jamais différé, comme pour le retardement. Sinon une balise
+			// de mesure asynchrone pourrait s'exécuter avant lui et partir sans consentement.
+			if (\Celeris\Consent::isConsentScript((string) $script->src, $handle . '-js')) {
+				continue;
+			}
+
 			if ($jqueryOnPage && self::usesUndeclaredJquery($handle, $script, $scripts)) {
 				$script->deps[] = 'jquery';
 			}
