@@ -366,6 +366,8 @@ final class Inspector
 				'sslverify'   => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'     => [],
 				'user-agent'  => 'Celeris diagnostic',
+				// En-têtes de diagnostic demandés avec la clé du site, même si le réglage est désactivé.
+				'headers'     => [PageCache::DEBUG_HEADER => \Celeris\Config::internalKey()],
 			]
 		);
 		$time = microtime(true) - $start;

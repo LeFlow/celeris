@@ -206,7 +206,11 @@ final class Request
 	 */
 	public function isPreload(): bool
 	{
-		return str_contains($this->serverString('HTTP_USER_AGENT'), self::PRELOAD_AGENT);
+		// L'agent seul s'imite facilement : la clé interne, envoyée par le préchargement, est exigée.
+		$key = (string) ($this->config['internal_key'] ?? '');
+
+		return str_contains($this->serverString('HTTP_USER_AGENT'), self::PRELOAD_AGENT)
+			&& $key !== '' && hash_equals($key, $this->serverString('HTTP_X_CELERIS_PRELOAD'));
 	}
 
 	/**

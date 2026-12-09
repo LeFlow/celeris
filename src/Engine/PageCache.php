@@ -37,6 +37,9 @@ final class PageCache
 	 */
 	public const PROBE_HEADER = 'X-Celeris-Probe';
 
+	/** En-tête qui demande les en-têtes de diagnostic (valeur : clé interne du site). */
+	public const DEBUG_HEADER = 'X-Celeris-Debug';
+
 	/** Nom de la durée PHP d'une page servie depuis le cache, dans l'en-tête Server-Timing. */
 	public const HIT_TIMING = 'celeris-hit';
 
@@ -87,6 +90,9 @@ final class PageCache
 	/** Fichier dans lequel la page en cours sera enregistrée. */
 	private ?string $targetFile = null;
 
+	/** En-têtes de diagnostic envoyés pour cette requête (réglage, ou clé interne reçue). */
+	private bool $debug = false;
+
 	/**
 	 * En-têtes X-Robots-Tag de la page générée (lignes complètes « Nom: valeur »).
 	 *
@@ -125,8 +131,13 @@ final class PageCache
 	 */
 	public function run(): void
 	{
-		// Contrôle des règles nginx : la réponse dit que PHP a été démarré.
-		if ($this->request->serverString('HTTP_' . strtoupper(str_replace('-', '_', self::PROBE_HEADER))) === '1' && !headers_sent()) {
+		// En-têtes de diagnostic : réglage actif, ou demandés par le site lui-même avec sa clé
+		// (section Diagnostic), sans que les visiteurs les reçoivent.
+		$this->debug = !empty($this->config['debug_header']) || $this->hasInternalKey(self::DEBUG_HEADER);
+
+		// Contrôle des règles nginx : la réponse dit que PHP a été démarré. Seulement pour le site
+		// lui-même (clé interne) : un visiteur ne peut pas s'en servir pour reconnaître Celeris.
+		if ($this->hasInternalKey(self::PROBE_HEADER) && !headers_sent()) {
 			header(self::SERVER_HEADER . ': php');
 		}
 
@@ -160,7 +171,7 @@ final class PageCache
 		$this->targetFile = $file;
 
 		// Temps de génération détaillé (en-tête Server-Timing), avec les en-têtes de diagnostic.
-		if (!empty($this->config['debug_header'])) {
+		if ($this->debug) {
 			self::$timings = [];
 		}
 
@@ -262,6 +273,17 @@ final class PageCache
 		self::sendTimings();
 
 		return $buffer;
+	}
+
+	/**
+	 * La requête porte la clé interne du site dans l'en-tête indiqué.
+	 */
+	private function hasInternalKey(string $header): bool
+	{
+		$key  = (string) ($this->config['internal_key'] ?? '');
+		$sent = $this->request->serverString('HTTP_' . strtoupper(str_replace('-', '_', $header)));
+
+		return $key !== '' && $sent !== '' && hash_equals($key, $sent);
 	}
 
 	/**
@@ -488,7 +510,7 @@ final class PageCache
 
 		// Chemin de réponse (diagnostic) : copie envoyée par PHP, et temps passé
 		// depuis le début de la requête (démarrage de PHP compris, réseau exclu).
-		if (!empty($this->config['debug_header']) && !headers_sent()) {
+		if ($this->debug && !headers_sent()) {
 			header(self::SERVER_HEADER . ': php');
 			header(sprintf('Server-Timing: %s;dur=%.1F;desc="Cache (PHP)"', self::HIT_TIMING, self::elapsed()), false);
 		}
@@ -1032,7 +1054,7 @@ final class PageCache
 	 */
 	private function sendReasonHeader(string $reason): void
 	{
-		if (!empty($this->config['debug_header']) && !headers_sent()) {
+		if ($this->debug && !headers_sent()) {
 			header(self::REASON_HEADER . ': ' . $reason);
 		}
 	}
@@ -1042,7 +1064,7 @@ final class PageCache
 	 */
 	private function sendStateHeader(string $state): void
 	{
-		if (!empty($this->config['debug_header']) && !headers_sent()) {
+		if ($this->debug && !headers_sent()) {
 			header(self::HEADER . ': ' . $state);
 		}
 	}

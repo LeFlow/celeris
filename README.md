@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.35.0
+- **Version :** 1.36.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,16 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.36.0
+
+- Clé interne du site (`Config::internalKey()`, option `celeris_internal_key`, 64 caractères hexadécimaux, écrite dans la configuration du domaine), envoyée par les requêtes que le site s'adresse à lui-même :
+  - en-têtes de diagnostic à la demande (`X-Celeris-Debug`) : la section Diagnostic les obtient même quand le réglage « Afficher les en-têtes de diagnostic » est désactivé ; ce réglage est désormais **désactivé par défaut** pour les nouvelles installations (les installations existantes gardent leur choix). Avant, activés par défaut, ils révélaient à tous les visiteurs les cookies refusés, les paramètres ignorés et les exclusions (constats S-05 et E-13 de l'audit du 9 décembre 2026) ;
+  - sonde du contrôle des règles nginx (`X-Celeris-Probe`) : réponse seulement avec la clé ; un visiteur ne peut plus s'en servir pour reconnaître Celeris (N-14) ;
+  - préchargement (`X-Celeris-Preload`) : l'agent « Celeris preload » n'est reconnu qu'avec la clé (`Request::isPreload()`) ; un visiteur qui l'imitait ne fait plus supprimer les copies expirées (S-19).
+- Cache navigateur Apache : `Cache-Control: max-age=…` sans `public`, pour qu'un cache partagé ne garde pas des fichiers protégés par une authentification HTTP (F-08).
+- Désinstallation : clé interne, durée du préchargement, transients `celeris_htaccess_reverted`, `celeris_conflicts_detected`, `celeris_probe_*`, `celeris_rucss_js_*`, `celeris_gf_*` et `celeris_gff_*` supprimés (N-17).
+- Banc d'essai (`tools/bench.mjs`, non livré) : Lighthouse lancé sans interpréteur de commandes (N-18).
 
 ### 1.35.0
 

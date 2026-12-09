@@ -23,6 +23,10 @@ delete_option('celeris_recipes_checked');
 delete_option('celeris_recipes_kept');
 delete_option('celeris_update_watch');
 delete_option('celeris_ram_secret');
+delete_option('celeris_internal_key');
+delete_option('celeris_preload_duration');
+delete_transient('celeris_htaccess_reverted');
+delete_transient('celeris_conflicts_detected');
 delete_metadata('user', 0, 'celeris_probe_token', '', true);
 wp_clear_scheduled_hook('celeris_update_watch');
 wp_clear_scheduled_hook('celeris_update_watch', ['soon']);
@@ -58,3 +62,10 @@ $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . 'celeris_preload'); // ph
 
 // Mesures Core Web Vitals.
 $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . 'celeris_vitals'); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+// Transients à nom variable : jetons d'analyse, scripts relus par le CSS inutilisé, polices Google.
+foreach (['celeris_probe_', 'celeris_rucss_js_', 'celeris_gf_', 'celeris_gff_'] as $celerisPrefix) {
+	foreach (['_transient_', '_transient_timeout_'] as $celerisKind) {
+		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($celerisKind . $celerisPrefix) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+}

@@ -177,8 +177,33 @@ final class Config
 			'rejected_cookies_regex' => $cookies === [] ? '' : '#^(?:' . implode('|', array_map(static fn(string $c): string => preg_quote($c, '#'), $cookies)) . ')#',
 			'ignored_query_params'   => $settings['ignored_query_params'],
 			'debug_header'           => $settings['debug_header'],
+			// Clé connue du seul site : en-têtes de diagnostic à la demande, sonde nginx, préchargement.
+			'internal_key'           => self::internalKey(),
 			'ignore_session_nocache' => $settings['ignore_session_nocache'],
 		];
+	}
+
+	/** Option de la clé interne (voir internalKey()). */
+	public const INTERNAL_KEY_OPTION = 'celeris_internal_key';
+
+	/**
+	 * Clé aléatoire connue du seul site (64 caractères hexadécimaux, option non chargée
+	 * d'office), écrite dans la configuration du domaine. Elle accompagne les requêtes que
+	 * le site s'envoie à lui-même (diagnostic, contrôle des règles nginx, préchargement) :
+	 * un visiteur ne peut ni obtenir les en-têtes de diagnostic, ni se faire passer pour
+	 * le préchargement.
+	 */
+	public static function internalKey(): string
+	{
+		$key = get_option(self::INTERNAL_KEY_OPTION, '');
+
+		if (!is_string($key) || preg_match('/^[0-9a-f]{64}$/', $key) !== 1) {
+			$key = bin2hex(random_bytes(32));
+			delete_option(self::INTERNAL_KEY_OPTION);
+			add_option(self::INTERNAL_KEY_OPTION, $key, '', false);
+		}
+
+		return $key;
 	}
 
 	/** Délai maximal pendant lequel une page expirée reste servie (secondes). */

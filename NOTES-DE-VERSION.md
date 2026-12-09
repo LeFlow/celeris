@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.36.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Afficher les en-têtes de diagnostic » est désactivé par défaut pour les nouvelles installations. La section Diagnostic fonctionne sans lui : elle obtient ces en-têtes avec une clé propre au site. **Conseil pour les sites existants : désactiver ce réglage**, qui montre à tous les visiteurs certains réglages du cache.
+- Le préchargement ne peut plus être imité par un visiteur (qui pouvait faire supprimer des copies expirées), et la vérification des règles nginx ne permet plus de reconnaître Celeris de l'extérieur.
+- Cache navigateur Apache : les fichiers d'un site protégé par un mot de passe du serveur ne sont plus gardés par les caches partagés.
+- La désinstallation supprime toutes les données temporaires de Celeris.
+
+### Nouveaux réglages
+
+- **Afficher les en-têtes de diagnostic** : désactivé par défaut (avant : activé). **Défaut**, l'activer seulement pendant une vérification depuis le navigateur.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.35.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

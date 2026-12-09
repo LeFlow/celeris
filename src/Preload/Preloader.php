@@ -733,7 +733,7 @@ final class Preloader
 				'sslverify'   => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'     => [],
 				'user-agent'  => $mobile ? Request::MOBILE_USER_AGENT : 'Celeris preload',
-				'headers'     => ['Accept' => 'text/html'],
+				'headers'     => ['Accept' => 'text/html', 'X-Celeris-Preload' => \Celeris\Config::internalKey()],
 			]
 		);
 
@@ -793,7 +793,7 @@ final class Preloader
 
 		$requests = [];
 		foreach ($items as $item) {
-			$requests[] = ['url' => $item['url'], 'type' => 'GET', 'headers' => ['Accept' => 'text/html'], 'data' => [], 'options' => ['useragent' => empty($item['mobile']) ? 'Celeris preload' : Request::MOBILE_USER_AGENT] + $options];
+			$requests[] = ['url' => $item['url'], 'type' => 'GET', 'headers' => ['Accept' => 'text/html', 'X-Celeris-Preload' => \Celeris\Config::internalKey()], 'data' => [], 'options' => ['useragent' => empty($item['mobile']) ? 'Celeris preload' : Request::MOBILE_USER_AGENT] + $options];
 		}
 
 		try {

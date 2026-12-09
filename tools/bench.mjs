@@ -139,7 +139,9 @@ function runLighthouse(url, profile, file) {
 		flags.push('--preset=desktop');
 	}
 
-	const result = spawnSync('npx', flags, { shell: process.platform === 'win32', stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
+	// Sans interpréteur de commandes : une adresse contenant « & » ou « | » ne peut pas lancer d'autre commande.
+	const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+	const result = spawnSync(npx, flags, { shell: false, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
 	if (!existsSync(file)) {
 		if (result.stderr) {
 			console.error(result.stderr.split('\n').slice(-5).join('\n'));

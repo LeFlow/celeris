@@ -304,7 +304,9 @@ final class BrowserCache
 			$lines[] = '<IfModule mod_headers.c>';
 			foreach (self::TYPES as [$extensions, $age]) {
 				$lines[] = "\t<FilesMatch \"\\.(" . implode('|', $extensions) . ')$">';
-				$lines[] = "\t\tHeader set Cache-Control \"public, max-age=" . $age . '"';
+				// Sans « public » : une réponse protégée par une authentification HTTP ne doit pas être
+				// gardée par un cache partagé (proxy, CDN) pour d'autres visiteurs.
+				$lines[] = "\t\tHeader set Cache-Control \"max-age=" . $age . '"';
 				$lines[] = "\t</FilesMatch>";
 			}
 			$lines[] = '</IfModule>';

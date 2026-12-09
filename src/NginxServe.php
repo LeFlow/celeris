@@ -95,7 +95,7 @@ final class NginxServe
 			return ['state' => 'info', 'label' => $label, 'detail' => __('The home page has no cached copy (excluded, or not cacheable): the rules cannot be checked with it.', 'celeris-cache')];
 		}
 
-		$response = wp_remote_get($url, $args + ['headers' => [PageCache::PROBE_HEADER => '1']]);
+		$response = wp_remote_get($url, $args + ['headers' => [PageCache::PROBE_HEADER => Config::internalKey()]]);
 
 		if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
 			$error = is_wp_error($response) ? $response->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code($response);

@@ -131,7 +131,8 @@ final class Settings
 			'lifespan_hours'         => 10,
 			'cache_mobile_separate'  => false,
 			'cache_serve_stale'      => false,
-			'debug_header'           => true,
+			// Désactivés par défaut (1.36.0) : la section Diagnostic les obtient avec la clé du site.
+			'debug_header'           => false,
 			'browser_cache'          => true,
 			'apache_direct'          => false,
 			'nginx_direct'           => false,
