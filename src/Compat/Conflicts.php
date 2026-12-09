@@ -38,6 +38,9 @@ final class Conflicts
 	/** Nombre maximal d'éléments examinés par dossier. */
 	private const MAX_ENTRIES = 200;
 
+	/** Éléments lus au plus par détection, tous dossiers confondus (un cache de millions de fichiers reste rapide). */
+	private const MAX_READS = 20000;
+
 	/**
 	 * Signes d'un autre outil de cache ou d'optimisation actif.
 	 *
@@ -150,8 +153,9 @@ final class Conflicts
 			return [];
 		}
 
-		$own   = basename(untrailingslashit(\Celeris\Config::cacheDir()));
-		$times = [];
+		$own    = basename(untrailingslashit(\Celeris\Config::cacheDir()));
+		$times  = [];
+		$budget = self::MAX_READS;
 
 		foreach (array_slice((array) scandir($root), 0, self::MAX_ENTRIES) as $name) {
 			$name = (string) $name;
@@ -159,7 +163,7 @@ final class Conflicts
 				continue;
 			}
 
-			$times[$name] = self::latestTime($root . '/' . $name, 2);
+			$times[$name] = self::latestTime($root . '/' . $name, 2, $budget);
 		}
 
 		ksort($times);
@@ -170,8 +174,9 @@ final class Conflicts
 	/**
 	 * Date de modification la plus récente du dossier et de ses éléments, sur quelques niveaux.
 	 */
-	private static function latestTime(string $dir, int $depth): int
+	private static function latestTime(string $dir, int $depth, int &$budget): int
 	{
+		--$budget;
 		$latest  = (int) @filemtime($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dossier supprimé entre-temps.
 		$entries = @scandir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dossier illisible : ignoré.
 		if (!is_array($entries)) {
@@ -182,9 +187,14 @@ final class Conflicts
 			if ($name === '.' || $name === '..') {
 				continue;
 			}
+			// Lectures épuisées : la date connue suffit (même ordre de lecture à chaque détection).
+			if ($budget <= 0) {
+				break;
+			}
+			--$budget;
 
 			$path   = $dir . '/' . $name;
-			$latest = max($latest, $depth > 0 && is_dir($path) ? self::latestTime($path, $depth - 1) : (int) @filemtime($path)); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- élément supprimé entre-temps.
+			$latest = max($latest, $depth > 0 && is_dir($path) ? self::latestTime($path, $depth - 1, $budget) : (int) @filemtime($path)); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- élément supprimé entre-temps.
 		}
 
 		return $latest;

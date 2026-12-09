@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.62.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Nettoyage de la base : les révisions des contenus d'une extension désactivée ou d'un type protégé (commandes…) ne sont plus supprimées.
+- La recherche d'autres outils de cache reste rapide même avec un très gros dossier `wp-content/cache/`.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.61.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

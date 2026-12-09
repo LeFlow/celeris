@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.61.0
+- **Version :** 1.62.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -312,6 +312,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.62.0
+
+Constats informatifs de l'audit indépendant de la 1.46.0 :
+
+- Nettoyage de la base, révisions (I-09) : seules sont supprimées les révisions des contenus que le nettoyage peut toucher (type déclaré par WordPress ou une extension active, hors types protégés comme les commandes, filtre `celeris_db_protected_post_types`), ou dont le contenu n'existe plus. Les révisions des contenus d'une extension désactivée sont gardées, comme ces contenus eux-mêmes. Vérifié sur quatre cas.
+- Détection des autres outils de cache (I-13) : 20 000 lectures au plus par détection, tous dossiers de `wp-content/cache/` confondus, au lieu de plusieurs millions possibles. Mesuré : 0,7 s pour un dossier de 24 000 fichiers.
+- I-14 (vidages ciblés déclenchés par des visiteurs) : pas de changement ; WordPress refuse déjà un commentaire posté moins de 15 secondes après le précédent.
 
 ### 1.61.0
 

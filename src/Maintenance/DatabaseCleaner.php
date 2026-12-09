@@ -477,12 +477,20 @@ final class DatabaseCleaner
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * Révisions, hors sauvegardes automatiques (modifications non enregistrées en cours).
-	 * Toujours utilisé dans $wpdb->prepare() : les % littéraux sont doublés.
+	 * Révisions, hors sauvegardes automatiques (modifications non enregistrées en cours), des
+	 * seuls contenus que le nettoyage peut toucher (type déclaré par WordPress ou une extension
+	 * active, hors commandes), ou dont le contenu n'existe plus.
+	 * Toujours utilisé dans $wpdb->prepare() : les % littéraux sont doublés. Lectures seulement
+	 * (la suppression se fait ensuite par identifiants) : la sous-requête sur la même table est permise.
 	 */
 	private static function revisionsWhere(): string
 	{
-		return "post_type = 'revision' AND post_name NOT LIKE '%%-autosave-v%%'";
+		global $wpdb;
+
+		return "post_type = 'revision' AND post_name NOT LIKE '%%-autosave-v%%' AND (
+			{$wpdb->posts}.post_parent IN (SELECT parent.ID FROM {$wpdb->posts} AS parent WHERE parent.post_type IN (" . self::cleanableTypesSql() . ') AND parent.post_type NOT IN (' . self::protectedTypesSql() . "))
+			OR NOT EXISTS (SELECT 1 FROM {$wpdb->posts} AS gone WHERE gone.ID = {$wpdb->posts}.post_parent)
+		)";
 	}
 
 	/**
