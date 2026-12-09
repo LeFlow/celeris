@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.21.1
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Assistant de compatibilité réparé. Depuis la 1.15.0, pendant son analyse, aucun script n'était retardé : il comparait deux affichages identiques, concluait toujours « rien à garder » et notait à tort les recettes activées comme vérifiées sur le site (ce qui masquait l'avertissement « version plus récente que celle vérifiée »). L'analyse retarde de nouveau les scripts comme pour un visiteur.
+- Les pages analysées ne sont toujours jamais mises en cache.
+- À faire après la mise à jour : relancer l'assistant si des recettes ont été marquées comme vérifiées depuis la 1.15.0.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun pour les visiteurs : seul le mode analyse de l'assistant change.
+
+---
+
 ## 1.21.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

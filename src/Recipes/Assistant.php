@@ -87,10 +87,11 @@ final class Assistant
 		add_action('init', static fn() => wp_set_current_user(0), -PHP_INT_MAX);
 		add_filter('show_admin_bar', '__return_false', PHP_INT_MAX);
 
-		// Jamais mise en cache, et affichable dans le cadre de l'écran de Celeris.
-		if (!defined('DONOTCACHEPAGE')) {
-			define('DONOTCACHEPAGE', true);
-		}
+		// Jamais mise en cache (l'adresse porte déjà un paramètre, qui contourne le cache), et affichable
+		// dans le cadre de l'écran de Celeris. Pas de DONOTCACHEPAGE : l'optimiseur y verrait une page
+		// personnelle et ne retarderait plus aucun script, l'analyse ne comparerait alors rien. Une page
+		// réellement personnelle (panier…) le définit elle-même, comme pour un visiteur.
+		add_filter('celeris_cache_store_page', '__return_false', PHP_INT_MAX);
 		add_action('send_headers', [self::class, 'allowFrame'], PHP_INT_MAX);
 		add_filter('wp_headers', [self::class, 'filterHeaders'], PHP_INT_MAX);
 
