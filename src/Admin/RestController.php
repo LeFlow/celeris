@@ -88,6 +88,16 @@ final class RestController
 		}
 	}
 
+	/**
+	 * Paramètre texte : une valeur non scalaire (tableau…) donne une chaîne vide, jamais « Array ».
+	 */
+	private static function text(\WP_REST_Request $request, string $name): string
+	{
+		$value = $request->get_param($name);
+
+		return is_scalar($value) ? (string) $value : '';
+	}
+
 	public static function status(): \WP_REST_Response
 	{
 		return new \WP_REST_Response(Status::collect());
@@ -383,7 +393,7 @@ final class RestController
 	 */
 	public static function purge(\WP_REST_Request $request): \WP_REST_Response
 	{
-		$url = trim((string) $request->get_param('url'));
+		$url = trim(self::text($request, 'url'));
 
 		if ($url === '') {
 			Purger::purgeAll();
@@ -404,12 +414,12 @@ final class RestController
 
 	public static function pages(\WP_REST_Request $request): \WP_REST_Response
 	{
-		return new \WP_REST_Response(Inspector::pages(trim((string) $request->get_param('search'))));
+		return new \WP_REST_Response(Inspector::pages(trim(self::text($request, 'search'))));
 	}
 
 	public static function diagnose(\WP_REST_Request $request): \WP_REST_Response
 	{
-		return new \WP_REST_Response(Inspector::diagnose((string) $request->get_param('url')));
+		return new \WP_REST_Response(Inspector::diagnose(self::text($request, 'url')));
 	}
 
 	/**
@@ -456,7 +466,7 @@ final class RestController
 	 */
 	public static function cleanDatabase(\WP_REST_Request $request): \WP_REST_Response
 	{
-		$items = array_values(array_intersect(DatabaseCleaner::ITEMS, array_map('strval', (array) $request->get_param('items'))));
+		$items = array_values(array_intersect(DatabaseCleaner::ITEMS, array_map('strval', array_filter((array) $request->get_param('items'), 'is_scalar'))));
 
 		if ($items === []) {
 			return new \WP_REST_Response(['message' => __('Select at least one item to clean.', 'celeris-cache')], 400);

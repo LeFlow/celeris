@@ -3071,3 +3071,6 @@ msgstr "images WebP"
 #, php-format
 msgid "Celeris: the nginx rules of the site are missing or date from before version 1.58.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found."
 msgstr "Celeris : les règles nginx du site manquent ou datent d’avant la version 1.58.0 (%s). Recopiez les extraits nginx de la section Cache dans la configuration nginx du site, rechargez nginx (ou demandez-le à votre hébergeur), puis cliquez sur « Vérifier les règles nginx » dans la section Cache : ce message disparaît dès que les règles sont trouvées."
+
+msgid "Automatic cleanup deletes data permanently: set it yourself in the Database section if you want it."
+msgstr "Le nettoyage automatique supprime des données définitivement : réglez-le vous-même dans la section Base de données si vous le souhaitez."

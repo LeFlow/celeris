@@ -44,6 +44,11 @@ final class Urls
 			return false;
 		}
 
+		// « hote:8080:8080 » : parse_url() laisse un port dans l'hôte, retiré ensuite par normalizeHost().
+		if (str_contains((string) ($parts['host'] ?? ''), ':')) {
+			return false;
+		}
+
 		return Engine\Request::normalizeHost((string) ($parts['host'] ?? '')) === Config::host()
 			&& ($parts['port'] ?? null) === ($home['port'] ?? null);
 	}

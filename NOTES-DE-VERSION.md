@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.61.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Arrêter » le préchargement laisse finir proprement le lot en cours ; aucun second lot ne démarre en parallèle.
+- L'aperçu de l'import WP Rocket indique que son nettoyage automatique de la base n'est pas repris.
+- Petites corrections de robustesse dans l'administration.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.60.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -318,31 +318,12 @@ final class RocketImport
 
 	private function database(): void
 	{
-		if (!$this->has('schedule_automatic_cleanup')) {
-			return;
+		// Suppressions définitives : jamais reprises d'un fichier importé (SettingsTransfer::KEPT_ON_IMPORT),
+		// donc annoncées comme non reprises plutôt que dans les réglages importés.
+		$this->skipIfActive('schedule_automatic_cleanup', __('Automatic cleanup deletes data permanently: set it yourself in the Database section if you want it.', 'celeris-cache'));
+		foreach (['automatic_cleanup_frequency', 'database_revisions', 'database_auto_drafts', 'database_trashed_posts', 'database_spam_comments', 'database_trashed_comments', 'database_all_transients'] as $option) {
+			$this->handled[$option] = true;
 		}
-
-		if (!$this->on('schedule_automatic_cleanup')) {
-			$this->set('schedule_automatic_cleanup', 'db_auto', 'off', __('Automatic database cleanup', 'celeris-cache'), __('disabled', 'celeris-cache'), '');
-			return;
-		}
-
-		$frequency = strtolower((string) ($this->rocket['automatic_cleanup_frequency'] ?? 'weekly'));
-		$schedule  = in_array($frequency, ['daily', (string) DAY_IN_SECONDS], true) ? 'daily' : 'weekly';
-		$note      = in_array($frequency, ['monthly', (string) MONTH_IN_SECONDS], true) ? __('Monthly does not exist in Celeris: weekly instead.', 'celeris-cache') : '';
-
-		$items = [];
-		foreach (['database_revisions' => 'revisions', 'database_auto_drafts' => 'auto_drafts', 'database_trashed_posts' => 'trashed_posts', 'database_spam_comments' => 'spam_comments', 'database_trashed_comments' => 'trashed_comments', 'database_all_transients' => 'expired_transients'] as $option => $item) {
-			if ($this->on($option)) {
-				$items[] = $item;
-			}
-		}
-		if ($this->on('database_all_transients')) {
-			$note = trim($note . ' ' . __('Celeris only deletes expired transients (deleting all of them can slow down the site).', 'celeris-cache'));
-		}
-
-		$this->set('schedule_automatic_cleanup', 'db_auto', $schedule, __('Automatic database cleanup', 'celeris-cache'), $schedule === 'daily' ? __('daily', 'celeris-cache') : __('weekly', 'celeris-cache'), $note);
-		$this->set('schedule_automatic_cleanup', 'db_auto_items', $items, __('Items cleaned automatically', 'celeris-cache'), $items === [] ? '—' : implode(', ', $items), '');
 
 		if ($this->on('database_optimize_tables')) {
 			$this->skip('database_optimize_tables', __('In Celeris, optimizing the tables stays manual (Maintenance section): it can lock a table for a while.', 'celeris-cache'));

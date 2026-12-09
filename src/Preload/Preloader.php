@@ -245,7 +245,8 @@ final class Preloader
 		delete_option(self::FULL_OPTION);
 		Queue::clear();
 		wp_clear_scheduled_hook(self::CRON_HOOK);
-		delete_option(self::LOCK);
+		// Verrou gardé : un lot en cours s'arrête de lui-même (file vide) et le libère ; effacé ici,
+		// un nouveau lot pourrait démarrer pendant qu'il tourne encore. Un verrou expiré est repris.
 	}
 
 	/**
