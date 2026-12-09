@@ -522,6 +522,18 @@ final class Page
 				__('One path per line, relative to the site root; * matches anything. Cache exclusions (cart, checkout, account…), administration and URLs with parameters are always excluded.', 'celeris-cache'),
 				"/my-action/*\n/logout/"
 			);
+			$unconverted = \Celeris\Preload\LinkPreload::unconvertedPatterns();
+			if ($unconverted !== []) :
+				?>
+				<p class="cel-notice-inline">
+					<span class="dashicons dashicons-warning"></span>
+					<?php
+					/* translators: %s: list of cache exclusion patterns. */
+					echo esc_html(sprintf(__('These cache exclusions are too complex to be applied to link preloading, so their pages may be preloaded: %s. Add them to the list below in the form /path/*.', 'celeris-cache'), implode(', ', $unconverted)));
+					?>
+				</p>
+				<?php
+			endif;
 			?>
 		</div>
 		<?php

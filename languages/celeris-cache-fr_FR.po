@@ -3045,3 +3045,7 @@ msgstr "« Emplacement du client par défaut » vaut « Géolocaliser » : les p
 
 msgid "Celeris: this server refused the browser cache rules (error 500). The previous .htaccess file has been restored at once and the option has been disabled."
 msgstr "Celeris : ce serveur a refusé les règles du cache navigateur (erreur 500). L’ancien fichier .htaccess a été remis aussitôt et l’option a été désactivée."
+
+#, php-format
+msgid "These cache exclusions are too complex to be applied to link preloading, so their pages may be preloaded: %s. Add them to the list below in the form /path/*."
+msgstr "Ces exclusions du cache sont trop complexes pour s’appliquer au préchargement des liens, leurs pages peuvent donc être préchargées : %s. Ajoutez-les à la liste ci-dessous sous la forme /chemin/*."

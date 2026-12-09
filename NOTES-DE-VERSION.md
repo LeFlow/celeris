@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.59.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Mesure des visiteurs : les envois pour des pages qui n'existent pas sont ignorés, et une page seule ne peut plus remplir le quota du jour.
+- Préchargement des liens :
+  - plus d'exclusions du cache s'appliquent aussi au préchargement ;
+  - celles qui ne peuvent pas s'y appliquer sont nommées dans la section, pour les ajouter à la main.
+
+### Nouveaux réglages
+
+Aucun. Nouveau filtre `celeris_vitals_path_daily_limit` (500 par défaut).
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.58.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

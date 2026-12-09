@@ -26,6 +26,9 @@ final class Store
 	/** Nombre maximal de mesures enregistrées par jour (protection contre les abus). */
 	public const DAILY_LIMIT = 5000;
 
+	/** Mesures enregistrées par jour pour une même page : une page ne prend pas tout le quota. */
+	public const PATH_DAILY_LIMIT = 500;
+
 	/** Nombre minimal de mesures pour retenir l'image LCP d'une page. */
 	public const LCP_MIN_SAMPLES = 5;
 
@@ -113,6 +116,15 @@ final class Store
 			return false;
 		}
 
+		/**
+		 * Nombre maximal de mesures enregistrées par jour pour une même page.
+		 *
+		 * @param int $limit
+		 */
+		if (self::countPathDay(md5($sample['path']), $today) >= (int) apply_filters('celeris_vitals_path_daily_limit', self::PATH_DAILY_LIMIT)) {
+			return false;
+		}
+
 		$ok = $wpdb->insert(
 			self::table(),
 			[
@@ -129,6 +141,17 @@ final class Store
 		);
 
 		return $ok !== false;
+	}
+
+	/**
+	 * Mesures enregistrées un jour donné pour une page (index sur la page et le jour).
+	 */
+	private static function countPathDay(string $pathHash, string $day): int
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
+		return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . self::table() . ' WHERE path_hash = %s AND day = %s', $pathHash, $day));
 	}
 
 	/**

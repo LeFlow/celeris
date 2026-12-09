@@ -46,6 +46,11 @@ final class Beacon
 
 	public static function routes(): void
 	{
+		// Mesure désactivée : route absente (404), rien à recevoir.
+		if (!self::enabled()) {
+			return;
+		}
+
 		// Route publique : les pages en cache ne peuvent pas contenir de jeton valable.
 		register_rest_route(
 			\Celeris\Admin\RestController::NAMESPACE,
@@ -119,11 +124,41 @@ final class Beacon
 		$data   = json_decode($body, true, 4);
 		$sample = is_array($data) ? self::sample($data) : null;
 
-		if ($sample !== null) {
+		if ($sample !== null && self::knownPath($sample['path'])) {
 			Store::add($sample);
 		}
 
 		return new \WP_REST_Response(null, 204);
+	}
+
+	/**
+	 * Chemin d'une vraie page du site : copie présente dans le cache, accueil, ou contenu
+	 * reconnu par WordPress. Un envoi forgé avec des chemins inventés ne remplit ni le
+	 * quota du jour ni le rapport.
+	 */
+	private static function knownPath(string $path): bool
+	{
+		$normalized = \Celeris\Engine\Request::normalizePath($path);
+		if ($normalized === null) {
+			return false;
+		}
+
+		$base = untrailingslashit(Config::homePath());
+		$rest = substr($normalized, strlen($base));
+		if (trim($rest, '/') === '') {
+			return true;
+		}
+
+		$dir = rtrim(Config::hostCacheDir(), '/') . rtrim($normalized, '/') . '/index';
+		foreach (['', '-https'] as $https) {
+			foreach (['', '-mobile'] as $mobile) {
+				if (is_file($dir . $https . $mobile . '.html') || is_file($dir . $https . $mobile . '.noindex.html')) {
+					return true;
+				}
+			}
+		}
+
+		return url_to_postid(home_url($rest)) > 0;
 	}
 
 	/**

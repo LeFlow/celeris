@@ -84,8 +84,7 @@ final class LinkPreload
 		$settings = Settings::get();
 
 		foreach (array_merge(Config::automaticExcludedPaths(), $settings['excluded_paths']) as $pattern) {
-			$path = self::toUrlPattern((string) $pattern);
-			if ($path !== null) {
+			foreach (self::toUrlPatterns((string) $pattern) ?? [] as $path) {
 				$paths[] = $path;
 			}
 		}
@@ -95,6 +94,60 @@ final class LinkPreload
 		}
 
 		return array_values(array_unique($paths));
+	}
+
+	/**
+	 * Exclusions du cache qui ne peuvent pas être converties en motifs d'URL : leurs pages
+	 * peuvent être préchargées (signalé dans l'administration).
+	 *
+	 * @return list<string>
+	 */
+	public static function unconvertedPatterns(): array
+	{
+		$ignored = [];
+		foreach (array_merge(Config::automaticExcludedPaths(), Settings::get()['excluded_paths']) as $pattern) {
+			if (self::toUrlPatterns((string) $pattern) === null) {
+				$ignored[] = (string) $pattern;
+			}
+		}
+
+		return array_values(array_unique($ignored));
+	}
+
+	/**
+	 * Motifs d'URL d'une exclusion du cache, ou null si elle ne peut pas être convertie.
+	 * Ancres ^ et $ retirées (les exclusions s'appliquent au chemin entier) ; groupes
+	 * d'alternatives sans imbrication développés : « /(panier|cart)/.* » donne « /panier/* »
+	 * et « /cart/* » (64 motifs au plus).
+	 *
+	 * @return list<string>|null
+	 */
+	private static function toUrlPatterns(string $regex): ?array
+	{
+		$regex   = (string) preg_replace(['#^\^#', '#(?<!\\\\)\$$#'], '', $regex);
+		$pending = [$regex];
+		$done    = [];
+
+		while ($pending !== []) {
+			$current = array_pop($pending);
+			if (preg_match('#\((?:\?:)?([^()]*\|[^()]*)\)(?![?*+{])#', $current, $group, PREG_OFFSET_CAPTURE) === 1) {
+				foreach (explode('|', $group[1][0]) as $alternative) {
+					$pending[] = substr($current, 0, $group[0][1]) . $alternative . substr($current, $group[0][1] + strlen($group[0][0]));
+				}
+				if (count($pending) + count($done) > 64) {
+					return null;
+				}
+				continue;
+			}
+
+			$path = self::toUrlPattern($current);
+			if ($path === null) {
+				return null;
+			}
+			$done[] = $path;
+		}
+
+		return array_values(array_unique($done));
 	}
 
 	/**

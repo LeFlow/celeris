@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.58.0
+- **Version :** 1.59.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -285,6 +285,7 @@ php languages/compile-mo.php
 | `celeris_cache_global_options` / `celeris_cache_global_option_prefixes` | Options qui vident tout le cache. |
 | `celeris_optimize_page` | Désactiver les optimisations sur une page. |
 | `celeris_scripts_optimize_page` | Désactiver scripts différés et retardés sur une page (jamais appelé pour une page personnelle, déjà exclue). |
+| `celeris_vitals_path_daily_limit` | Nombre maximal de mesures des visiteurs enregistrées par jour pour une même page (500 par défaut), dans la limite du jour (`celeris_vitals_daily_limit`, 5000). |
 | `celeris_status_checks` | Contrôles ajoutés à l'état de l'installation (tableau de bord), chacun `key`, `label`, `ok`, `help` ; utilisé par le module WooCommerce (géolocalisation). Ils ne changent pas l'état du cache de pages. |
 | `celeris_delay_js_exclusions` | Mots-clés des scripts jamais retardés, ajoutés par les modules pour l'affichage sans interaction (désactivables : « Retarder aussi les scripts gardés par les modules de compatibilité »). Second argument : HTML de la page traitée, pour limiter une exclusion aux pages qui en ont besoin ; chaîne vide dans l'administration (liste de toutes les exclusions possibles). |
 | `celeris_consent_script` | Script reconnu comme celui d'une bannière de consentement, jamais retardé (booléen, adresse, identifiant). |
@@ -311,6 +312,13 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.59.0
+
+Constats faibles de l'audit indépendant de la 1.46.0 :
+
+- Mesures des visiteurs (F-05) : la route d'envoi n'existe que si la mesure est activée (404 sinon) ; une mesure n'est enregistrée que pour une vraie page du site (copie présente dans le cache, accueil ou contenu reconnu par WordPress, `Beacon::knownPath()`), et une même page ne prend pas plus de 500 mesures par jour (filtre `celeris_vitals_path_daily_limit`). Un envoi forgé avec des chemins inventés ne remplit plus le quota du jour ni le rapport. Vérifié : route 404 puis 204, chemins réels acceptés, chemins inventés et `..` refusés, limite par page.
+- Préchargement des liens (F-23) : les exclusions du cache avec ancres (`^…$`) ou groupes d'alternatives (`/(panier|cart)/.*`) sont converties en motifs d'URL (un motif par alternative, 64 au plus) au lieu d'être ignorées ; celles qui restent impossibles à convertir (classes de caractères, répétitions…) sont nommées sous la liste « Ne jamais précharger ces liens ». Vérifié sur 8 motifs et à l'affichage.
 
 ### 1.58.0
 
