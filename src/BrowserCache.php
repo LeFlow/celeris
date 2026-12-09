@@ -169,16 +169,22 @@ final class BrowserCache
 		}
 
 		// Garde-fou : une règle que ce serveur refuse rend tout le site inaccessible (erreur 500).
-		// Avec les pages servies par Apache (règles de réécriture), l'accueil est demandé tout de
-		// suite ; en cas d'erreur, l'ancien .htaccess est remis et le réglage désactivé.
-		if ($block !== '' && str_contains($block, 'RewriteCond') && self::breaksSite()) {
+		// Après toute écriture du bloc (service par Apache, cache navigateur seul : un hébergeur peut
+		// interdire les directives Header), l'accueil est demandé tout de suite ; en cas d'erreur,
+		// l'ancien .htaccess est remis et le réglage en cause désactivé.
+		if ($block !== '' && self::breaksSite()) {
 			if (!self::writeFile($file, $current)) {
 				file_put_contents($file, $current, LOCK_EX);
 			}
-			$settings                  = Settings::get();
-			$settings['apache_direct'] = false;
+			$settings = Settings::get();
+			$serving  = str_contains($block, 'RewriteCond');
+			if ($serving) {
+				$settings['apache_direct'] = false;
+			} else {
+				$settings['browser_cache'] = false;
+			}
 			update_option(Settings::OPTION, $settings);
-			set_transient(self::REVERTED_TRANSIENT, 1, DAY_IN_SECONDS);
+			set_transient(self::REVERTED_TRANSIENT, $serving ? 'apache' : 'browser', DAY_IN_SECONDS);
 
 			return 'reverted';
 		}

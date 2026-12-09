@@ -3042,3 +3042,6 @@ msgstr "WooCommerce : géolocalisation incompatible avec le cache de pages"
 
 msgid "“Default customer location” is set to “Geolocate”: prices and taxes calculated for the country of the first visitor would be shown to everyone. Choose “Geolocate (with page caching support)” in WooCommerce › Settings › General."
 msgstr "« Emplacement du client par défaut » vaut « Géolocaliser » : les prix et taxes calculés pour le pays du premier visiteur seraient montrés à tous. Choisissez « Géolocaliser (avec prise en charge de la mise en cache des pages) » dans WooCommerce › Réglages › Général."
+
+msgid "Celeris: this server refused the browser cache rules (error 500). The previous .htaccess file has been restored at once and the option has been disabled."
+msgstr "Celeris : ce serveur a refusé les règles du cache navigateur (erreur 500). L’ancien fichier .htaccess a été remis aussitôt et l’option a été désactivée."

@@ -84,6 +84,24 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.57.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Si le serveur refuse les règles du cache navigateur écrites dans `.htaccess` (erreur 500), Celeris remet aussitôt l'ancien fichier, désactive « Cache navigateur » et l'explique dans l'administration. Jusqu'ici, seul le service des pages par Apache était protégé ainsi.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.56.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

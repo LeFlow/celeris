@@ -484,7 +484,10 @@ final class Admin
 			return;
 		}
 
-		if (get_transient(\Celeris\BrowserCache::REVERTED_TRANSIENT)) {
+		$reverted = get_transient(\Celeris\BrowserCache::REVERTED_TRANSIENT);
+		if ($reverted === 'browser') {
+			self::notice('error', __('Celeris: this server refused the browser cache rules (error 500). The previous .htaccess file has been restored at once and the option has been disabled.', 'celeris-cache'));
+		} elseif ($reverted) {
 			self::notice(
 				'error',
 				__('Celeris: this server refused the rules that serve cached pages with Apache (error 500). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before.', 'celeris-cache')
