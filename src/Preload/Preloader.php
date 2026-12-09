@@ -477,8 +477,14 @@ final class Preloader
 		}
 		update_option(self::KICK_OPTION, $now, false);
 
+		// Clé envoyée seulement au site lui-même (adresse de l'API filtrable) : sinon, la tâche planifiée suffit.
+		$url = rest_url('celeris/v1/preload/run');
+		if (!\Celeris\Urls::isOwnUrl($url, true)) {
+			return;
+		}
+
 		wp_remote_post(
-			rest_url('celeris/v1/preload/run'),
+			$url,
 			[
 				'blocking'   => false,
 				'timeout'    => 0.01,
@@ -652,6 +658,9 @@ final class Preloader
 		if (!\Celeris\Urls::isOwnUrl($url)) {
 			return ['result' => [Queue::SKIPPED, 'invalid-url']];
 		}
+
+		// Schéma de l'adresse du site : la clé interne n'est jamais envoyée en clair vers un site en https.
+		$url = set_url_scheme($url, (string) wp_parse_url(home_url(), PHP_URL_SCHEME));
 
 		$request = Request::forUrl($url, $config, $mobile);
 		if ($request === null) {

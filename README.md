@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.41.0
+- **Version :** 1.42.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,16 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.42.0
+
+Robustesse et secrets (audit indépendant du 9 décembre 2026) :
+
+- Clés (lancement du préchargement, clé interne) envoyées seulement au site lui-même, avec le schéma de son adresse (`Urls::isOwnUrl($url, true)`) : lancement du préchargement vers `rest_url()` (filtrable), contrôle des règles nginx, diagnostic ; pages préchargées demandées avec le schéma du site (`set_url_scheme`), jamais en clair vers un site en https (X-02).
+- Dossiers du cache : un `index.php` vide dans chaque dossier créé (`PageCache::makeDir()`), pour qu'un serveur qui affiche le contenu des dossiers ne liste ni les adresses en cache, ni les fichiers `.headers`, `.nonces` et `.noindex.html` ; il n'est jamais supprimé seul par le nettoyage des pages expirées, qui retire le dossier quand il ne reste que lui (X-03).
+- Fichiers PHP générés (configuration, drop-in) : temporaire terminé par `.tmp.php` (exécuté et non affiché s'il restait, X-04) et droits sans écriture du groupe ni des autres, même si `FS_CHMOD_FILE` le permet (C-06).
+- Capture de la page (`PageCache::capture()`) : une erreur pendant l'analyse ou l'écriture (filtre d'une extension qui lève une exception) laisse la page envoyée telle quelle, sans l'enregistrer ; avant, page blanche (vérifié par essai) (C-07).
+- Parcours de dossiers (pages expirées, pages à jetons, statistiques) : un dossier supprimé en même temps par un vidage n'arrête plus la tâche horaire (F-12).
 
 ### 1.41.0
 

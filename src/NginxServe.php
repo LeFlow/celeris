@@ -72,6 +72,10 @@ final class NginxServe
 		}
 
 		$url  = home_url('/');
+		if (!Urls::isOwnUrl($url, true)) {
+			/* translators: %s: error message or HTTP status. */
+			return ['state' => 'info', 'label' => $label, 'detail' => sprintf(__('The site could not request its home page (%s): the rules cannot be checked from here. Use the Diagnostic section from your browser.', 'celeris-cache'), $url)];
+		}
 		$args = [
 			'timeout'     => 10,
 			'redirection' => 0,

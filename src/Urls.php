@@ -25,8 +25,13 @@ final class Urls
 	 * pages analysées) : sans lui, une adresse du même domaine sur un autre port
 	 * (« https://site:6379/ ») faisait interroger un autre service du serveur.
 	 */
-	public static function isOwnUrl(string $url): bool
+	public static function isOwnUrl(string $url, bool $sameScheme = false): bool
 	{
+		// Requête qui porte un secret : même schéma que l'adresse du site (jamais en clair vers un site en https).
+		if ($sameScheme && strtolower((string) wp_parse_url($url, PHP_URL_SCHEME)) !== strtolower((string) wp_parse_url(home_url(), PHP_URL_SCHEME))) {
+			return false;
+		}
+
 		$parts = wp_parse_url($url);
 		$home  = wp_parse_url(home_url());
 

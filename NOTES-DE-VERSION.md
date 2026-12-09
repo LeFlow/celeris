@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.42.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Les clés de Celeris ne sont plus jamais envoyées ailleurs qu'au site lui-même, ni en clair vers un site en https.
+- Les dossiers du cache ne peuvent plus être listés depuis le navigateur, quel que soit le serveur.
+- Une extension qui provoque une erreur pendant la mise en cache ne fait plus afficher une page blanche : la page s'affiche, simplement sans être mise en cache.
+- Le nettoyage horaire ne s'arrête plus quand il croise un vidage du cache.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.41.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

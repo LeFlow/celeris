@@ -130,23 +130,28 @@ final class Filesystem
 		$limit   = time() - $seconds;
 		$deleted = 0;
 
-		$iterator = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-			\RecursiveIteratorIterator::CHILD_FIRST
-		);
+		try {
+			$iterator = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+				\RecursiveIteratorIterator::CHILD_FIRST
+			);
 
-		foreach ($iterator as $item) {
-			/** @var \SplFileInfo $item */
-			if ($item->isFile() && $item->getMTime() < $limit) {
-				unlink($item->getPathname());
-				++$deleted;
-			} elseif ($item->isDir() && !$item->isLink()) {
-				// Supprime le dossier s'il est devenu vide.
-				$children = scandir($item->getPathname());
-				if ($children !== false && count($children) === 2) {
-					rmdir($item->getPathname());
+			foreach ($iterator as $item) {
+				/** @var \SplFileInfo $item */
+				if ($item->isFile() && $item->getFilename() !== 'index.php' && $item->getMTime() < $limit) {
+					@unlink($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- suppression concurrente possible.
+					++$deleted;
+				} elseif ($item->isDir() && !$item->isLink()) {
+					// Supprime le dossier s'il est devenu vide (seul son index.php de protection reste).
+					$children = @scandir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					if ($children !== false && array_diff($children, ['.', '..', 'index.php']) === []) {
+						@unlink($item->getPathname() . '/index.php'); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+						@rmdir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					}
 				}
 			}
+		} catch (\UnexpectedValueException $error) {
+			// Dossier supprimé pendant le parcours (vidage simultané) : la suite attend le prochain passage.
 		}
 
 		return $deleted;
@@ -166,13 +171,17 @@ final class Filesystem
 		$limit = time() - $seconds;
 		$count = 0;
 
-		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+		try {
+			$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
 
-		foreach ($iterator as $item) {
-			/** @var \SplFileInfo $item */
-			if ($item->isFile() && str_ends_with($item->getFilename(), '.html') && $item->getMTime() < $limit) {
-				++$count;
+			foreach ($iterator as $item) {
+				/** @var \SplFileInfo $item */
+				if ($item->isFile() && str_ends_with($item->getFilename(), '.html') && $item->getMTime() < $limit) {
+					++$count;
+				}
 			}
+		} catch (\UnexpectedValueException $error) {
+			// Dossier supprimé pendant le parcours.
 		}
 
 		return $count;
@@ -195,9 +204,14 @@ final class Filesystem
 		$limit   = time() - $seconds;
 		$deleted = 0;
 
-		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+		try {
+			$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+			$items    = iterator_to_array($iterator, false);
+		} catch (\UnexpectedValueException $error) {
+			return 0;
+		}
 
-		foreach ($iterator as $item) {
+		foreach ($items as $item) {
 			/** @var \SplFileInfo $item */
 			$marker = $item->getPathname();
 			if (!$item->isFile() || !str_ends_with($marker, '.nonces')) {
@@ -233,18 +247,22 @@ final class Filesystem
 			return $stats;
 		}
 
-		$iterator = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
-		);
+		try {
+			$iterator = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+			);
 
-		foreach ($iterator as $item) {
-			/** @var \SplFileInfo $item */
-			if ($item->isFile()) {
-				$stats['bytes'] += $item->getSize();
-				if (str_ends_with($item->getFilename(), '.html')) {
-					++$stats['files'];
+			foreach ($iterator as $item) {
+				/** @var \SplFileInfo $item */
+				if ($item->isFile()) {
+					$stats['bytes'] += $item->getSize();
+					if (str_ends_with($item->getFilename(), '.html')) {
+						++$stats['files'];
+					}
 				}
 			}
+		} catch (\UnexpectedValueException $error) {
+			// Dossier supprimé pendant le parcours : chiffres partiels.
 		}
 
 		return $stats;

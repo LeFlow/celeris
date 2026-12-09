@@ -236,6 +236,19 @@ final class PageCache
 	 */
 	public function capture(string $buffer, int $phase): string
 	{
+		// Une erreur pendant l'analyse ou l'écriture (filtre d'une extension, disque) ne doit jamais
+		// faire perdre la page au visiteur : elle est envoyée telle quelle, sans être enregistrée.
+		try {
+			return $this->captureBuffer($buffer, $phase);
+		} catch (\Throwable $error) {
+			$this->targetFile = null;
+
+			return $buffer;
+		}
+	}
+
+	private function captureBuffer(string $buffer, int $phase): string
+	{
 		if (($phase & PHP_OUTPUT_HANDLER_CLEAN) !== 0) {
 			// ob_end_clean / ob_get_clean : le tampon est fermé sans être envoyé
 			// (téléchargement de fichier, etc.) : rien à enregistrer.
@@ -1072,7 +1085,10 @@ final class PageCache
 	 */
 	public static function writeAtomic(string $file, string $data): bool
 	{
-		$tmp = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
+		// Fichier PHP (configuration, drop-in) : le temporaire se termine aussi par .php, pour être
+		// exécuté (sortie vide) plutôt qu'affiché en texte s'il restait après un arrêt brutal.
+		$isPhp = str_ends_with($file, '.php');
+		$tmp   = $file . '.' . bin2hex(random_bytes(6)) . ($isPhp ? '.tmp.php' : '.tmp');
 
 		// Créé sans droit d'écriture pour le groupe ni les autres, quel que soit le masque de PHP :
 		// la configuration et le drop-in sont des fichiers PHP inclus à chaque requête.
@@ -1089,7 +1105,9 @@ final class PageCache
 
 		// Lisible par le serveur web même si PHP crée ses fichiers avec un masque strict
 		// (sinon nginx répond 403 sur les CSS minifiés et les polices locales).
-		@chmod($tmp, self::filePerms()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		// Fichier PHP inclus à chaque requête : jamais modifiable par le groupe ni par les autres,
+		// même si FS_CHMOD_FILE le permet.
+		@chmod($tmp, $isPhp ? self::filePerms() & ~0022 : self::filePerms()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 
 		if (!rename($tmp, $file)) {
 			if (is_file($tmp)) {
@@ -1150,6 +1168,11 @@ final class PageCache
 
 		foreach ($missing as $created) {
 			@chmod($created, self::dirPerms()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			// Dossier du cache : jamais listé par un serveur qui affiche le contenu des dossiers
+			// (adresses en cache, fichiers .headers, .nonces, .noindex.html).
+			if (str_contains(str_replace('\\', '/', $created), '/cache/celeris/') && !is_file($created . '/index.php')) {
+				@file_put_contents($created . '/index.php', "<?php\n// Silence.\n"); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
 		}
 
 		return true;
