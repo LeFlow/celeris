@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.63.0
+- **Version :** 1.64.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -119,6 +119,8 @@ Activées seulement si le thème ou le plugin concerné est présent (liste visi
 **Langue choisie d'après le navigateur (règle générique du moteur)** : une page n'est pas mise en cache si sa réponse porte `Vary: Accept-Language` (raison `vary-language`), ou si sa langue (`<html lang>`, langue principale : `fr-FR` = `fr`) contredit celle que ses propres liens `hreflang` déclarent pour son adresse (raison `language-mismatch`, `Engine\PageCache::contradictsDeclaredLanguage()`). Cas typique : une extension qui affiche une même adresse dans la langue du navigateur ; la copie dans la langue déclarée par l'adresse est gardée, les autres jamais. Conséquence : une fois la page en cache, un visiteur d'une autre langue reçoit la langue déclarée par l'adresse (il peut changer de langue avec le sélecteur). Pour garder la détection avec le cache, faire **rediriger** les adresses sans langue vers la langue du visiteur (une redirection n'est jamais mise en cache) : avec Sublanguage, cocher l'affichage du préfixe de la langue par défaut (constaté avec Sublanguage 2.14 : redirection 302 vers `/fr/…` ou `/en/…`).
 
 Celeris fonctionne sur n'importe quel site, avec ou sans ces thèmes et plugins : le moteur ne contient aucun code propre à l'un d'eux, et un module absent ou inactif ne change rien. Règles de conception des modules : voir [Modules de compatibilité](#modules-de-compatibilité).
+
+**Politique de sécurité du contenu (CSP) stricte** : deux traitements écrivent du code dans la page. Le premier est « Retarder les scripts jusqu'à la première interaction » : son chargeur `<script id="celeris-delay-js">` est écrit dans la page, puis il recrée chaque script retardé. Le second est « Différer les scripts », pour le code jQuery écrit dans la page : ce code devient `src="data:text/javascript;base64,…"`. Une CSP dont `script-src` n'autorise ni `'unsafe-inline'` ni `data:` bloque ces scripts : ils ne s'exécutent pas, et la console du navigateur l'indique. Sur un tel site, laisser le retardement désactivé, ou autoriser ces sources dans la politique. Les pages dont la politique porte un jeton unique (`'nonce-…'`, en-tête ou balise `<meta>`) ne sont jamais mises en cache.
 
 ## Recettes de compatibilité
 
@@ -312,6 +314,18 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.64.0
+
+Derniers constats informatifs de l'audit indépendant de la 1.46.0 (I-17, I-18) :
+
+- Documentation : nouvelle note sur les politiques de sécurité du contenu (CSP) strictes, incompatibles avec le chargeur du retardement et le report du code jQuery écrit dans la page (O-04).
+- Sans changement, après examen :
+  - Les en-têtes des copies servies par Apache s'appliquent à tout fichier nommé `index[-https][-mobile].html[.gz]` du site. Hors du cache, ils ajoutent au pire `Cache-Control: no-cache`. Les limiter au dossier du cache demanderait des conditions Apache (`<If>`, variables après redirection interne) que tous les hébergeurs n'acceptent pas : le risque pour le service direct serait plus grand que le gain.
+  - Les fichiers `.headers` orphelins sont déjà supprimés à la réécriture d'une page sans en-têtes à garder, et avec les pages expirées.
+  - L'expiration des copies servies directement dépend de la tâche horaire (déjà documenté) ; le coût d'une page très chargée reste linéaire.
+  - Requêtes vers une adresse choisie par un administrateur qui change l'adresse du site : pouvoir déjà détenu par l'administrateur.
+  - `tools/bench.mjs` est un outil de développement, absent de l'archive livrée.
 
 ### 1.63.0
 
