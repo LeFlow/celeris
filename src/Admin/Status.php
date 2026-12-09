@@ -121,6 +121,17 @@ final class Status
 			}
 		}
 
+		// Service direct sans le réglage qui garde les en-têtes de sécurité, alors que des pages en envoient.
+		$direct = \Celeris\ApacheServe::isEnabled() || \Celeris\NginxServe::isEnabled();
+		if ($direct && empty($settings['cache_security_headers_php']) && is_file(Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS)) {
+			$checks[] = [
+				'key'   => 'security_headers',
+				'label' => __('Security headers missing from pages served by Apache or nginx', 'celeris-cache'),
+				'ok'    => false,
+				'help'  => __('Some pages send security headers from PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), which Apache or nginx cannot send. Enable “Keep security headers with Apache or nginx” (Cache section), or declare these headers in the server configuration.', 'celeris-cache'),
+			];
+		}
+
 		$preload = Preloader::status();
 
 		return [

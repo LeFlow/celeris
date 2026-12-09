@@ -3077,3 +3077,12 @@ msgstr "Le nettoyage automatique supprime des données définitivement : réglez
 
 msgid "The diagnostic took too long (the site answers slowly): this check was skipped."
 msgstr "Le diagnostic a pris trop de temps (le site répond lentement) : ce contrôle n’a pas été fait."
+
+msgid "The page was generated for a mobile and asked WordPress whether the visitor uses a mobile (wp_is_mobile()): it may differ from the computer version, and without the separate mobile cache it would be served to everyone. Enable “Separate cache for mobiles” if the theme shows different content on mobiles."
+msgstr "La page a été générée pour un mobile et a demandé à WordPress si le visiteur utilise un mobile (wp_is_mobile()) : elle peut différer de la version ordinateur et, sans cache séparé pour les mobiles, elle serait servie à tous. Activez « Cache séparé pour les mobiles » si le thème affiche un contenu différent sur mobile."
+
+msgid "Security headers missing from pages served by Apache or nginx"
+msgstr "En-têtes de sécurité absents des pages servies par Apache ou nginx"
+
+msgid "Some pages send security headers from PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), which Apache or nginx cannot send. Enable “Keep security headers with Apache or nginx” (Cache section), or declare these headers in the server configuration."
+msgstr "Des pages envoient des en-têtes de sécurité depuis PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), qu’Apache ou nginx ne peuvent pas renvoyer. Activez « Garder les en-têtes de sécurité avec Apache ou nginx » (section Cache), ou déclarez ces en-têtes dans la configuration du serveur."

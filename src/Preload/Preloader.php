@@ -492,7 +492,7 @@ final class Preloader
 				/** Filtre de WordPress : vérification du certificat pour les requêtes vers le site lui-même. */
 				'sslverify'  => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'    => [],
-				'user-agent' => 'Celeris preload',
+				'user-agent' => Request::DESKTOP_USER_AGENT,
 				'body'       => ['key' => self::key()],
 			]
 		);
@@ -758,7 +758,7 @@ final class Preloader
 				'redirection' => 0,
 				'sslverify'   => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'     => [],
-				'user-agent'  => $mobile ? Request::MOBILE_USER_AGENT : 'Celeris preload',
+				'user-agent'  => $mobile ? Request::MOBILE_USER_AGENT : Request::DESKTOP_USER_AGENT,
 				'headers'     => ['Accept' => 'text/html', 'X-Celeris-Preload' => \Celeris\Config::internalKey()],
 			]
 		);
@@ -795,7 +795,7 @@ final class Preloader
 		$options = [
 			'timeout'          => self::REQUEST_TIMEOUT,
 			'connect_timeout'  => 10,
-			'useragent'        => 'Celeris preload',
+			'useragent'        => Request::DESKTOP_USER_AGENT,
 			'follow_redirects' => false,
 			'redirects'        => 0,
 			'verify'           => $verify,
@@ -819,7 +819,7 @@ final class Preloader
 
 		$requests = [];
 		foreach ($items as $item) {
-			$requests[] = ['url' => $item['url'], 'type' => 'GET', 'headers' => ['Accept' => 'text/html', 'X-Celeris-Preload' => \Celeris\Config::internalKey()], 'data' => [], 'options' => ['useragent' => empty($item['mobile']) ? 'Celeris preload' : Request::MOBILE_USER_AGENT] + $options];
+			$requests[] = ['url' => $item['url'], 'type' => 'GET', 'headers' => ['Accept' => 'text/html', 'X-Celeris-Preload' => \Celeris\Config::internalKey()], 'data' => [], 'options' => ['useragent' => empty($item['mobile']) ? Request::DESKTOP_USER_AGENT : Request::MOBILE_USER_AGENT] + $options];
 		}
 
 		try {

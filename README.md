@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.64.0
+- **Version :** 1.65.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.65.0
+
+Derniers points de l'audit indépendant de la 1.46.0 :
+
+- Version mobile (M-02) : sans « Cache séparé pour les mobiles », une page générée pour un mobile qui a demandé l'appareil à WordPress (`wp_is_mobile()` vrai pendant la génération : thème ou extension qui affiche autre chose aux mobiles) n'est plus enregistrée, sinon elle serait servie à tous (raison `mobile-page`, expliquée dans le diagnostic). La version ordinateur, enregistrée par une visite d'ordinateur ou le préchargement, sert ensuite aussi les mobiles. Les pages qui n'interrogent pas l'appareil restent enregistrées pour tous. Vérifié sur le site de test.
+- Préchargement (F-20) : il se présente avec l'agent d'un navigateur ordinaire, suivi du marqueur `Celeris preload` (`Request::DESKTOP_USER_AGENT`). Une extension qui reconnaît les robots (bannière masquée, contenu réduit) ne produit plus une page différente de celle des visiteurs. Le marqueur reste reconnu par Celeris et par les règles Apache et nginx déjà installées. Vérifié : préchargement reconnu, cache rempli après un vidage.
+- En-têtes de sécurité avec le service direct (M-05) : le réglage « Garder les en-têtes de sécurité avec Apache ou nginx » reste désactivé par défaut. Quand Apache ou nginx sert les pages et qu'une page enregistrée envoyait des en-têtes de sécurité depuis PHP, l'état de l'installation le signale, avec le réglage à activer ou la configuration du serveur à compléter. Le témoin `.security-headers-php` est placé dans le dossier du domaine et retiré avec son cache. Vérifié.
+- Droits des fichiers (I-16) : sans changement. Restreindre la lecture de la configuration au seul propriétaire bloquerait le site quand WP-CLI ou une tâche planifiée la réécrit sous un autre utilisateur que le serveur web. La clé qu'elle contient est renouvelée chaque semaine (1.56.0) et le fichier ne renvoie rien s'il est demandé par le web.
 
 ### 1.64.0
 

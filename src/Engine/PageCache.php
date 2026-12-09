@@ -99,6 +99,12 @@ final class PageCache
 	/** En-têtes de diagnostic envoyés pour cette requête (réglage, ou clé interne reçue). */
 	private bool $debug = false;
 
+	/** Témoin, dans le dossier du domaine : une page avec des en-têtes de sécurité envoyés par PHP a été enregistrée pour Apache ou nginx. */
+	public const UNPROTECTED_WITNESS = '.security-headers-php';
+
+	/** WordPress a répondu « mobile » à wp_is_mobile() pendant la génération de la page. */
+	private bool $askedMobile = false;
+
 	/**
 	 * En-têtes X-Robots-Tag de la page générée (lignes complètes « Nom: valeur »).
 	 *
@@ -190,6 +196,18 @@ final class PageCache
 		// démesurée) n'est pas gardée en entier en mémoire ; elle part au fil de l'eau et n'est pas
 		// mise en cache (le premier envoi d'un bloc annule l'enregistrement, voir capture()).
 		ob_start([$this, 'capture'], self::MAX_PAGE_SIZE);
+
+		// Page générée pour un mobile qui a demandé l'appareil à WordPress (thème ou extension qui
+		// affiche autre chose aux mobiles) : sans version mobile séparée, elle serait servie à tous.
+		if (empty($this->config['mobile_separate']) && function_exists('add_filter')) {
+			add_filter('wp_is_mobile', function (mixed $isMobile): mixed {
+				if ($isMobile) {
+					$this->askedMobile = true;
+				}
+
+				return $isMobile;
+			}, PHP_INT_MAX);
+		}
 	}
 
 	/**
@@ -667,6 +685,10 @@ final class PageCache
 			return 'donotcachepage';
 		}
 
+		if ($this->askedMobile) {
+			return 'mobile-page';
+		}
+
 		// Politique de sécurité à jeton unique déclarée dans la page (<meta http-equiv>) : même règle
 		// que pour l'en-tête, le jeton figé serait servi à tous les visiteurs.
 		if (stripos($buffer, "'nonce-") !== false && preg_match('#<meta\b[^>]*\bhttp-equiv\s*=\s*["\']?content-security-policy\b[^>]*\'nonce-#i', $buffer) === 1) {
@@ -1128,6 +1150,15 @@ final class PageCache
 
 		if (!self::writeAtomic($file, $html)) {
 			return;
+		}
+
+		// En-têtes de sécurité envoyés par PHP, sans le réglage qui les garde : Apache et nginx serviront
+		// cette page sans eux. Témoin lu par l'état de l'installation (retiré avec le cache du domaine).
+		if ($this->securityHeaders !== []) {
+			$witness = rtrim((string) ($this->config['cache_dir'] ?? ''), '/\\') . '/' . $this->request->host() . '/' . self::UNPROTECTED_WITNESS;
+			if (!is_file($witness)) {
+				@file_put_contents($witness, '', LOCK_EX); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
 		}
 
 		self::unlinkFiles(self::noindexFile($file), self::nonceFile(self::noindexFile($file)), self::headersFile(self::noindexFile($file)));

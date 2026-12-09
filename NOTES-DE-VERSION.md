@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.65.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Sans cache séparé pour les mobiles : une page que le thème adapte aux mobiles (`wp_is_mobile()`) n'est plus enregistrée depuis une visite mobile, pour ne pas montrer la version mobile aux ordinateurs.
+- Le préchargement se présente comme un navigateur ordinaire, avec son marqueur. Les pages préchargées sont celles que voient les visiteurs.
+- Avec « Servir les pages par Apache / nginx » : l'état de l'installation signale les pages dont les en-têtes de sécurité envoyés par WordPress seraient perdus.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun en général. Sur un site dont le thème interroge `wp_is_mobile()` sans cache mobile séparé, moins de pages sont enregistrées par les visites mobiles : gardez le préchargement actif.
+
+---
+
 ## 1.64.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
