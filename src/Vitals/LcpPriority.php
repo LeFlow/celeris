@@ -264,13 +264,39 @@ final class LcpPriority
 	{
 		$before = substr($html, max(0, $offset - 2000), min($offset, 2000));
 
-		// url( … ) d'un style : seulement l'adresse elle-même avant (domaine, schéma).
+		// url( … ) d'un style : seulement l'adresse elle-même avant (domaine, schéma), dans un bloc
+		// <style> ou dans l'attribut style d'une balise. Jamais dans le texte de la page.
 		if (preg_match('#url\(\s*["\']?[^)"\'\s<>]*$#i', $before) === 1) {
-			return true;
+			$open  = strripos($before, '<style');
+			$close = strripos($before, '</style');
+			if ($open !== false && ($close === false || $close < $open)) {
+				return true;
+			}
+
+			return self::inAttribute($before, 'style');
 		}
 
-		// Attribut d'image : la valeur commence après « = », éventuellement après d'autres candidats (srcset).
-		return preg_match('#\s(?:src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-bg|data-background|data-background-image|poster)\s*=\s*["\']?[^"\'<>]*$#i', $before) === 1;
+		// Attribut d'image d'une vraie balise : la valeur commence après « = », éventuellement après
+		// d'autres candidats (srcset). Le texte d'un commentaire, ou la valeur d'un autre attribut
+		// (alt="… src=/image.png"), ne compte pas.
+		return self::inAttribute($before, 'src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-bg|data-background|data-background-image|poster');
+	}
+
+	/**
+	 * La fin de $before est la valeur de l'un des attributs $names de la balise ouverte en dernier :
+	 * les attributs qui précèdent sont parcourus un par un (valeurs entre guillemets comprises).
+	 */
+	private static function inAttribute(string $before, string $names): bool
+	{
+		$start = strrpos($before, '<');
+		if ($start === false) {
+			return false;
+		}
+
+		$attributes = '(?:\s+[^\s"\'>/=]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)*';
+		$pattern    = '#^<[a-z][a-z0-9:-]*' . $attributes . '\s+(?:' . $names . ')\s*=\s*(?:"[^"<>]*|\'[^\'<>]*|[^\s"\'<>]*)$#i';
+
+		return preg_match($pattern, substr($before, $start)) === 1;
 	}
 
 	/**

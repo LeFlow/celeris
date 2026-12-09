@@ -524,6 +524,8 @@ final class Preloader
 				'methods'             => 'POST',
 				'callback'            => [self::class, 'runFromRequest'],
 				'permission_callback' => [self::class, 'checkKey'],
+				// Absente de la liste publique /wp-json/ : ne révèle pas l'extension.
+				'show_in_index'       => false,
 			]
 		);
 	}

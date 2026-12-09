@@ -84,6 +84,29 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.52.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+Pour les sites qui mesurent les performances chez les visiteurs (réglage désactivé par défaut) :
+
+- de fausses mesures ne peuvent plus faire précharger par tous une image citée seulement dans un texte de la page ;
+- les recherches et les pages introuvables ne sont plus mesurées (leur adresse peut contenir ce que le visiteur a tapé).
+
+Pour tous les sites : la présence de Celeris n'apparaît plus dans la liste publique de l'API de WordPress.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.51.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

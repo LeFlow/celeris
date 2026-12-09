@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.51.0
+- **Version :** 1.52.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.52.0
+
+Mesures des visiteurs et routes publiques (audit indépendant de la 1.46.0) :
+
+- Image principale (LCP) mise en priorité d'après les mesures : le « contexte d'image » était reconnu par une expression régulière sur le texte qui précède l'adresse. Un texte de commentaire (`src=/…/lourde.png`) ou la valeur d'un autre attribut (`alt="x src=…"`), joints à de fausses mesures, pouvaient faire précharger une image lourde par tous les visiteurs (constat P-02). L'adresse doit maintenant être la valeur d'un attribut d'image de la balise ouverte, dont les attributs précédents sont parcourus un par un (`LcpPriority::inAttribute()`) ; un `url()` doit être dans un bloc `<style>` ou dans l'attribut `style`. Vérifié sur 12 cas et deux balises pièges (temps négligeable).
+- Routes publiques `/vitals/collect` et `/preload/run` absentes de la liste `/wp-json/` (`show_in_index`), comme les routes d'administration : elles ne révèlent plus l'extension (I-03). Toujours appelables (vérifié).
+- Mesure reçue : corps de plus de 4 Ko ignoré sans être décodé, profondeur JSON limitée (I-05).
+- Script de mesure absent des résultats de recherche et des pages introuvables : leur adresse peut contenir ce que le visiteur a tapé (F-22).
 
 ### 1.51.0
 

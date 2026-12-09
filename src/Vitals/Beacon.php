@@ -54,6 +54,8 @@ final class Beacon
 				'methods'             => 'POST',
 				'callback'            => [self::class, 'collect'],
 				'permission_callback' => '__return_true',
+				// Absente de la liste publique /wp-json/ : ne révèle pas l'extension.
+				'show_in_index'       => false,
 			]
 		);
 	}
@@ -65,7 +67,9 @@ final class Beacon
 	{
 		// Ni pour les connectés, ni sur une page personnelle (panier, commande, compte : le chemin peut
 		// contenir un numéro de commande), ni pendant une analyse de l'assistant (fausses visites).
-		if (!self::enabled() || is_user_logged_in() || !Optimizer::isFrontRequest() || Optimizer::isPersonalPage() || \Celeris\Recipes\Assistant::isProbing()) {
+		// Ni sur les résultats de recherche ni sur les pages introuvables : leur adresse peut contenir
+		// ce que le visiteur a tapé (termes recherchés, adresse erronée).
+		if (!self::enabled() || is_user_logged_in() || !Optimizer::isFrontRequest() || Optimizer::isPersonalPage() || \Celeris\Recipes\Assistant::isProbing() || is_search() || is_404()) {
 			return;
 		}
 
@@ -106,7 +110,13 @@ final class Beacon
 			return new \WP_REST_Response(null, 204);
 		}
 
-		$data   = json_decode((string) $request->get_body(), true);
+		// Une mesure fait moins de 1 Ko : un corps plus gros n'est pas décodé.
+		$body = (string) $request->get_body();
+		if (strlen($body) > 4096) {
+			return new \WP_REST_Response(null, 204);
+		}
+
+		$data   = json_decode($body, true, 4);
 		$sample = is_array($data) ? self::sample($data) : null;
 
 		if ($sample !== null) {
