@@ -158,7 +158,9 @@ final class Lifecycle
 		delete_option('celeris_ram_secret');
 
 		if (function_exists('apcu_enabled') && apcu_enabled() && class_exists('APCUIterator')) {
-			apcu_delete(new \APCUIterator('/^celeris:/', APC_ITER_KEY));
+			// Préfixe de cette installation seulement (dossier du cache) : jamais celles d'autres sites.
+			$prefix = 'celeris:' . substr(md5(rtrim(str_replace('\\', '/', Config::cacheDir()), '/')), 0, 12) . ':';
+			apcu_delete(new \APCUIterator('/^' . preg_quote($prefix, '/') . '/', APC_ITER_KEY));
 		}
 	}
 

@@ -215,12 +215,28 @@ final class DropIn
 	 */
 	private static function writeWpConfig(string $path, string $content): bool
 	{
+		// Lien symbolique (configuration partagée d'un déploiement) : c'est le fichier pointé qui est
+		// modifié ; le renommage remplacerait sinon le lien par une copie.
+		if (is_link($path)) {
+			$target = realpath($path);
+			if ($target === false) {
+				return false;
+			}
+			$path = $target;
+		}
+
 		$dir = dirname($path);
 
 		if (is_writable($dir)) {
-			$tmp = $dir . '/.wp-config.celeris-' . bin2hex(random_bytes(4)) . '.tmp';
+			// Nom imprévisible terminé par .php : s'il restait, le serveur l'exécuterait (sortie vide)
+			// au lieu d'en afficher le texte, qui contient les identifiants de la base.
+			$tmp = $dir . '/.wp-config.celeris-' . bin2hex(random_bytes(16)) . '.tmp.php';
 
-			if (file_put_contents($tmp, $content, LOCK_EX) === strlen($content)) {
+			$mask    = umask(0077);
+			$written = file_put_contents($tmp, $content, LOCK_EX);
+			umask($mask);
+
+			if ($written === strlen($content)) {
 				$perms = fileperms($path);
 				if ($perms !== false) {
 					@chmod($tmp, $perms & 0777); // phpcs:ignore WordPress.PHP.NoSilencedErrors
@@ -235,14 +251,23 @@ final class DropIn
 			if (is_file($tmp)) {
 				unlink($tmp);
 			}
+
+			// Dossier inscriptible mais écriture ou renommage impossible (disque plein, fichier
+			// verrouillé) : pas d'écriture directe, qui pourrait tronquer wp-config.php.
+			return false;
 		}
 
-		// Dossier non inscriptible mais fichier modifiable : écriture directe, vérifiée.
+		// Dossier non inscriptible mais fichier modifiable : écriture directe, relue, et l'original
+		// remis si le contenu écrit ne correspond pas.
 		if (!is_writable($path)) {
 			return false;
 		}
 
-		$ok = file_put_contents($path, $content, LOCK_EX) === strlen($content);
+		$original = (string) file_get_contents($path);
+		$ok       = file_put_contents($path, $content, LOCK_EX) === strlen($content) && file_get_contents($path) === $content;
+		if (!$ok && $original !== '') {
+			file_put_contents($path, $original, LOCK_EX);
+		}
 		Config::invalidateOpcache($path);
 
 		return $ok;

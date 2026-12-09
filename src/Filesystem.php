@@ -45,21 +45,33 @@ final class Filesystem
 			return;
 		}
 
-		$iterator = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-			\RecursiveIteratorIterator::CHILD_FIRST
-		);
-
-		foreach ($iterator as $item) {
-			/** @var \SplFileInfo $item */
-			if ($item->isDir() && !$item->isLink()) {
-				rmdir($item->getPathname());
-			} else {
-				unlink($item->getPathname());
-			}
+		// Le dossier lui-même est un lien : seul le lien est supprimé, jamais le contenu pointé.
+		if (is_link($dir)) {
+			@unlink($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			return;
 		}
 
-		rmdir($dir);
+		// Un autre processus peut supprimer une partie du dossier en même temps (vidage et tâche
+		// horaire) : un élément disparu est ignoré, sans erreur fatale.
+		try {
+			$iterator = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+				\RecursiveIteratorIterator::CHILD_FIRST
+			);
+
+			foreach ($iterator as $item) {
+				/** @var \SplFileInfo $item */
+				if ($item->isDir() && !$item->isLink()) {
+					@rmdir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				} else {
+					@unlink($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				}
+			}
+		} catch (\UnexpectedValueException $error) {
+			// Dossier déjà supprimé, ou disparu pendant le parcours.
+		}
+
+		@rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 	}
 
 	/**
@@ -75,6 +87,15 @@ final class Filesystem
 	}
 
 	/**
+	 * Chemin utilisable dans glob() : « [ », « ] », « * » et « ? » d'un nom de dossier (adresse
+	 * « /a[bc]/ ») ne sont pas pris pour des jokers, qui viseraient d'autres pages.
+	 */
+	public static function globEscape(string $path): string
+	{
+		return (string) preg_replace('/([\[\]*?])/', '[$1]', $path);
+	}
+
+	/**
 	 * Supprime les fichiers de cache (index*.html et .gz) d'un dossier,
 	 * sans toucher à ses sous-dossiers.
 	 */
@@ -86,7 +107,7 @@ final class Filesystem
 			return;
 		}
 
-		foreach (glob($dir . '/index*.html*') ?: [] as $file) {
+		foreach (glob(self::globEscape($dir) . '/index*.html*') ?: [] as $file) {
 			if (is_file($file)) {
 				unlink($file);
 			}

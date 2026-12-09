@@ -54,7 +54,7 @@ final class Alternates
 		$dir = dirname(Request::fileFor(Config::cacheDir(), $host, $path, false));
 
 		// Une seule copie suffit (ordinateur ou mobile, http ou https, « noindex ») : mêmes liens de langue.
-		foreach (glob($dir . '/index*.html') ?: [] as $file) {
+		foreach (glob(\Celeris\Filesystem::globEscape($dir) . '/index*.html') ?: [] as $file) {
 			if (is_file($file)) {
 				return self::ofFile($file, $url);
 			}

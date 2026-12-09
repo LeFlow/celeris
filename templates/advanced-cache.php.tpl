@@ -27,6 +27,7 @@ define('CELERIS_CACHE_DROPIN', '{{VERSION}}');
 		return;
 	}
 
+	try {
 	require_once $engineDir . 'Request.php';
 	require_once $engineDir . 'PageCache.php';
 
@@ -48,4 +49,9 @@ define('CELERIS_CACHE_DROPIN', '{{VERSION}}');
 	}
 
 	(new \Celeris\Engine\PageCache($config, \Celeris\Engine\Request::fromGlobals($config)))->run();
+	} catch (\Throwable $error) {
+		// Configuration ou moteur abîmé (mise à jour par FTP interrompue, fichier tronqué) :
+		// WordPress génère la page normalement plutôt que d'afficher une erreur à tous.
+		return;
+	}
 })();

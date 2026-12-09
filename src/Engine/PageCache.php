@@ -577,7 +577,8 @@ final class PageCache
 		}
 
 		// Une session PHP remplie signifie un contenu propre au visiteur.
-		if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION)) {
+		// Même fermée tôt (session_write_close()), une session remplie reste propre au visiteur.
+		if (session_status() !== PHP_SESSION_DISABLED && !empty($_SESSION)) {
 			return 'session-data';
 		}
 
@@ -720,7 +721,15 @@ final class PageCache
 					break;
 
 				case 'location':
+				case 'refresh':
 					return 'redirect';
+
+				// Fichier à télécharger : jamais servi comme page.
+				case 'content-disposition':
+					if (stripos($value, 'attachment') !== false) {
+						return 'content-type';
+					}
+					break;
 
 				// Contenu qui change selon la langue du navigateur : une seule copie ne convient pas à tous.
 				case 'vary':
@@ -991,7 +1000,16 @@ final class PageCache
 	{
 		$tmp = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
 
-		if (file_put_contents($tmp, $data, LOCK_EX) === false) {
+		// Créé sans droit d'écriture pour le groupe ni les autres, quel que soit le masque de PHP :
+		// la configuration et le drop-in sont des fichiers PHP inclus à chaque requête.
+		$mask    = umask(0022);
+		$written = file_put_contents($tmp, $data, LOCK_EX);
+		umask($mask);
+
+		if ($written !== strlen($data)) {
+			if (is_file($tmp)) {
+				@unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
 			return false;
 		}
 

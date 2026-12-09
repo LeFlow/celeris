@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.34.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Une mise à jour de Celeris interrompue (copie par FTP coupée, fichier abîmé) ne rend plus le site inaccessible : WordPress affiche les pages normalement, sans le cache.
+- Réécriture de `wp-config.php` encore plus prudente : jamais d'écriture partielle, un fichier en lien symbolique reste un lien, le fichier temporaire n'est jamais lisible depuis le navigateur.
+- Plusieurs cas rares où une page propre à un visiteur pouvait être mise en cache sont refusés (session PHP fermée tôt, nom de cookie de connexion personnalisé, page qui redirige après quelques secondes, fichier à télécharger).
+- Le vidage d'une adresse contenant des crochets ne vide plus d'autres pages.
+- Assistant de compatibilité : un avertissement rappelle que les scripts des services tiers du site s'exécutent dans l'écran d'administration pendant l'analyse.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.33.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

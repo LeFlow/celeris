@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.33.0
+- **Version :** 1.34.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,19 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.34.0
+
+- Drop-in : chargement du moteur, de la configuration et service des pages dans un `try`/`catch (\Throwable)` : une configuration tronquée ou un moteur à moitié mis à jour laisse WordPress générer la page au lieu d'une erreur 500 pour tous (vérifié avec une configuration coupée) (constats I-02 et E-12 de l'audit du 9 décembre 2026).
+- Écritures : fichier temporaire supprimé si l'écriture échoue (`writeAtomic()`, I-03) et créé avec le masque `0022` (configuration et drop-in inclus à chaque requête, E-11).
+- `wp-config.php` (`DropIn::writeWpConfig()`) : un lien symbolique est suivi (le fichier pointé est modifié, le lien reste) (N-07) ; fichier temporaire au nom aléatoire de 128 bits terminé par `.php`, créé en `0077` (X-02, S-09) ; plus d'écriture directe quand le dossier est inscriptible mais que le renommage échoue, et l'écriture directe (dossier non inscriptible) est relue, l'original remis en cas d'écart (N-06).
+- Session PHP remplie puis fermée tôt (`session_write_close()`) : page non enregistrée (I-01).
+- Cookie de connexion au nom personnalisé (`LOGGED_IN_COOKIE`) refusé comme celui par défaut (I-05) ; noms de cookies venus du filtre `celeris_cache_rejected_cookies` validés comme ceux des réglages avant d'entrer dans `.htaccess` et nginx (N-20).
+- Réponse avec `Refresh` (redirection différée) ou `Content-Disposition: attachment` : jamais mise en cache (E-14).
+- Vidage d'une adresse contenant `[`, `]`, `*` ou `?` : ces caractères ne sont plus des jokers de `glob()` (`Filesystem::globEscape()`) ; vider `/a[bc]/` ne vide plus `/ab/` et `/ac/` et vide bien `/a[bc]/` (I-04).
+- Suppressions (`Filesystem::deleteTree()`) : un dossier qui est un lien est supprimé sans toucher au contenu pointé (F-13) ; un élément supprimé en même temps par un autre processus est ignoré, sans erreur fatale (F-14).
+- Nettoyage des restes APCu (1.21.0) limité aux clés de cette installation (X-06).
+- Assistant de compatibilité : avertissement sur les scripts tiers exécutés dans l'écran d'administration pendant l'analyse (N-03, choix de ne pas isoler le cadre pour garder une analyse fidèle).
 
 ### 1.33.0
 

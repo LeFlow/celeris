@@ -141,11 +141,16 @@ final class Config
 		 *
 		 * @param list<string> $cookies
 		 */
+		// Nom de cookie de connexion personnalisé (constante LOGGED_IN_COOKIE de wp-config.php).
+		$defaults = self::DEFAULT_REJECTED_COOKIES;
+		if (defined('LOGGED_IN_COOKIE') && is_string(LOGGED_IN_COOKIE) && LOGGED_IN_COOKIE !== '' && !str_starts_with(LOGGED_IN_COOKIE, 'wordpress_logged_in_')) {
+			$defaults[] = LOGGED_IN_COOKIE;
+		}
 		$cookies = (array) apply_filters(
 			'celeris_cache_rejected_cookies',
-			array_merge(self::DEFAULT_REJECTED_COOKIES, $settings['rejected_cookies'])
+			array_merge($defaults, $settings['rejected_cookies'])
 		);
-		$cookies = array_map('strval', $cookies);
+		$cookies = array_values(array_filter(array_map('strval', $cookies), static fn(string $cookie): bool => preg_match('/^[A-Za-z0-9_\-.\[\]]{1,200}$/', $cookie) === 1));
 		// PHP remplace « . » et les espaces par « _ » dans les noms de $_COOKIE : on accepte les deux formes.
 		foreach ($cookies as $cookie) {
 			$cookies[] = strtr($cookie, ['.' => '_', ' ' => '_']);
