@@ -41,6 +41,9 @@ final class IconFonts
 	/** Taille maximale d'une feuille locale lue (octets). */
 	private const MAX_SHEET = 2097152;
 
+	/** Nombre maximal de feuilles liées lues par page. */
+	private const MAX_SHEETS = 20;
+
 	/**
 	 * @param array<string, mixed> $settings
 	 */
@@ -342,6 +345,12 @@ final class IconFonts
 	 */
 	private static function blockFace(string $rule, string $sheetUrl): string
 	{
+		// Règle recopiée dans un bloc <style> de la page : jamais de « < » (fermeture du bloc,
+		// balise), comme pour les autres CSS intégrés à la page.
+		if (str_contains($rule, '<')) {
+			return '';
+		}
+
 		$rule = (string) preg_replace('#font-display\s*:\s*[a-z]+#i', 'font-display:block', $rule);
 
 		return (string) preg_replace_callback(
@@ -381,11 +390,15 @@ final class IconFonts
 			if (!str_contains($rel, 'stylesheet') || !is_string($href) || $href === '') {
 				continue;
 			}
+			// Feuilles de style seulement (.css) : jamais un autre fichier du site lu et recopié dans la page.
 			$path = LocalFile::pathFromUrl($href);
-			if ($path === null || !is_readable($path) || (int) filesize($path) > self::MAX_SHEET) {
+			if ($path === null || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'css' || !is_readable($path) || (int) filesize($path) > self::MAX_SHEET) {
 				continue;
 			}
 			$sheets[$href] = (string) file_get_contents($path);
+			if (count($sheets) >= self::MAX_SHEETS) {
+				break;
+			}
 		}
 
 		return $sheets;

@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.28.0
+- **Version :** 1.29.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.29.0
+
+- Polices Google hébergées localement :
+  - nom des fichiers enregistrés (`GoogleFonts::fontFileName()`) : extension de police seulement (`woff2`, `woff`, `ttf`, `otf`, `eot`, `woff2` par défaut), aucun autre point dans le nom ni dans les dossiers (`x.php` devient `x-php.woff2`, `.htaccess` devient `htaccess.woff2`) : un fichier enregistré ne peut être ni exécuté par le serveur, ni pris pour une configuration. Les domaines Google fixés et la signature de police rendaient déjà ce cas inexploitable ; durcissement lié à la faille CVE-2026-125812 de WP Rocket (constat N-23 de l'audit du 9 décembre 2026) ;
+  - téléchargements sans redirection et limités pendant le transfert (`limit_response_size` : 5 Mo par police, 1 Mo par feuille) ; 40 téléchargements au plus par requête ; adresse d'origine recopiée en commentaire sans fin de commentaire possible (I-15, O-06) ;
+  - préchargement automatique limité aux polices hébergées par Celeris sur le site (chemin `…/cache/celeris/_fonts/files/`, même domaine) (O-04).
+- Polices d'icônes : seules les feuilles `.css` liées sont lues (20 au plus par page), et une règle `@font-face` contenant `<` n'est jamais recopiée dans le bloc `<style>` ajouté à la page (S-14, X-01).
+- Minification CSS : adresses entre guillemets décodées selon les échappements CSS (` 0`, `\e9`) au lieu de ceux du C (`stripcslashes`), puis caractères de contrôle, `<` et `>` encodés (`CssMinifier::unescape()`) (O-03).
 
 ### 1.28.0
 

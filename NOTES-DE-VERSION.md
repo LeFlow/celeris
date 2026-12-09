@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.29.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Polices Google hébergées sur le site : les fichiers enregistrés portent toujours une extension de police ; aucun nom ne peut ressembler à un script ou à un fichier de configuration du serveur. Téléchargements limités en taille et en nombre, sans redirection. Les polices déjà hébergées sous un nom inhabituel sont téléchargées une nouvelle fois.
+- Seules les polices hébergées par Celeris sur le site sont préchargées.
+- Polices d'icônes : seules les feuilles de style sont lues, et une règle douteuse n'est jamais recopiée dans la page.
+- Minification CSS : les adresses écrites avec des échappements CSS sont décodées correctement.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.28.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

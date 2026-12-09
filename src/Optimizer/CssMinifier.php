@@ -63,7 +63,7 @@ final class CssMinifier
 				if (($match['url'] ?? '') !== '') {
 					$inner = trim(substr($match['url'], 4, -1));
 					if ($inner !== '' && ($inner[0] === '"' || $inner[0] === "'")) {
-						$inner = stripcslashes(substr($inner, 1, -1));
+						$inner = self::unescape(substr($inner, 1, -1));
 					}
 					return $protect('url("' . self::rewriteUrl($inner, $baseUrl) . '")');
 				}
@@ -103,6 +103,49 @@ final class CssMinifier
 
 		// 4. Remise en place des parties protégées.
 		return strtr($result, $protected);
+	}
+
+	/**
+	 * Adresse d'une chaîne CSS : échappements CSS décodés (« \31 0 », « \" »), puis caractères
+	 * qui n'ont rien à faire dans une adresse encodés (contrôles, « < », « > »). Les échappements
+	 * du C (stripcslashes) donnaient d'autres résultats (« \074 » devenait « < »).
+	 */
+	private static function unescape(string $value): string
+	{
+		$decoded = (string) preg_replace_callback(
+			'/\\\\(?:([0-9a-fA-F]{1,6})[ \t\r\n\f]?|(\r\n|[\r\n\f])|(.))/s',
+			static function (array $m): string {
+				if (($m[1] ?? '') !== '') {
+					$code = hexdec($m[1]);
+					return self::utf8((int) $code);
+				}
+				return ($m[2] ?? '') !== '' ? '' : ($m[3] ?? '');
+			},
+			$value
+		);
+
+		return (string) preg_replace_callback('/[\x00-\x1F\x7F<>]/', static fn(array $m): string => rawurlencode($m[0]), $decoded);
+	}
+
+	/**
+	 * Caractère UTF-8 d'un point de code (U+FFFD s'il est nul ou hors de l'Unicode), sans mbstring.
+	 */
+	private static function utf8(int $code): string
+	{
+		if ($code <= 0 || $code > 0x10FFFF || ($code >= 0xD800 && $code <= 0xDFFF)) {
+			$code = 0xFFFD;
+		}
+		if ($code < 0x80) {
+			return chr($code);
+		}
+		if ($code < 0x800) {
+			return chr(0xC0 | ($code >> 6)) . chr(0x80 | ($code & 0x3F));
+		}
+		if ($code < 0x10000) {
+			return chr(0xE0 | ($code >> 12)) . chr(0x80 | (($code >> 6) & 0x3F)) . chr(0x80 | ($code & 0x3F));
+		}
+
+		return chr(0xF0 | ($code >> 18)) . chr(0x80 | (($code >> 12) & 0x3F)) . chr(0x80 | (($code >> 6) & 0x3F)) . chr(0x80 | ($code & 0x3F));
 	}
 
 	/**

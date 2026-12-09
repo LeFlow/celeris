@@ -51,6 +51,12 @@ final class GoogleFonts
 	/** Signatures des formats de police acceptés : woff2, woff, TrueType, OpenType, TrueType (Apple). */
 	private const FONT_SIGNATURES = ['wOF2', 'wOFF', "\x00\x01\x00\x00", 'OTTO', 'true'];
 
+	/** Extensions des fichiers de polices enregistrés (toute autre est remplacée par woff2). */
+	private const FONT_EXTENSIONS = ['woff2', 'woff', 'ttf', 'otf', 'eot'];
+
+	/** Nombre maximal de feuilles et de fichiers de polices téléchargés par requête. */
+	private const MAX_DOWNLOADS = 40;
+
 	/** Nombre maximal de fichiers de polices préchargés automatiquement. */
 	private const MAX_PRELOADS = 4;
 
@@ -255,7 +261,16 @@ final class GoogleFonts
 	 */
 	private static function addPreloads(string $html, array $files): string
 	{
-		$files = array_values(array_unique($files));
+		// Polices hébergées par Celeris seulement : jamais un préchargement vers un autre domaine.
+		$own   = (string) wp_parse_url(content_url('cache/celeris/' . self::DIR . '/files/'), PHP_URL_PATH);
+		$files = array_values(array_unique(array_filter(
+			$files,
+			static function (string $file) use ($own): bool {
+				$host = wp_parse_url($file, PHP_URL_HOST);
+				return str_starts_with((string) wp_parse_url($file, PHP_URL_PATH), $own)
+					&& (!is_string($host) || strcasecmp($host, (string) wp_parse_url(home_url(), PHP_URL_HOST)) === 0);
+			}
+		)));
 		if ($files === [] || count($files) > self::MAX_PRELOADS) {
 			return $html;
 		}
@@ -460,7 +475,7 @@ final class GoogleFonts
 		}
 		set_transient($lock, 'running', 5 * MINUTE_IN_SECONDS);
 
-		$css = self::fetch(self::withSwap($href));
+		$css = self::fetch(self::withSwap($href), self::MAX_CSS_SIZE);
 		if ($css === null || !self::isFontCss($css)) {
 			set_transient($lock, 'failed', self::RETRY_DELAY);
 			return;
@@ -504,7 +519,8 @@ final class GoogleFonts
 			$css = (string) preg_replace('/@font-face\s*{/i', '@font-face{font-display:swap;', $css);
 		}
 
-		$css = '/* ' . $href . " — hébergé localement par Celeris */\n" . $css;
+		// Adresse d'origine en commentaire, sans fin de commentaire possible.
+		$css = '/* ' . str_replace('*/', '* /', $href) . " — hébergé localement par Celeris */\n" . $css;
 
 		// La feuille est écrite en dernier : sa présence signifie que tout est prêt.
 		if (PageCache::writeAtomic(self::cssPath($key), $css)) {
@@ -517,9 +533,10 @@ final class GoogleFonts
 	/**
 	 * Contenu d'une URL Google, ou null.
 	 */
-	private static function fetch(string $url): ?string
+	private static function fetch(string $url, int $max = self::MAX_FONT_SIZE): ?string
 	{
-		$response = wp_remote_get($url, ['timeout' => 15, 'user-agent' => self::USER_AGENT]);
+		// Sans redirection (domaines Google fixés) et taille bornée pendant le téléchargement.
+		$response = wp_remote_get($url, ['timeout' => 15, 'redirection' => 0, 'limit_response_size' => $max + 1, 'user-agent' => self::USER_AGENT]);
 
 		if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
 			return null;
@@ -582,18 +599,47 @@ final class GoogleFonts
 			return null;
 		}
 
+		$segments = array_values($segments);
+		$last     = count($segments) - 1;
+
+		// Dossiers sans point : un nom comme « x.php » ne peut pas désigner un dossier exécuté.
+		for ($i = 0; $i < $last; $i++) {
+			$segments[$i] = str_replace('.', '-', $segments[$i]);
+		}
+
+		// Nom du fichier : extension de police seulement (woff2 par défaut), aucun autre point.
+		// Le serveur ne peut alors ni l'exécuter (.php, .phtml, « x.php.woff2 » avec certains
+		// réglages d'Apache), ni le prendre pour une configuration (.htaccess, .user.ini).
+		$name = $segments[$last];
+		$dot  = strrpos($name, '.');
+		$ext  = $dot === false ? '' : strtolower(substr($name, $dot + 1));
+		if (in_array($ext, self::FONT_EXTENSIONS, true)) {
+			$base = substr($name, 0, (int) $dot);
+		} else {
+			$base = $name;
+			$ext  = 'woff2';
+		}
+		$base = trim(str_replace('.', '-', $base), '-');
+		if ($base === '') {
+			return null;
+		}
+
 		// Adresses avec paramètres (ex. /l/font?kit=…) : le nom seul ne suffit pas à les distinguer.
 		$query = (string) wp_parse_url($url, PHP_URL_QUERY);
 		if ($query !== '') {
-			$last                         = array_key_last($segments);
-			$segments[$last]             = $segments[$last] . '-' . substr(md5($query), 0, 12);
+			$base .= '-' . substr(md5($query), 0, 12);
 		}
+		$segments[$last] = $base . '.' . $ext;
 
 		return 'files/' . implode('/', $segments);
 	}
 
 	private static function queue(string $key, string $href): void
 	{
+		if (count(self::$queue) + count(self::$fontQueue) >= self::MAX_DOWNLOADS) {
+			return;
+		}
+
 		if (self::$queue === [] && self::$fontQueue === []) {
 			add_action('shutdown', [self::class, 'downloadQueue'], PHP_INT_MAX);
 		}
@@ -603,6 +649,10 @@ final class GoogleFonts
 
 	private static function queueFont(string $url, string $relative): void
 	{
+		if (count(self::$queue) + count(self::$fontQueue) >= self::MAX_DOWNLOADS) {
+			return;
+		}
+
 		if (self::$queue === [] && self::$fontQueue === []) {
 			add_action('shutdown', [self::class, 'downloadQueue'], PHP_INT_MAX);
 		}
