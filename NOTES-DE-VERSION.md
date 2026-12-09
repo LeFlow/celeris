@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.23.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Celeris refuse de s'activer sur un réseau multisite WordPress, avec un message qui explique pourquoi : le cache et les fichiers du serveur sont communs à tous les sites du réseau, et l'administrateur d'un seul site pouvait agir sur tous les autres.
+- Sur un réseau où Celeris était déjà actif, un avis demande de le désactiver ; rien n'est changé automatiquement.
+- Aucun effet sur un site WordPress simple.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.22.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

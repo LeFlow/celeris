@@ -29,6 +29,17 @@ final class Lifecycle
 	 */
 	public static function activate(): void
 	{
+		// Multisite non pris en charge : un seul cache, un seul drop-in, un seul wp-config.php et
+		// un seul .htaccess pour tout le réseau, réglables par l'administrateur de n'importe quel site.
+		if (is_multisite()) {
+			deactivate_plugins(plugin_basename(PLUGIN_FILE), true, is_network_admin());
+			wp_die(
+				esc_html__('Celeris Cache does not support WordPress multisite networks: the cache, the drop-in, wp-config.php and the .htaccess file are shared by all the sites of the network, so the administrator of one site would act on all the others. The extension has not been activated.', 'celeris-cache'),
+				esc_html__('Celeris Cache', 'celeris-cache'),
+				['back_link' => true, 'response' => 200]
+			);
+		}
+
 		// Le plugin n'a pas encore été démarré pendant la requête d'activation :
 		// les compatibilités doivent être chargées avant d'écrire la configuration.
 		Plugin::boot();

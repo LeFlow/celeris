@@ -2975,3 +2975,9 @@ msgstr "Espace libre : %1$s sur %2$s."
 
 msgid "The home page has no cached copy (excluded, or not cacheable): the rules cannot be checked with it."
 msgstr "La page d’accueil n’a pas de copie en cache (exclue, ou impossible à mettre en cache) : les règles ne peuvent pas être vérifiées avec elle."
+
+msgid "Celeris Cache does not support WordPress multisite networks: the cache, the drop-in, wp-config.php and the .htaccess file are shared by all the sites of the network, so the administrator of one site would act on all the others. The extension has not been activated."
+msgstr "Celeris Cache ne prend pas en charge les réseaux multisites WordPress : le cache, le drop-in, wp-config.php et le fichier .htaccess sont communs à tous les sites du réseau, et l’administrateur d’un site agirait donc sur tous les autres. L’extension n’a pas été activée."
+
+msgid "Celeris Cache does not support WordPress multisite networks: the cache, the drop-in, wp-config.php and the .htaccess file are shared by all the sites of the network, so the administrator of one site acts on all the others. Deactivate the extension on this network."
+msgstr "Celeris Cache ne prend pas en charge les réseaux multisites WordPress : le cache, le drop-in, wp-config.php et le fichier .htaccess sont communs à tous les sites du réseau, et l’administrateur d’un site agit donc sur tous les autres. Désactivez l’extension sur ce réseau."

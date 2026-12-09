@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.22.0
+- **Version :** 1.23.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,10 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.23.0
+
+- Multisite refusé : l'activation sur un réseau WordPress est annulée avec un message (`Lifecycle::activate()` : `deactivate_plugins()` puis `wp_die()`, avant toute écriture). Le cache, le drop-in, `wp-config.php`, le `.htaccess` et le fichier témoin nginx sont communs à tout le réseau, et chaque réglage était à la portée de l'administrateur de n'importe quel sous-site (`manage_options`) : vidage ou désactivation du cache de tous les sites, réécriture de `wp-config.php` et du `.htaccess` (constat S-02 de l'audit du 9 décembre 2026). Une installation antérieure sur un réseau affiche un avis d'erreur sur tous les écrans d'administration (`Admin::notices()`), sans rien changer d'office.
 
 ### 1.22.0
 

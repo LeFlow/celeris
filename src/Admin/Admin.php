@@ -427,6 +427,11 @@ final class Admin
 			return;
 		}
 
+		// Installé sur un réseau avant le refus à l'activation (1.23.0) : signalé sur tous les écrans.
+		if (is_multisite()) {
+			self::notice('error', __('Celeris Cache does not support WordPress multisite networks: the cache, the drop-in, wp-config.php and the .htaccess file are shared by all the sites of the network, so the administrator of one site acts on all the others. Deactivate the extension on this network.', 'celeris-cache'));
+		}
+
 		$screen = get_current_screen();
 		if ($screen !== null && $screen->id === self::$hookSuffix) {
 			return;
