@@ -443,9 +443,14 @@ final class Scripts
 		}
 		$jqueryDelayed = stripos($jquery[0], 'celeris/delay') !== false;
 
+		// Commentaires et zones de texte reconnus en premier et laissés tels quels : un « <script »
+		// écrit dedans n'est jamais pris pour une balise (il absorberait la suite de la page).
 		return (string) preg_replace_callback(
-			'#<script\b([^>]*)>(.*?)</script>#is',
+			'#<!--.*?(?:-->|\z)|<textarea\b.*?(?:</textarea\s*>|\z)|<script\b([^>]*)>(.*?)</script>#is',
 			static function (array $match) use ($jqueryDelayed): string {
+				if (!isset($match[2])) {
+					return $match[0];
+				}
 				[$tag, $attributes, $code] = $match;
 
 				// Script externe, vide, ou demandant à rester tel quel.

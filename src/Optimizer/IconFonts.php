@@ -174,11 +174,11 @@ final class IconFonts
 	 */
 	private static function usedTogether(string $html, array $familyClasses, array $puaClasses): bool
 	{
-		if ($familyClasses === [] || preg_match_all('#<([a-z][\w-]*)\b[^>]*?\sclass\s*=\s*(["\'])([^"\']*)\2[^>]*>\s*</\1\s*>#i', $html, $found) === 0) {
+		if ($familyClasses === []) {
 			return false;
 		}
 
-		foreach ($found[3] as $list) {
+		foreach (self::emptyElementClasses($html) as $list) {
 			$classes = preg_split('/\s+/', trim($list)) ?: [];
 			$family  = false;
 			$pua     = false;
@@ -192,6 +192,51 @@ final class IconFonts
 		}
 
 		return false;
+	}
+
+	/**
+	 * Classes des éléments vides de la page (<i class="…"></i>, espaces seulement entre les deux
+	 * balises), lues par le processeur HTML de WordPress : temps proportionnel à la taille de la
+	 * page, quel que soit son contenu. Calculées une fois par page.
+	 *
+	 * @return list<string>
+	 */
+	private static function emptyElementClasses(string $html): array
+	{
+		static $memo = ['key' => '', 'lists' => []];
+		$key = md5($html);
+		if ($memo['key'] === $key) {
+			return $memo['lists'];
+		}
+
+		$lists     = [];
+		$pending   = null;
+		$processor = new \WP_HTML_Tag_Processor($html);
+		while ($processor->next_token()) {
+			$type = $processor->get_token_type();
+			if ($type === '#tag') {
+				$name = (string) $processor->get_tag();
+				if ($processor->is_tag_closer()) {
+					if ($pending !== null && $pending[0] === $name) {
+						$lists[] = $pending[1];
+					}
+					$pending = null;
+				} else {
+					$class   = $processor->get_attribute('class');
+					$pending = is_string($class) && $class !== '' ? [$name, $class] : null;
+				}
+			} elseif ($type === '#text') {
+				if ($pending !== null && trim((string) $processor->get_modifiable_text()) !== '') {
+					$pending = null;
+				}
+			} else {
+				$pending = null;
+			}
+		}
+
+		$memo = ['key' => $key, 'lists' => $lists];
+
+		return $lists;
 	}
 
 	/**

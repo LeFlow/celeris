@@ -84,6 +84,30 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.55.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+Trois traitements de l'optimiseur sont rendus plus sûrs face à du code HTML inhabituel du thème ou d'une extension :
+
+- « Images de fond différées » ;
+- « Différer les scripts » pour le code jQuery écrit dans la page ;
+- « Polices d'icônes ».
+
+Le résultat est inchangé sur les pages ordinaires.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.54.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

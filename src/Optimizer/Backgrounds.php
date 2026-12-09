@@ -61,7 +61,7 @@ final class Backgrounds
 		}
 
 		$cut = $screen[0] + strlen($screen[1]);
-		if ($cut >= $body || self::insideRawText($html, $cut)) {
+		if ($cut >= $body || self::insideRawText($html, $cut) || !self::cleanCut($html, $cut)) {
 			return $html;
 		}
 
@@ -174,6 +174,27 @@ final class Backgrounds
 		$source = LcpGuess::source($url);
 
 		return $source !== null && in_array($source, $lcp, true);
+	}
+
+	/**
+	 * La page peut être coupée à cette position sans changer la lecture de la suite.
+	 */
+	private static function cleanCut(string $html, int $position): bool
+	{
+		// Le début de la page, lu par le processeur HTML de WordPress, s'arrête entre deux
+		// éléments : jamais au milieu d'une balise, d'une valeur d'attribut (« <h2 » écrit dans
+		// un attribut) ou d'un commentaire. Sinon, marquer la suite à part pourrait transformer
+		// du texte en balise et rendre actifs des attributs qui ne l'étaient pas.
+		if (!method_exists(\WP_HTML_Tag_Processor::class, 'paused_at_incomplete_token')) {
+			return false;
+		}
+
+		$processor = new \WP_HTML_Tag_Processor(substr($html, 0, $position));
+		while ($processor->next_token()) {
+			// Lecture jusqu'à la fin du début de la page.
+		}
+
+		return !$processor->paused_at_incomplete_token();
 	}
 
 	/**

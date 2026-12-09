@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.54.0
+- **Version :** 1.55.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -311,6 +311,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.55.0
+
+Optimiseur (constats O-01 à O-03 de l'audit indépendant de la 1.46.0, accessibles seulement par du HTML non filtré : thème, extension, rôle `unfiltered_html`) :
+
+- Images de fond différées : la page était coupée au premier `<h2` trouvé dans le texte, même écrit dans une valeur d'attribut ou un commentaire ; marquer la suite à part pouvait alors transformer ce texte en balise et rendre actifs des attributs qui ne l'étaient pas. La coupure n'est acceptée que si le processeur HTML de WordPress, lisant le début de la page, s'arrête entre deux éléments (`Backgrounds::cleanCut()`, `paused_at_incomplete_token()`). Vérifié : coupure refusée dans un attribut ou un commentaire, acceptée sur un vrai `<h2>`.
+- Report des scripts en ligne qui utilisent jQuery (`Scripts::deferInline()`) : les commentaires HTML et les `<textarea>` sont reconnus avant les scripts et laissés tels quels ; un `<script` écrit dedans n'absorbe plus la suite de la page. Vérifié.
+- Polices d'icônes : les éléments vides (`<i class="…"></i>`) sont repérés par le processeur HTML de WordPress au lieu d'une expression régulière au temps de calcul cubique sur du HTML mal formé (`IconFonts::emptyElementClasses()`, calculé une fois par page). Résultats identiques sur 10 pages du site de test ; page piège de 13 Ko : 0,003 s au lieu de 0,62 s.
 
 ### 1.54.0
 
