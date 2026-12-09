@@ -78,6 +78,8 @@ final class Hooks
 		foreach (['wp_update_nav_menu', 'wp_delete_nav_menu', 'customize_save_after', 'upgrader_process_complete'] as $hook) {
 			add_action($hook, [self::class, 'purgeAll']);
 		}
+		// Changement de domaine : l'ancien n'est plus servi depuis le cache.
+		add_action('update_option_home', [self::class, 'onHomeChanged'], 10, 2);
 		// Vidage complet reporté par Purger::flush() (vidages automatiques rapprochés).
 		add_action(Purger::DEFERRED_HOOK, [Purger::class, 'purgeAll']);
 		foreach (['switch_theme', 'activated_plugin', 'deactivated_plugin'] as $hook) {
@@ -184,6 +186,27 @@ final class Hooks
 	public static function purgeAll(): void
 	{
 		Purger::queueAll();
+	}
+
+	/**
+	 * Adresse du site changée de domaine : configuration et copies de l'ancien domaine supprimées.
+	 * Sans cela, le drop-in, Apache et nginx continuaient de servir les pages figées de l'ancien
+	 * domaine, s'il pointe encore vers ce serveur.
+	 */
+	public static function onHomeChanged(mixed $old, mixed $new): void
+	{
+		$oldHost = Engine\Request::normalizeHost((string) wp_parse_url((string) $old, PHP_URL_HOST));
+		$newHost = Engine\Request::normalizeHost((string) wp_parse_url((string) $new, PHP_URL_HOST));
+
+		if ($oldHost === '' || $oldHost === $newHost) {
+			return;
+		}
+
+		$config = Config::configDir() . $oldHost . '.php';
+		if (is_file($config)) {
+			wp_delete_file($config);
+		}
+		Filesystem::deleteTree(Config::cacheDir() . $oldHost . '/');
 	}
 
 	/**

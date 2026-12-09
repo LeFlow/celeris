@@ -84,6 +84,32 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.32.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Pages servies par Apache ou nginx sans PHP :
+  - plus jamais servies si le dossier de l'extension a été supprimé sans la désactiver ;
+  - plus jamais servies pour l'ancien domaine d'un site qui a changé d'adresse ;
+  - Apache sans le module mod_headers : seule la version non compressée est servie (la version compressée arrivait illisible) ;
+  - nginx : le préchargement régénère les pages expirées au lieu de les recevoir.
+- Une page exclue du cache l'est sous ses deux formes, avec et sans « / » final.
+- Images WebP : une copie n'est plus envoyée quand l'image JPEG d'origine a été supprimée.
+- Changement d'adresse du site : les copies de l'ancien domaine sont supprimées.
+- **À faire sous nginx** : recopier les extraits de la section Cache dans la configuration du serveur, puis recharger nginx. Les extraits déjà en place continuent de fonctionner, sans ces nouvelles protections. Sous Apache, le fichier .htaccess est mis à jour automatiquement.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.31.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

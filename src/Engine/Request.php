@@ -271,8 +271,15 @@ final class Request
 
 		$excluded = (string) ($this->config['excluded_regex'] ?? '');
 		// En cas d'erreur de l'expression (false), on considère l'URL comme exclue : prudence.
-		if ($excluded !== '' && preg_match($excluded, $relative) !== 0) {
-			return 'excluded-uri';
+		// Les deux formes (avec et sans barre oblique finale) partagent le même fichier en cache,
+		// servi aussi par Apache et nginx : exclure l'une exclut l'autre.
+		if ($excluded !== '') {
+			$alternate = str_ends_with($relative, '/') ? rtrim($relative, '/') : $relative . '/';
+			foreach (array_unique([$relative, $alternate]) as $form) {
+				if ($form !== '' && preg_match($excluded, $form) !== 0) {
+					return 'excluded-uri';
+				}
+			}
 		}
 
 		if (!$this->queryIsCacheable()) {

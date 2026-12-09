@@ -352,6 +352,8 @@ final class WebpCopies
 			"\tRewriteEngine On",
 			"\tRewriteCond %{HTTP_ACCEPT} image/webp",
 			"\tRewriteCond %{REQUEST_URI} ^" . preg_quote($path, ' ') . ' [NC]',
+			// JPEG encore présent : jamais la copie d'une image supprimée ou remplacée par un autre type.
+			"\tRewriteCond %{REQUEST_FILENAME} -f",
 			"\tRewriteCond %{REQUEST_FILENAME}" . self::SUFFIX . ' -s',
 			"\tRewriteRule \\.jpe?g$ %{REQUEST_URI}" . self::SUFFIX . ' [NC,T=image/webp,L]',
 			'</IfModule>',
@@ -386,6 +388,9 @@ final class WebpCopies
 			"\tset \$celeris_webp \"\";",
 			"\tif (\$http_accept ~* \"image/webp\") {",
 			"\t\tset \$celeris_webp \"" . self::SUFFIX . '";',
+			"\t}",
+			"\tif (!-f \$request_filename) {",
+			"\t\tset \$celeris_webp \"\";",
 			"\t}",
 			"\ttry_files \$uri\$celeris_webp \$uri =404;",
 			'}',

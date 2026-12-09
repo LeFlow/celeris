@@ -34,6 +34,22 @@ final class Nginx
 	}
 
 	/**
+	 * Chemin public du dossier de l'extension (depuis la racine du site).
+	 */
+	private static function pluginUrlPath(): string
+	{
+		return untrailingslashit((string) wp_parse_url(plugins_url('', PLUGIN_FILE), PHP_URL_PATH));
+	}
+
+	/**
+	 * Chemin public du dossier des configurations par domaine (depuis la racine du site).
+	 */
+	private static function configUrlPath(): string
+	{
+		return untrailingslashit((string) wp_parse_url(content_url(), PHP_URL_PATH)) . '/celeris-cache-config';
+	}
+
+	/**
 	 * Bloc à insérer dans server { }.
 	 */
 	public static function serverSnippet(): string
@@ -57,6 +73,12 @@ final class Nginx
 		if ($cookiePattern !== '') {
 			$lines[] = 'if ($http_cookie ~* "' . $cookiePattern . '") { set $celeris_bypass 1; }';
 		}
+
+		// Préchargement de Celeris : il doit régénérer une copie expirée, pas la recevoir.
+		$lines[] = 'if ($http_user_agent ~ "' . Engine\Request::PRELOAD_AGENT . '") { set $celeris_bypass 1; }';
+		// Extension encore installée (dossier supprimé sans désactivation) et domaine configuré.
+		$lines[] = 'if (!-f $document_root' . self::pluginUrlPath() . '/src/Engine/PageCache.php) { set $celeris_bypass 1; }';
+		$lines[] = 'if (!-f $document_root' . self::configUrlPath() . '/$host.php) { set $celeris_bypass 1; }';
 
 		return implode(
 			"\n",

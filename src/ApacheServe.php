@@ -35,8 +35,9 @@ defined('ABSPATH') || exit;
  * X-Robots-Tag ont un autre nom de fichier et restent servies par PHP.
  *
  * Facultatif (réglage apache_direct, désactivé par défaut) et seulement sur
- * un serveur qui lit les .htaccess ; sans mod_rewrite ou mod_headers, les
- * blocs <IfModule> sont ignorés et le drop-in sert les pages comme avant.
+ * un serveur qui lit les .htaccess ; sans mod_rewrite, les blocs <IfModule>
+ * sont ignorés et le drop-in sert les pages comme avant ; sans mod_headers,
+ * seule la version non compressée est servie par Apache.
  */
 final class ApacheServe
 {
@@ -75,6 +76,11 @@ final class ApacheServe
 			"\tRewriteCond %{HTTP_HOST} !\\.\\.",
 			// « ! » à l'intérieur des guillemets : sinon Apache coupe le motif à l'espace (erreur 500).
 			"\tRewriteCond %{HTTP_USER_AGENT} \"!" . preg_quote(Engine\Request::PRELOAD_AGENT, '"') . '"',
+			// Extension encore installée : un dossier supprimé sans désactivation (FTP, déploiement)
+			// ne laisse pas Apache servir indéfiniment des pages qui ne seraient plus jamais vidées.
+			"\tRewriteCond \"" . untrailingslashit(str_replace('\\', '/', CELERIS_CACHE_PATH)) . '/src/Engine/PageCache.php" -f',
+			// Domaine dont la configuration existe : jamais l'ancien domaine d'un site qui en a changé.
+			"\tRewriteCond \"" . untrailingslashit(str_replace('\\', '/', Config::configDir())) . '/%{HTTP_HOST}.php" -f',
 		];
 
 		if ($cookies !== '') {
@@ -101,11 +107,16 @@ final class ApacheServe
 			$lines[] = "\tRewriteRule .* - [E=CELERIS_MOBILE:-mobile]";
 		}
 
-		// Version compressée, pour les navigateurs qui l'acceptent.
-		$lines   = array_merge($lines, $conditions);
-		$lines[] = "\tRewriteCond %{HTTP:Accept-Encoding} gzip";
-		$lines[] = "\tRewriteCond \"" . $cacheDir . '/' . $file . '.gz" -f';
-		$lines[] = "\tRewriteRule .* \"" . $cacheUrl . '/' . $file . '.gz" [L,E=no-gzip:1]';
+		// Version compressée, pour les navigateurs qui l'acceptent, seulement avec mod_headers : sans lui,
+		// l'en-tête Content-Encoding ne serait pas envoyé et la page arriverait illisible.
+		$lines[] = "\t<IfModule mod_headers.c>";
+		foreach ($conditions as $condition) {
+			$lines[] = "\t" . $condition;
+		}
+		$lines[] = "\t\tRewriteCond %{HTTP:Accept-Encoding} gzip";
+		$lines[] = "\t\tRewriteCond \"" . $cacheDir . '/' . $file . '.gz" -f';
+		$lines[] = "\t\tRewriteRule .* \"" . $cacheUrl . '/' . $file . '.gz" [L,E=no-gzip:1]';
+		$lines[] = "\t</IfModule>";
 
 		// Version non compressée.
 		$lines   = array_merge($lines, $conditions);
