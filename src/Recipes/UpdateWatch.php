@@ -254,13 +254,19 @@ final class UpdateWatch
 		$scripts = [];
 
 		foreach (Assistant::suggestedPages() as $page) {
+			// Adresse de ce site seulement (permalien filtré vers un autre domaine ou un autre port).
+			if (!\Celeris\Urls::isOwnUrl((string) $page['url'])) {
+				continue;
+			}
+
 			$response = wp_remote_get(
 				add_query_arg(self::SCAN_PARAM, '1', (string) $page['url']),
 				[
-					'timeout'     => 20,
-					'redirection' => 2,
-					'sslverify'   => false,
-					'cookies'     => [],
+					'timeout'             => 20,
+					'redirection'         => 0,
+					'limit_response_size' => 2 * MB_IN_BYTES,
+					'sslverify'           => \Celeris\Urls::verifyLocalSsl(),
+					'cookies'             => [],
 					'user-agent'  => 'Celeris update check',
 					'headers'     => ['Accept' => 'text/html'],
 				]

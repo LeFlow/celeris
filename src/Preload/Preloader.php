@@ -482,7 +482,7 @@ final class Preloader
 				'blocking'   => false,
 				'timeout'    => 0.01,
 				/** Filtre de WordPress : vérification du certificat pour les requêtes vers le site lui-même. */
-				'sslverify'  => (bool) apply_filters('https_local_ssl_verify', false),
+				'sslverify'  => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'    => [],
 				'user-agent' => 'Celeris preload',
 				'body'       => ['key' => self::key()],
@@ -646,6 +646,12 @@ final class Preloader
 	 */
 	private static function prepare(string $url, array $config, bool $mobile = false): array
 	{
+		// Contrôle unique avant toute visite, quelle que soit l'origine de l'adresse (plan du site,
+		// vidage, « Toujours vider ces URL », liens de traduction, filtre) : jamais un autre port.
+		if (!\Celeris\Urls::isOwnUrl($url)) {
+			return ['result' => [Queue::SKIPPED, 'invalid-url']];
+		}
+
 		$request = Request::forUrl($url, $config, $mobile);
 		if ($request === null) {
 			return ['result' => [Queue::SKIPPED, 'invalid-url']];
@@ -723,7 +729,7 @@ final class Preloader
 			[
 				'timeout'     => self::REQUEST_TIMEOUT,
 				'redirection' => 0,
-				'sslverify'   => false,
+				'sslverify'   => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'     => [],
 				'user-agent'  => $mobile ? Request::MOBILE_USER_AGENT : 'Celeris preload',
 				'headers'     => ['Accept' => 'text/html'],
@@ -756,21 +762,23 @@ final class Preloader
 			return null;
 		}
 
-		// Mêmes options que WordPress pour une requête vers le site lui-même sans vérification du certificat.
+		// Mêmes options que WordPress pour une requête vers le site lui-même ; certificat vérifié
+		// seulement si le filtre https_local_ssl_verify le demande (comme pour une requête simple).
+		$verify  = \Celeris\Urls::verifyLocalSsl();
 		$options = [
 			'timeout'          => self::REQUEST_TIMEOUT,
 			'connect_timeout'  => 10,
 			'useragent'        => 'Celeris preload',
 			'follow_redirects' => false,
 			'redirects'        => 0,
-			'verify'           => false,
-			'verifyname'       => false,
+			'verify'           => $verify,
+			'verifyname'       => $verify,
 		];
 
 		// En mode multiple, cURL n'applique pas « verify » aux sous-requêtes (seulement à une requête
 		// simple) : la vérification est désactivée directement sur chaque sous-requête.
 		$hooksClass = $class === 'Requests' ? 'Requests_Hooks' : 'WpOrg\Requests\Hooks';
-		if (class_exists($hooksClass)) {
+		if (!$verify && class_exists($hooksClass)) {
 			$hooks = new $hooksClass();
 			$hooks->register(
 				'curl.before_multi_add',

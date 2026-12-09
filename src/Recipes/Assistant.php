@@ -227,7 +227,8 @@ final class Assistant
 		$pages = [];
 		$add   = static function (string $url, string $label) use (&$pages): void {
 			$key = untrailingslashit(strtok($url, '#') ?: $url);
-			if ($url !== '' && !isset($pages[$key]) && count($pages) < self::MAX_SUGGESTIONS) {
+			// Pages de ce site seulement : le jeton d'analyse est transmis dans l'adresse.
+			if ($url !== '' && \Celeris\Urls::isOwnUrl($url) && !isset($pages[$key]) && count($pages) < self::MAX_SUGGESTIONS) {
 				$pages[$key] = ['url' => $url, 'label' => $label];
 			}
 		};

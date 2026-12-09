@@ -314,7 +314,7 @@ final class WebpCopies
 
 		$request = static fn(string $accept): array|\WP_Error => wp_remote_get(add_query_arg('celeris-check', (string) time(), $url), [
 			'timeout'   => 10,
-			'sslverify' => false,
+			'sslverify' => \Celeris\Urls::verifyLocalSsl(),
 			'headers'   => ['Accept' => $accept],
 		]);
 

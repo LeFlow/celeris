@@ -325,7 +325,8 @@ final class Settings
 
 					// Seules les adresses de ce site sont utiles (et sûres : aucune requête vers un autre serveur).
 					$host = (string) wp_parse_url($url, PHP_URL_HOST);
-					if ($host !== '' && Engine\Request::normalizeHost($host) !== Config::host()) {
+					$full = str_starts_with($url, '//') ? (string) wp_parse_url(home_url(), PHP_URL_SCHEME) . ':' . $url : $url;
+					if ($host !== '' && !Urls::isOwnUrl($full)) {
 						/* translators: %s: address. */
 						self::addError($field, sprintf(__('Address outside this site ignored: %s', 'celeris-cache'), $url));
 						continue;

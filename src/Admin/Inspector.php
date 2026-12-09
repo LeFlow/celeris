@@ -357,7 +357,7 @@ final class Inspector
 			[
 				'timeout'     => 10,
 				'redirection' => 0,
-				'sslverify'   => false,
+				'sslverify'   => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'     => [],
 				'user-agent'  => 'Celeris diagnostic',
 			]

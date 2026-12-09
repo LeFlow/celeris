@@ -456,6 +456,11 @@
 		const labels = new Map();
 		root.querySelectorAll('[data-assistant-page]:checked').forEach((box) => {
 			const address = new URL(box.value, home);
+			// Même contrôle que les adresses saisies : le jeton d'analyse est transmis dans l'adresse.
+			if (address.host !== home.host || address.username !== '' || address.password !== '') {
+				notes.push(fmt(t.foreign, box.value));
+				return;
+			}
 			address.hash = '';
 			if (!urls.includes(address.toString())) {
 				urls.push(address.toString());
@@ -474,7 +479,7 @@
 				notes.push(fmt(t.foreign, value));
 				continue;
 			}
-			if (address.host !== home.host) {
+			if (address.host !== home.host || address.username !== '' || address.password !== '') {
 				notes.push(fmt(t.foreign, value));
 				continue;
 			}

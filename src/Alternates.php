@@ -148,9 +148,8 @@ final class Alternates
 			return null;
 		}
 
-		$host = Request::normalizeHost((string) wp_parse_url($href, PHP_URL_HOST));
-
-		return $host === Config::host() ? $href : null;
+		// Même hôte, même port, sans identifiants : ces adresses sont ensuite visitées par le préchargement.
+		return \Celeris\Urls::isOwnUrl($href) ? $href : null;
 	}
 
 	/**

@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.24.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Le préchargement, la surveillance des mises à jour et l'assistant ne visitent plus que des adresses de ce site, sur le même port. Une adresse comme `https://site:6379/` (même domaine, autre port), saisie dans « Toujours vider ces URL », importée ou lue dans un lien de traduction, est ignorée. Avant, elle faisait interroger un autre service du serveur à chaque modification de contenu.
+- « Toujours vider ces URL » et « Plans du site à précharger » refusent une adresse avec un autre port ou un identifiant, avec le message habituel « Adresse hors de ce site ignorée ».
+- Pour les hébergements qui le souhaitent, la vérification du certificat HTTPS des requêtes du site vers lui-même peut être activée par le filtre standard de WordPress `https_local_ssl_verify` ; elle reste désactivée par défaut, comme dans WordPress.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.23.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -177,7 +177,7 @@ final class BrowserCache
 	{
 		$response = wp_remote_get(
 			add_query_arg('celeris-htaccess-check', (string) time(), home_url('/')),
-			['timeout' => 15, 'redirection' => 0, 'sslverify' => false, 'headers' => ['Cache-Control' => 'no-cache']]
+			['timeout' => 15, 'redirection' => 0, 'sslverify' => Urls::verifyLocalSsl(), 'headers' => ['Cache-Control' => 'no-cache']]
 		);
 
 		return !is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 500;
@@ -294,7 +294,7 @@ final class BrowserCache
 				'timeout'     => 5,
 				'redirection' => 2,
 				/** Filtre de WordPress : vérification du certificat pour les requêtes vers le site lui-même. */
-				'sslverify'   => (bool) apply_filters('https_local_ssl_verify', false),
+				'sslverify'   => Urls::verifyLocalSsl(),
 			]
 		);
 

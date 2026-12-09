@@ -17,6 +17,42 @@ defined('ABSPATH') || exit;
 final class Urls
 {
 	/**
+	 * Adresse de ce site, qu'il peut demander lui-même sans risque : http(s), même
+	 * hôte que l'adresse du site, même port, sans identifiants (« user:pass@ »).
+	 *
+	 * Seul point de contrôle avant toute requête du site vers une adresse qu'il n'a
+	 * pas construite lui-même (préchargement, liens de traduction, adresses vidées,
+	 * pages analysées) : sans lui, une adresse du même domaine sur un autre port
+	 * (« https://site:6379/ ») faisait interroger un autre service du serveur.
+	 */
+	public static function isOwnUrl(string $url): bool
+	{
+		$parts = wp_parse_url($url);
+		$home  = wp_parse_url(home_url());
+
+		if (!is_array($parts) || !is_array($home) || isset($parts['user']) || isset($parts['pass'])) {
+			return false;
+		}
+
+		if (!in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)) {
+			return false;
+		}
+
+		return Engine\Request::normalizeHost((string) ($parts['host'] ?? '')) === Config::host()
+			&& ($parts['port'] ?? null) === ($home['port'] ?? null);
+	}
+
+	/**
+	 * Vérification du certificat pour les requêtes du site vers lui-même : réglée
+	 * par le filtre de WordPress https_local_ssl_verify (désactivée par défaut,
+	 * comme dans WordPress, pour les certificats locaux ou autosignés).
+	 */
+	public static function verifyLocalSsl(): bool
+	{
+		return (bool) apply_filters('https_local_ssl_verify', false);
+	}
+
+	/**
 	 * URL affectées par la modification d'un contenu : la page elle-même,
 	 * l'accueil, l'archive du type de contenu et les archives de ses termes.
 	 *

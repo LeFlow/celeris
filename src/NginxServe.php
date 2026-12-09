@@ -75,7 +75,7 @@ final class NginxServe
 		$args = [
 			'timeout'     => 10,
 			'redirection' => 0,
-			'sslverify'   => false,
+			'sslverify'   => Urls::verifyLocalSsl(),
 			'cookies'     => [],
 			'user-agent'  => 'Celeris diagnostic',
 		];

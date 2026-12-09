@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.23.0
+- **Version :** 1.24.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,18 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.24.0
+
+- Requêtes du site vers lui-même : contrôle unique `Urls::isOwnUrl()` (http ou https, même hôte que l'adresse du site, **même port**, sans identifiants `user:pass@`), appliqué :
+  - au préchargement, juste avant chaque visite (`Preloader::prepare()`, adresse ignorée avec la raison `invalid-url`), quelle que soit l'origine de l'adresse (plan du site, vidage, « Toujours vider ces URL », liens de traduction, filtres) ;
+  - aux réglages « Toujours vider ces URL » et « Plans du site à précharger » (forme `//hôte:port/` comprise) ;
+  - aux liens de traduction lus dans les pages en cache (`Alternates::absolute()`) ;
+  - aux pages proposées par l'assistant (`Assistant::suggestedPages()`, et cases cochées dans `assistant.js`, qui ne passaient pas par le contrôle des adresses saisies : le jeton d'analyse est transmis dans l'adresse) ;
+  - aux pages lues par la surveillance des mises à jour (`UpdateWatch::scan()`, désormais sans redirection et limitée à 2 Mo).
+
+  Avant, une adresse du même domaine sur un autre port (`https://site:6379/`) faisait interroger un autre service du serveur à chaque modification de contenu (constats P-03, S-16, N-12, R-04, N-11 de l'audit du 9 décembre 2026). `Collector::isSiteUrl()` délègue à la même fonction.
+- Vérification du certificat des requêtes du site vers lui-même réglée partout par le filtre de WordPress `https_local_ssl_verify` (`Urls::verifyLocalSsl()`, faux par défaut comme dans WordPress) : diagnostic, contrôles nginx, Apache et WebP, préchargement (y compris en parallèle, où la vérification n'est plus coupée sur chaque sous-requête si le filtre la demande), surveillance des mises à jour. Avant, elle était coupée en dur à 6 endroits, sans moyen de la réactiver (S-17).
 
 ### 1.23.0
 

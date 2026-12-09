@@ -221,18 +221,6 @@ final class Collector
 	 */
 	private static function isSiteUrl(string $url, string $host): bool
 	{
-		$parts = wp_parse_url($url);
-		$home  = wp_parse_url(home_url());
-
-		if (!is_array($parts) || !is_array($home) || isset($parts['user']) || isset($parts['pass'])) {
-			return false;
-		}
-
-		if (!in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
-			return false;
-		}
-
-		return Request::normalizeHost((string) ($parts['host'] ?? '')) === $host
-			&& ($parts['port'] ?? null) === ($home['port'] ?? null);
+		return $host === \Celeris\Config::host() && \Celeris\Urls::isOwnUrl($url);
 	}
 }
