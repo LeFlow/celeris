@@ -318,7 +318,7 @@ Un script peut demander à ne jamais être retardé avec l'attribut `data-no-del
   - téléchargements sans redirection et limités pendant le transfert (`limit_response_size` : 5 Mo par police, 1 Mo par feuille) ; 40 téléchargements au plus par requête ; adresse d'origine recopiée en commentaire sans fin de commentaire possible (I-15, O-06) ;
   - préchargement automatique limité aux polices hébergées par Celeris sur le site (chemin `…/cache/celeris/_fonts/files/`, même domaine) (O-04).
 - Polices d'icônes : seules les feuilles `.css` liées sont lues (20 au plus par page), et une règle `@font-face` contenant `<` n'est jamais recopiée dans le bloc `<style>` ajouté à la page (S-14, X-01).
-- Minification CSS : adresses entre guillemets décodées selon les échappements CSS (` 0`, `\e9`) au lieu de ceux du C (`stripcslashes`), puis caractères de contrôle, `<` et `>` encodés (`CssMinifier::unescape()`) (O-03).
+- Minification CSS : adresses entre guillemets décodées selon les échappements CSS (`\31 0`, `\e9`) au lieu de ceux du C (`stripcslashes`), puis caractères de contrôle, `<` et `>` encodés (`CssMinifier::unescape()`) (O-03).
 
 ### 1.28.0
 
