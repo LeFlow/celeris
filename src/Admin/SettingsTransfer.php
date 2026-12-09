@@ -21,7 +21,7 @@ defined('ABSPATH') || exit;
 final class SettingsTransfer
 {
 	/** Réglages jamais repris d'un fichier importé (nettoyage automatique de la base). */
-	private const KEPT_ON_IMPORT = ['db_auto', 'db_auto_items', 'db_revisions_keep'];
+	public const KEPT_ON_IMPORT = ['db_auto', 'db_auto_items', 'db_revisions_keep'];
 
 	/** Identifiant du format de fichier. */
 	public const FORMAT = 'celeris-settings';

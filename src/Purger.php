@@ -110,7 +110,8 @@ final class Purger
 			return;
 		}
 
-		if (!$type->public) {
+		// Type consultable par les visiteurs (is_post_type_viewable), même sans « public » : ses pages sont en cache.
+		if (!$type->public && !is_post_type_viewable($type)) {
 			return;
 		}
 
@@ -225,7 +226,7 @@ final class Purger
 	 */
 	private static function shouldDefer(): bool
 	{
-		if (self::$pendingConfig || current_user_can(\Celeris\Admin\Admin::capability())) {
+		if (self::$pendingConfig || \Celeris\Admin\Admin::allowed()) {
 			return false;
 		}
 

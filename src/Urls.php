@@ -30,7 +30,8 @@ final class Urls
 		$parts = wp_parse_url($url);
 		$home  = wp_parse_url(home_url());
 
-		if (!is_array($parts) || !is_array($home) || isset($parts['user']) || isset($parts['pass'])) {
+		// Hôte du site non reconnu (IDN en Unicode, IPv6, « _ ») : aucune adresse n'est acceptée.
+		if (Config::host() === '' || !is_array($parts) || !is_array($home) || isset($parts['user']) || isset($parts['pass'])) {
 			return false;
 		}
 

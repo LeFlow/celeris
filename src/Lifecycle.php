@@ -168,7 +168,7 @@ final class Lifecycle
 	{
 		// admin_init est aussi déclenché par admin-ajax.php, y compris pour des visiteurs anonymes :
 		// la réécriture de wp-config.php et du drop-in reste réservée aux administrateurs.
-		if (wp_doing_ajax() || !current_user_can('manage_options')) {
+		if (wp_doing_ajax() || !Admin\Admin::allowed()) {
 			return;
 		}
 

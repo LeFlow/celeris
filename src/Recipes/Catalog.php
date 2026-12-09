@@ -259,7 +259,7 @@ final class Catalog
 	/**
 	 * Erreur d'une valeur ajoutée, ou null.
 	 */
-	private static function valueError(string $field, mixed $value): ?string
+	public static function valueError(string $field, mixed $value): ?string
 	{
 		if (!is_string($value) || preg_match(self::FIELDS[$field], $value) !== 1) {
 			return 'invalid value ' . (is_string($value) ? $value : gettype($value));

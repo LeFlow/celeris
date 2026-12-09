@@ -46,6 +46,15 @@ final class Admin
 		return $capability !== '' ? $capability : self::CAPABILITY;
 	}
 
+	/**
+	 * L'utilisateur courant peut administrer Celeris : manage_options (plancher), et la
+	 * capacité choisie par le filtre celeris_capability si elle est plus restreinte.
+	 */
+	public static function allowed(): bool
+	{
+		return current_user_can(self::CAPABILITY) && current_user_can(self::capability());
+	}
+
 	public const SLUG = 'celeris';
 
 	/** Action admin-post.php des liens de la barre d'outils. */
@@ -355,7 +364,7 @@ final class Admin
 	 */
 	public static function adminBar(\WP_Admin_Bar $bar): void
 	{
-		if (!current_user_can(self::capability())) {
+		if (!self::allowed()) {
 			return;
 		}
 
@@ -399,7 +408,7 @@ final class Admin
 	 */
 	public static function handleAction(): void
 	{
-		if (!current_user_can(self::capability())) {
+		if (!self::allowed()) {
 			wp_die(esc_html__('You are not allowed to do this.', 'celeris-cache'), 403);
 		}
 
@@ -439,7 +448,7 @@ final class Admin
 	 */
 	public static function notices(): void
 	{
-		if (!current_user_can(self::capability())) {
+		if (!self::allowed()) {
 			return;
 		}
 

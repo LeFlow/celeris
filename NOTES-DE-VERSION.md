@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.40.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- L'administration de Celeris reste réservée aux administrateurs, même si une extension tente d'élargir son accès.
+- Import d'un export WP Rocket : le nettoyage automatique de la base n'est plus repris.
+- `wp-config.php` n'est jamais modifié s'il est protégé en écriture, ni sur un site qui interdit les modifications de fichiers (`DISALLOW_FILE_MODS`) : la ligne à ajouter est alors indiquée.
+- Recette du site : les mots-clés trop larges sont refusés.
+- Les contenus de certains types d'extension (consultables sans être « publics ») sont vidés à leur modification.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.39.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

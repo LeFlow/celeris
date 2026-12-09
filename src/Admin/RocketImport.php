@@ -88,6 +88,14 @@ final class RocketImport
 		unset($merged[Settings::SECTION_FIELD]);
 		$clean = Settings::sanitize($merged);
 
+		// Nettoyage automatique de la base (suppressions définitives) : jamais repris d'un fichier
+		// importé, comme pour l'import Celeris ; il se règle dans la section Base de données.
+		foreach (SettingsTransfer::KEPT_ON_IMPORT as $key) {
+			if (array_key_exists($key, $current)) {
+				$clean[$key] = $current[$key];
+			}
+		}
+
 		// Valeurs refusées par la validation de Celeris (motif invalide, adresse hors du site…).
 		foreach (Settings::errors() as $field => $messages) {
 			foreach ($messages as $message) {

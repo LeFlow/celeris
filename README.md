@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.39.0
+- **Version :** 1.40.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,17 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.40.0
+
+Cohérence (audit indépendant du 9 décembre 2026) :
+
+- Capacité : `Admin::allowed()` exige toujours `manage_options`, plus la capacité du filtre `celeris_capability` si elle est plus restreinte ; utilisée partout (routes, écran, notices, surveillance des mises à jour, mise à jour de l'installation, paramètre de contournement de l'optimiseur, assistant). Avant, un filtre qui renvoyait `read` ouvrait l'administration de Celeris aux abonnés (X-01).
+- Import WP Rocket : le nettoyage automatique de la base n'est jamais repris, comme pour l'import Celeris (`SettingsTransfer::KEPT_ON_IMPORT`) (A-01).
+- `wp-config.php` : jamais remplacé s'il est protégé en écriture ; droits d'origine remis après le renommage, temporaire toujours supprimable (sous Windows, une copie avec les identifiants pouvait rester). Avec `DISALLOW_FILE_MODS`, `wp-config.php` n'est jamais modifié, ni à l'activation, ni à la mise à jour, ni par « Réparer » ; Celeris écrit toujours ses propres fichiers (drop-in, configuration, `.htaccess`) et l'avis demande d'ajouter `WP_CACHE` à la main (F-06).
+- Recette du site : mots-clés soumis aux mêmes règles que les recettes livrées (`Catalog::valueError()` : mots trop larges comme `jquery` ou `wp-content`, adresses complètes) (R-04).
+- Vidage d'un contenu d'un type consultable mais non « public » (`is_post_type_viewable`) (R-08).
+- `Urls::isOwnUrl()` refuse tout quand l'hôte du site n'est pas reconnu (IDN en Unicode, IPv6) (P-03).
 
 ### 1.39.0
 

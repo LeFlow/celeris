@@ -301,7 +301,7 @@ final class Optimizer
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification -- simple affichage, réservé aux administrateurs.
-		if (isset($_GET[self::BYPASS_PARAM]) && current_user_can('manage_options')) {
+		if (isset($_GET[self::BYPASS_PARAM]) && \Celeris\Admin\Admin::allowed()) {
 			return false;
 		}
 

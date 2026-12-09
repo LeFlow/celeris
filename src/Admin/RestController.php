@@ -80,7 +80,7 @@ final class RestController
 				[
 					'methods'             => $method,
 					'callback'            => [self::class, $callback],
-					'permission_callback' => static fn(): bool => current_user_can(Admin::capability()),
+					'permission_callback' => static fn(): bool => Admin::allowed(),
 					// Routes de l'administration : absentes de l'index public /wp-json/.
 					'show_in_index'       => false,
 				]
@@ -648,11 +648,6 @@ final class RestController
 
 	public static function repair(): \WP_REST_Response
 	{
-		// Site qui interdit toute modification de fichiers depuis l'administration : rien n'est réécrit.
-		if (defined('DISALLOW_FILE_MODS') && DISALLOW_FILE_MODS) {
-			return new \WP_REST_Response(['message' => __('File modifications are disabled on this site (DISALLOW_FILE_MODS): wp-config.php, advanced-cache.php and .htaccess are not rewritten.', 'celeris-cache')], 403);
-		}
-
 		delete_transient(Lifecycle::NOTICE_TRANSIENT);
 		// Dossiers de cache des autres outils vus à cet instant : plus signalés tant qu'ils ne changent pas.
 		\Celeris\Compat\Conflicts::resetSeen();

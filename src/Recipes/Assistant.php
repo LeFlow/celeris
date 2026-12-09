@@ -236,7 +236,7 @@ final class Assistant
 
 		$user = (int) get_transient(self::TOKEN_PREFIX . $token);
 
-		return $user > 0 && user_can($user, \Celeris\Admin\Admin::capability());
+		return $user > 0 && user_can($user, \Celeris\Admin\Admin::CAPABILITY) && user_can($user, \Celeris\Admin\Admin::capability());
 	}
 
 	/** Nombre maximal de pages proposées. */
@@ -436,7 +436,7 @@ final class Assistant
 		$clean = [];
 		foreach (is_array($keywords) ? $keywords : [] as $keyword) {
 			$keyword = trim(is_string($keyword) ? $keyword : '');
-			if (preg_match(Catalog::FIELDS['delay_js_exclusions'], $keyword) === 1 && strlen($keyword) >= 4) {
+			if (Catalog::valueError('delay_js_exclusions', $keyword) === null && strlen($keyword) >= 4) {
 				$clean[] = $keyword;
 			}
 		}

@@ -252,7 +252,7 @@ final class Recipes
 		// admin_init est aussi déclenché par admin-ajax.php et admin-post.php, y compris pour un
 		// visiteur anonyme : la compilation (et le vidage complet qui peut suivre) reste réservée
 		// aux pages d'administration d'un administrateur.
-		if (wp_doing_ajax() || !current_user_can(\Celeris\Admin\Admin::capability())) {
+		if (wp_doing_ajax() || !\Celeris\Admin\Admin::allowed()) {
 			return;
 		}
 

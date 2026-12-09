@@ -102,7 +102,7 @@ final class Page
 
 	public static function render(): void
 	{
-		if (!current_user_can(Admin::capability())) {
+		if (!Admin::allowed()) {
 			return;
 		}
 

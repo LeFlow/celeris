@@ -321,7 +321,7 @@ final class UpdateWatch
 	 */
 	public static function notice(): void
 	{
-		if (!current_user_can('manage_options')) {
+		if (!\Celeris\Admin\Admin::allowed()) {
 			return;
 		}
 
@@ -362,7 +362,7 @@ final class UpdateWatch
 	 */
 	public static function dismiss(): void
 	{
-		if (!current_user_can('manage_options')) {
+		if (!\Celeris\Admin\Admin::allowed()) {
 			wp_die(esc_html__('Sorry, you are not allowed to do that.', 'celeris-cache'), 403);
 		}
 		check_admin_referer(self::DISMISS_ACTION);

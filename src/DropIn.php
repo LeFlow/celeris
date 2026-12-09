@@ -167,6 +167,12 @@ final class DropIn
 			return !$enabled;
 		}
 
+		// Site qui interdit les modifications de fichiers : wp-config.php n'est jamais modifié ;
+		// la ligne est à ajouter à la main (avis de l'administration).
+		if (defined('DISALLOW_FILE_MODS') && DISALLOW_FILE_MODS) {
+			return self::wpCacheInFile() === $enabled;
+		}
+
 		$content = file_get_contents($path);
 		if ($content === false || $content === '') {
 			return false;
@@ -227,6 +233,11 @@ final class DropIn
 
 		$dir = dirname($path);
 
+		// Fichier protégé en écriture (durcissement du serveur) : jamais remplacé par renommage.
+		if (is_file($path) && !is_writable($path)) {
+			return false;
+		}
+
 		if (is_writable($dir)) {
 			// Nom imprévisible terminé par .php : s'il restait, le serveur l'exécuterait (sortie vide)
 			// au lieu d'en afficher le texte, qui contient les identifiants de la base.
@@ -238,18 +249,21 @@ final class DropIn
 
 			if ($written === strlen($content)) {
 				$perms = fileperms($path);
-				if ($perms !== false) {
-					@chmod($tmp, $perms & 0777); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-				}
 
 				if (@rename($tmp, $path)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					// Droits d'origine remis après le renommage : un temporaire en lecture seule
+					// ne pourrait plus être supprimé si le renommage échouait (Windows).
+					if ($perms !== false) {
+						@chmod($path, $perms & 0777); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					}
 					Config::invalidateOpcache($path);
 					return true;
 				}
 			}
 
 			if (is_file($tmp)) {
-				unlink($tmp);
+				@chmod($tmp, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				@unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}
 
 			// Dossier inscriptible mais écriture ou renommage impossible (disque plein, fichier
