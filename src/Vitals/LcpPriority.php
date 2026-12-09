@@ -213,11 +213,22 @@ final class LcpPriority
 	}
 
 	/**
-	 * L'image figure dans la page : attribut, style, ou données d'un script (barres
-	 * obliques échappées « \/ »), adresse complète et non simple début d'une autre.
+	 * L'image figure dans la page à un endroit où elle est affichée : attribut d'image
+	 * (src, srcset, data-src…, poster), url() d'un style, ou données d'un script (barres
+	 * obliques échappées « \/ », seulement dans un bloc <script>). Une adresse citée
+	 * ailleurs (lien, balise <meta>, texte d'un commentaire) ne compte pas : de fausses
+	 * mesures pourraient sinon faire précharger par tous une image lourde ou absente.
+	 * Une image du site doit aussi exister sur le disque.
 	 */
 	private static function inPage(string $html, string $source): bool
 	{
+		if (!str_starts_with($source, '//')) {
+			$path = \Celeris\Optimizer\LocalFile::pathFromUrl(self::absolute($source));
+			if ($path === null || !is_file($path)) {
+				return false;
+			}
+		}
+
 		// Avant l'adresse : pas d'autre caractère de chemin, sauf le domaine du site pour un chemin.
 		$before = ['(?<![\w%.~/-])'];
 		if (!str_starts_with($source, '//')) {
@@ -229,15 +240,49 @@ final class LcpPriority
 		}
 
 		foreach (array_unique([$source, rawurldecode($source)]) as $form) {
-			foreach ([$form, str_replace('/', '\/', $form)] as $needle) {
+			foreach ([false, true] as $escaped) {
+				$needle  = $escaped ? str_replace('/', '\/', $form) : $form;
 				$pattern = '#(?:' . implode('|', $before) . ')' . preg_quote($needle, '#') . '(?![\w%.~/-])#';
-				if (preg_match($pattern, $html) === 1) {
-					return true;
+				if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) < 1) {
+					continue;
+				}
+				foreach ($matches[0] as [, $offset]) {
+					if ($escaped ? self::insideScript($html, (int) $offset) : self::imageContext($html, (int) $offset)) {
+						return true;
+					}
 				}
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * L'adresse qui commence à $offset est la valeur d'un attribut d'image ou d'un url() de style.
+	 */
+	private static function imageContext(string $html, int $offset): bool
+	{
+		$before = substr($html, max(0, $offset - 2000), min($offset, 2000));
+
+		// url( … ) d'un style : seulement l'adresse elle-même avant (domaine, schéma).
+		if (preg_match('#url\(\s*["\']?[^)"\'\s<>]*$#i', $before) === 1) {
+			return true;
+		}
+
+		// Attribut d'image : la valeur commence après « = », éventuellement après d'autres candidats (srcset).
+		return preg_match('#\s(?:src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-bg|data-background|data-background-image|poster)\s*=\s*["\']?[^"\'<>]*$#i', $before) === 1;
+	}
+
+	/**
+	 * La position $offset se trouve à l'intérieur d'un bloc <script> (données d'un script).
+	 */
+	private static function insideScript(string $html, int $offset): bool
+	{
+		$head  = substr($html, 0, $offset);
+		$open  = strripos($head, '<script');
+		$close = strripos($head, '</script');
+
+		return $open !== false && ($close === false || $close < $open);
 	}
 
 	/**

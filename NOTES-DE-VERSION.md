@@ -84,6 +84,24 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.39.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Charger en priorité l'image principale » : seule une image réellement affichée par la page (image, fond, galerie) et présente sur le serveur peut être préchargée. Une adresse seulement citée (lien, partage sur les réseaux, commentaire) ne compte plus, ce qui retire tout effet à de fausses mesures envoyées par un tiers.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur un site ordinaire.
+
+---
+
 ## 1.38.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
