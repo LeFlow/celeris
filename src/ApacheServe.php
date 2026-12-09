@@ -70,6 +70,7 @@ final class ApacheServe
 		$conditions = [
 			"\tRewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$",
 			"\tRewriteCond %{QUERY_STRING} =\"\"",
+			"\tRewriteCond %{HTTP:Authorization} =\"\"",
 			"\tRewriteCond %{REQUEST_URI} /$",
 			"\tRewriteCond %{REQUEST_URI} !\\.\\.",
 			"\tRewriteCond %{HTTP_HOST} ^[a-z0-9][a-z0-9.-]*$",

@@ -261,7 +261,7 @@ final class Optimizer
 		}
 
 		foreach (headers_list() as $header) {
-			if (stripos($header, 'cache-control:') === 0 && stripos($header, 'private') !== false) {
+			if (stripos($header, 'cache-control:') === 0 && (stripos($header, 'private') !== false || \Celeris\Engine\PageCache::isNoCacheHeader(trim(substr($header, 14))))) {
 				return true;
 			}
 		}

@@ -196,7 +196,10 @@ final class PageCache
 			}
 
 			if (in_array($name, $ignored, true)) {
-				unset($_GET[$name], $_REQUEST[$name]);
+				// PHP range « ref.id » sous ref_id et « a[b] » sous a : la clé réelle est retirée aussi,
+				// sinon WordPress verrait encore le paramètre et la page enregistrée en dépendrait.
+				$base = strtr(str_contains($name, '[') ? (string) strstr($name, '[', true) : $name, ['.' => '_', ' ' => '_']);
+				unset($_GET[$name], $_REQUEST[$name], $_GET[$base], $_REQUEST[$base]);
 				continue;
 			}
 
@@ -711,7 +714,7 @@ final class PageCache
 					if (!empty($this->config['ignore_session_nocache']) && self::isEmptySessionHeader($value)) {
 						break;
 					}
-					if (preg_match('/no-store|private/i', $value) === 1) {
+					if (preg_match('/no-store|private/i', $value) === 1 || self::isNoCacheHeader($value)) {
 						return 'no-store';
 					}
 					break;
@@ -723,6 +726,10 @@ final class PageCache
 				case 'vary':
 					if (stripos($value, 'accept-language') !== false) {
 						return 'vary-language';
+					}
+					// Réponse propre à chaque demande (« * ») ou à l'identité HTTP du visiteur.
+					if (preg_match('/(^|,)\s*(\*|authorization)\s*(,|$)/i', $value) === 1) {
+						return 'vary-personal';
 					}
 					break;
 
@@ -820,6 +827,18 @@ final class PageCache
 			&& session_cache_limiter() === 'nocache'
 			&& empty($_SESSION)
 			&& strtolower($value) === 'no-store, no-cache, must-revalidate';
+	}
+
+	/**
+	 * En-tête Cache-Control de nocache_headers() de WordPress sans « no-store » ni « private »
+	 * (envoyé ainsi aux visiteurs jusqu'à WordPress 6.7) : « no-cache » sans liste de champs,
+	 * avec « max-age=0 » ou « must-revalidate ». Une page qui le demande ne doit pas être
+	 * servie telle quelle à tous les visiteurs.
+	 */
+	public static function isNoCacheHeader(string $value): bool
+	{
+		return preg_match('/(^|,)\s*no-cache\s*(,|$)/i', $value) === 1
+			&& preg_match('/(^|,)\s*(max-age\s*=\s*0|must-revalidate)\s*(,|$)/i', $value) === 1;
 	}
 
 	/**

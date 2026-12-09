@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.32.0
+- **Version :** 1.33.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.33.0
+
+- Authentification HTTP (`Authorization`, `REDIRECT_HTTP_AUTHORIZATION`, `PHP_AUTH_USER`) : la requête n'est ni servie depuis le cache ni enregistrée (raison `authorization`), y compris par Apache (`RewriteCond %{HTTP:Authorization} =""`) et l'extrait nginx (`$http_authorization`). Avant, une page générée pour une personne identifiée sur un site protégé par mot de passe était servie aux autres (constat S-07 de l'audit du 9 décembre 2026).
+- Réponse refusée au cache :
+  - `Cache-Control` de `nocache_headers()` sans `no-store` ni `private` (`no-cache` avec `max-age=0` ou `must-revalidate`, envoyé aux visiteurs jusqu'à WordPress 6.7) (`PageCache::isNoCacheHeader()`, aussi dans `Optimizer::isPersonalPage()`) (E-01) ;
+  - `Vary: *` ou `Vary: Authorization` (raison `vary-personal`) (N-08).
+- Paramètres ignorés contenant `.` ou `[` : la clé réellement créée par PHP (`ref_id`, `a`) est retirée elle aussi avant le chargement de WordPress (S-06).
+- Cookie refusé contenant `[` (`panier[id]`) : le nom avant `[`, clé de `$_COOKIE` pour PHP, est refusé aussi (F-02).
 
 ### 1.32.0
 

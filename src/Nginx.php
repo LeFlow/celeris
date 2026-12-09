@@ -66,6 +66,7 @@ final class Nginx
 			'set $celeris_bypass "";',
 			'if ($request_method !~ ^(GET|HEAD)$) { set $celeris_bypass 1; }',
 			'if ($args != "") { set $celeris_bypass 1; }',
+			'if ($http_authorization != "") { set $celeris_bypass 1; }',
 			'# Interrupteur de Celeris (Cache › Servir les pages en cache par nginx) : fichier témoin.',
 			'if (!-f $document_root' . self::cacheUrlPath() . '/' . NginxServe::FLAG . ') { set $celeris_bypass 1; }',
 		];

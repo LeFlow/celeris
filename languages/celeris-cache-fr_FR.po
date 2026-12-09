@@ -2984,3 +2984,9 @@ msgstr "Celeris Cache ne prend pas en charge les réseaux multisites WordPress :
 
 msgid "The page sends a Content-Security-Policy with a single-use token (nonce): a cached copy would give the same token to every visitor and the policy would no longer protect anything."
 msgstr "La page envoie une politique de sécurité (Content-Security-Policy) à jeton unique (nonce) : une copie en cache donnerait le même jeton à tous les visiteurs, et la politique ne protégerait plus rien."
+
+msgid "The response varies for each request or each identified visitor (Vary: * or Vary: Authorization header): one copy cannot suit every visitor."
+msgstr "La réponse varie à chaque demande ou selon le visiteur identifié (en-tête Vary: * ou Vary: Authorization) : une seule copie ne convient pas à tous."
+
+msgid "The visitor is identified by an HTTP authentication (protected site or staging): the page may be specific to them and is not cached."
+msgstr "Le visiteur est identifié par une authentification HTTP (site protégé ou préproduction) : la page peut lui être propre, elle n’est pas mise en cache."

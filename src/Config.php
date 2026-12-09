@@ -149,6 +149,10 @@ final class Config
 		// PHP remplace « . » et les espaces par « _ » dans les noms de $_COOKIE : on accepte les deux formes.
 		foreach ($cookies as $cookie) {
 			$cookies[] = strtr($cookie, ['.' => '_', ' ' => '_']);
+			// « panier[id] » : PHP range ce cookie sous $_COOKIE['panier'] ; le nom avant « [ » est refusé aussi.
+			if (str_contains($cookie, '[') && ($base = (string) strstr($cookie, '[', true)) !== '') {
+				$cookies[] = strtr($base, ['.' => '_', ' ' => '_']);
+			}
 		}
 		$cookies = array_values(array_filter(array_unique($cookies)));
 

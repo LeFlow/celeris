@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.33.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Site protégé par un mot de passe du serveur (préproduction, espace réservé) : les pages ne sont plus mises en cache ni servies depuis le cache, même par Apache ou nginx.
+- Pages qui demandent à ne pas être gardées (`nocache_headers()` sur les WordPress antérieurs à la 6.8, en-tête `Vary: *`) : plus jamais mises en cache ; le Diagnostic l'explique.
+- « Paramètres ignorés » et « Cookies refusés » : les noms avec un point ou des crochets sont maintenant pris en compte comme PHP les lit.
+- **À faire sous nginx** : recopier les extraits de la section Cache (nouvelle ligne pour l'authentification), puis recharger nginx.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur un site ordinaire.
+
+---
+
 ## 1.32.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

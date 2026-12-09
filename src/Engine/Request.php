@@ -253,6 +253,12 @@ final class Request
 			return 'invalid-path';
 		}
 
+		// Visiteur identifié par une authentification HTTP (site protégé par mot de passe, préproduction) :
+		// la page peut lui être propre, et ne doit pas être servie aux autres.
+		if ($this->serverString('HTTP_AUTHORIZATION') !== '' || $this->serverString('REDIRECT_HTTP_AUTHORIZATION') !== '' || $this->serverString('PHP_AUTH_USER') !== '') {
+			return 'authorization';
+		}
+
 		$relative = $this->relativePath($path);
 		if ($relative === null) {
 			return 'outside-site';
