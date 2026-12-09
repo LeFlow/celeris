@@ -49,14 +49,20 @@ final class UnusedCss
 	/**
 	 * Classes, identifiants et balises présents dans la page.
 	 *
-	 * @return array{class: array<string, true>, id: array<string, true>, tag: array<string, true>, prefix: array<string, true>}
+	 * Null si une expression échoue (limite de PCRE sur une page très lourde) : la page
+	 * paraîtrait sans classes, et presque tout le CSS serait retiré.
+	 *
+	 * @return array{class: array<string, true>, id: array<string, true>, tag: array<string, true>, prefix: array<string, true>}|null
 	 */
-	public static function tokens(string $html): array
+	public static function tokens(string $html): ?array
 	{
 		$tokens = ['class' => [], 'id' => [], 'tag' => []];
 
 		// Attributs class, y compris dans du code en ligne (modèles HTML écrits dans un script : class=\"…\").
-		if (preg_match_all('#\bclass\s*=\s*\\\\?(["\'])(.*?)\\\\?\1#is', $html, $matches) > 0) {
+		if (($count = preg_match_all('#\bclass\s*=\s*\\\\?(["\'])(.*?)\\\\?\1#is', $html, $matches)) === false) {
+			return null;
+		}
+		if ($count > 0) {
 			foreach ($matches[2] as $value) {
 				foreach (preg_split('/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $class) {
 					$tokens['class'][$class] = true;
@@ -73,7 +79,10 @@ final class UnusedCss
 			}
 		}
 
-		if (preg_match_all('#\bid\s*=\s*\\\\?(["\'])(.*?)\\\\?\1#is', $html, $matches) > 0) {
+		if (($count = preg_match_all('#\bid\s*=\s*\\\\?(["\'])(.*?)\\\\?\1#is', $html, $matches)) === false) {
+			return null;
+		}
+		if ($count > 0) {
 			foreach ($matches[2] as $id) {
 				$tokens['id'][trim($id)] = true;
 			}

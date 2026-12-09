@@ -37,7 +37,10 @@ final class YouTube
 		// template, commentaires) sont mises de côté : les modifier casserait la page.
 		$masked = [];
 		$work   = preg_replace_callback(
-			'#<(script|style|textarea|template)\b[^>]*>.*?</\1\s*>|<!--.*?-->#is',
+			// Bloc non fermé : mis de côté jusqu'à la fin de la page. Sans cela, chaque balise ouvrante
+			// sans fermeture faisait parcourir toute la suite de la page (temps quadratique : plusieurs
+			// secondes pour une page remplie de <textarea> non fermés).
+			'#<(script|style|textarea|template)\b[^>]*>.*?(?:</\1\s*>|\z)|<!--.*?(?:-->|\z)#is',
 			static function (array $match) use (&$masked): string {
 				$key          = "\x02" . count($masked) . "\x02";
 				$masked[$key] = $match[0];

@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.30.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Remplacer les vidéos YouTube par un aperçu » : une page au code HTML abîmé (zones de texte non fermées) n'occupe plus le serveur pendant de longues secondes.
+- « Retirer le CSS inutilisé » : sur une page trop lourde pour être analysée, les feuilles de style sont gardées entières au lieu d'être presque vidées.
+- Une réponse de plus de 8 Mo (fichier téléchargé par PHP, page démesurée) n'est plus gardée en entier en mémoire, et n'est pas mise en cache.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur une page normale.
+
+---
+
 ## 1.29.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

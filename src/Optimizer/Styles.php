@@ -135,6 +135,7 @@ final class Styles
 		$reduced          = [];
 		// Classes, identifiants et balises de la page : calculés une fois, à la première feuille concernée.
 		$tokens   = null;
+		$noTokens = false;
 		$safelist = $unused ? UnusedCss::safelist((array) ($settings['rucss_safelist'] ?? [])) : [];
 		$source   = $html;
 
@@ -180,8 +181,12 @@ final class Styles
 			if ($unused && self::canInline($processor, $rel, $href, $id, $unusedExclusions)) {
 				$media = trim((string) $processor->get_attribute('media'));
 				if (preg_match('/^[a-zA-Z0-9 (),:.\-]*$/', $media) === 1) {
-					$tokens ??= UnusedCss::tokens($source);
-					$css      = self::usedCss($href, $tokens, $safelist);
+					// Relevé des classes impossible (page trop lourde pour PCRE) : feuilles laissées entières.
+					if ($tokens === null && !$noTokens) {
+						$tokens   = UnusedCss::tokens($source);
+						$noTokens = $tokens === null;
+					}
+					$css = $tokens === null ? null : self::usedCss($href, $tokens, $safelist);
 					if ($css !== null) {
 						$marker           = (string) count($reduced);
 						$reduced[$marker] = ['css' => $css, 'media' => $media, 'id' => $id, 'href' => $full, 'source' => $id !== '' ? $id : basename((string) wp_parse_url($href, PHP_URL_PATH))];

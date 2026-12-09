@@ -78,6 +78,9 @@ final class PageCache
 	/** Longueur maximale d'une ligne d'en-tête de sécurité conservée (une CSP peut être longue). */
 	private const MAX_SECURITY_LINE = 8192;
 
+	/** Taille maximale d'une page mise en cache (octets) : au-delà, elle est envoyée sans être enregistrée. */
+	private const MAX_PAGE_SIZE = 8388608;
+
 	/** Nombre maximal de lignes d'en-tête lues en tête d'une page « .noindex.html ». */
 	private const MAX_STORED_HEADERS = 10;
 
@@ -166,7 +169,10 @@ final class PageCache
 		// retrouveraient dans les liens de la page (ex. « Ajouter au panier »).
 		$this->stripIgnoredParams();
 
-		ob_start([$this, 'capture']);
+		// Blocs de MAX_PAGE_SIZE : une réponse plus grande (téléchargement envoyé par PHP, page
+		// démesurée) n'est pas gardée en entier en mémoire ; elle part au fil de l'eau et n'est pas
+		// mise en cache (le premier envoi d'un bloc annule l'enregistrement, voir capture()).
+		ob_start([$this, 'capture'], self::MAX_PAGE_SIZE);
 	}
 
 	/**
