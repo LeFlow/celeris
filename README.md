@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.24.0
+- **Version :** 1.25.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.25.0
+
+- Assistant de compatibilité, jeton d'analyse : un seul jeton valable par utilisateur (métadonnée `celeris_probe_token`), retiré au lancement d'une nouvelle analyse et à la fin de chaque analyse, terminée, arrêtée ou en erreur (nouvelle route `POST /assistant/end`, appelée par `assistant.js`, ainsi qu'à l'enregistrement et au contrôle). Avant, chaque jeton restait valable 2 heures, et plusieurs à la fois (constat S-04 de l'audit du 9 décembre 2026). Métadonnée supprimée à la désinstallation.
+- Page analysée : `X-Frame-Options: SAMEORIGIN` et `Content-Security-Policy: frame-ancestors 'self'` au lieu du retrait de `X-Frame-Options` (affichable dans le cadre de l'écran de Celeris, jamais dans celui d'un autre site, même si le site interdit tout cadre) ; `Referrer-Policy: no-referrer` (le jeton, dans l'adresse, n'est plus transmis aux services appelés par la page) ; `Cache-Control: no-store` (jamais gardée par un proxy ou un CDN). Pas de `private`, que l'optimiseur prendrait pour une page personnelle (R-05).
 
 ### 1.24.0
 

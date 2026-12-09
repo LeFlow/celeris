@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.25.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Assistant de compatibilité : l'autorisation temporaire qui permet d'analyser les pages est retirée dès la fin de l'analyse (terminée, arrêtée ou en erreur), et une seule est valable à la fois. Avant, elle restait utilisable deux heures.
+- Les pages analysées ne peuvent être affichées que dans l'écran de Celeris, jamais dans un autre site ; elles ne transmettent plus leur adresse (qui contient l'autorisation) aux services appelés par la page, et ne sont jamais gardées par un CDN.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.24.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

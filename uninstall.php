@@ -23,6 +23,7 @@ delete_option('celeris_recipes_checked');
 delete_option('celeris_recipes_kept');
 delete_option('celeris_update_watch');
 delete_option('celeris_ram_secret');
+delete_metadata('user', 0, 'celeris_probe_token', '', true);
 wp_clear_scheduled_hook('celeris_update_watch');
 wp_clear_scheduled_hook('celeris_update_watch', ['soon']);
 wp_clear_scheduled_hook('celeris_update_watch', ['baseline']);

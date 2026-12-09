@@ -66,6 +66,7 @@ final class RestController
 			'/assistant/save'   => ['POST', 'assistantSave'],
 			'/assistant/delete' => ['POST', 'assistantDelete'],
 			'/assistant/checked' => ['POST', 'assistantChecked'],
+			'/assistant/end'    => ['POST', 'assistantEnd'],
 			'/recipes/kept/delete' => ['POST', 'keptDelete'],
 			'/webp'             => ['GET', 'webpStatus'],
 			'/webp/run'         => ['POST', 'webpRun'],
@@ -236,6 +237,9 @@ final class RestController
 	{
 		$recipe = \Celeris\Recipes\Assistant::save($request->get_param('keywords'), $request->get_param('report'));
 
+		// Analyse terminée : son jeton ne sert plus.
+		\Celeris\Recipes\Assistant::revokeToken();
+
 		// Écarts restants couverts par la recette du site : les recettes appliquées pendant l'analyse sont contrôlées.
 		if (empty($request->get_param('bare'))) {
 			\Celeris\Recipes\Recipes::recordSiteCheck();
@@ -257,6 +261,9 @@ final class RestController
 	 */
 	public static function assistantChecked(\WP_REST_Request $request): \WP_REST_Response
 	{
+		// Analyse terminée : son jeton ne sert plus.
+		\Celeris\Recipes\Assistant::revokeToken();
+
 		// Analyse sans écart : référence des scripts des pages pour la surveillance des mises à jour.
 		\Celeris\Recipes\UpdateWatch::recordAnalysis();
 
@@ -267,6 +274,16 @@ final class RestController
 		\Celeris\Recipes\Recipes::recordSiteCheck();
 
 		return new \WP_REST_Response(['recorded' => true]);
+	}
+
+	/**
+	 * Assistant : fin d'une analyse (terminée, arrêtée ou en erreur) : son jeton est retiré.
+	 */
+	public static function assistantEnd(): \WP_REST_Response
+	{
+		\Celeris\Recipes\Assistant::revokeToken();
+
+		return new \WP_REST_Response(['ended' => true]);
 	}
 
 	/**

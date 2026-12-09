@@ -48,6 +48,9 @@ final class Assistant
 
 	/** Jeton d'analyse : préfixe du transitoire, durée de validité. */
 	private const TOKEN_PREFIX = 'celeris_probe_';
+
+	/** Jeton d'analyse en cours de l'utilisateur (métadonnée), pour le retirer en fin d'analyse. */
+	public const TOKEN_META = 'celeris_probe_token';
 	private const TOKEN_TTL    = 2 * HOUR_IN_SECONDS;
 
 	/** Nombre maximal de mots-clés d'une recette du site. */
@@ -157,13 +160,28 @@ final class Assistant
 		return $count > 0 ? $html : $script . $html;
 	}
 
+	/** En-têtes de la page analysée. */
+	private const PROBE_HEADERS = [
+		// Affichable dans le cadre de l'écran de Celeris (même site), jamais dans celui d'un autre site,
+		// même si le site interdit habituellement tout cadre (DENY).
+		'X-Frame-Options'         => 'SAMEORIGIN',
+		'Content-Security-Policy' => "frame-ancestors 'self'",
+		// Le jeton d'analyse est dans l'adresse : jamais transmis aux sites appelés par la page.
+		'Referrer-Policy'         => 'no-referrer',
+		// Jamais gardée par un proxy ou un CDN placé devant le site. Sans « private » : l'optimiseur
+		// y verrait une page personnelle et ne retarderait plus aucun script (Optimizer::isPersonalPage()).
+		'Cache-Control'           => 'no-store',
+	];
+
 	/**
-	 * La page peut être affichée dans un cadre de l'administration (même site).
+	 * En-têtes de la page analysée, posés au dernier moment (après le thème et les extensions).
 	 */
 	public static function allowFrame(): void
 	{
 		if (!headers_sent()) {
-			header_remove('X-Frame-Options');
+			foreach (self::PROBE_HEADERS as $name => $value) {
+				header($name . ': ' . $value);
+			}
 		}
 	}
 
@@ -173,9 +191,7 @@ final class Assistant
 	 */
 	public static function filterHeaders(array $headers): array
 	{
-		unset($headers['X-Frame-Options']);
-
-		return $headers;
+		return self::PROBE_HEADERS + $headers;
 	}
 
 	/**
@@ -183,10 +199,31 @@ final class Assistant
 	 */
 	public static function createToken(): string
 	{
+		// Un seul jeton valable par utilisateur : celui d'une analyse précédente est retiré.
+		self::revokeToken();
+
 		$token = strtolower(wp_generate_password(24, false));
 		set_transient(self::TOKEN_PREFIX . $token, get_current_user_id(), self::TOKEN_TTL);
+		update_user_meta(get_current_user_id(), self::TOKEN_META, $token);
 
 		return $token;
+	}
+
+	/**
+	 * Retire le jeton d'analyse de l'utilisateur courant (fin d'analyse, nouvelle analyse) :
+	 * une adresse d'analyse relevée dans un journal ou un historique ne sert plus.
+	 */
+	public static function revokeToken(): void
+	{
+		$user  = get_current_user_id();
+		$token = $user > 0 ? get_user_meta($user, self::TOKEN_META, true) : '';
+
+		if (is_string($token) && preg_match('/^[a-z0-9]{24}$/', $token) === 1) {
+			delete_transient(self::TOKEN_PREFIX . $token);
+		}
+		if ($user > 0) {
+			delete_user_meta($user, self::TOKEN_META);
+		}
 	}
 
 	private static function isValidToken(string $token): bool

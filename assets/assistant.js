@@ -629,6 +629,10 @@
 				status.textContent = error.message;
 			}
 		} finally {
+			// Plus aucune page à charger : le jeton d'analyse est retiré, quelle que soit l'issue.
+			if (session) {
+				api('/assistant/end').catch(() => {});
+			}
 			progress.hidden = true;
 			runButton.disabled = false;
 			stopButton.hidden = true;
