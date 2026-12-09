@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.40.0
+- **Version :** 1.41.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.41.0
+
+- Vidages complets automatiques (pas demandés par un administrateur) : 30 secondes d'écart, porté à 5 minutes tant qu'ils se répètent (un autre dans les 10 dernières minutes, option `celeris_cache_last_auto_purge`, `Purger::interval()`). Avant, un Auteur qui modifiait une composition réutilisable en boucle vidait tout le cache, et relançait un préchargement complet, toutes les 30 secondes (constats R-02 et F-07 de l'audit indépendant du 9 décembre 2026).
+- Terme créé par un utilisateur qui ne gère pas la taxonomie, **y compris un visiteur anonyme** (formulaire public d'une extension) : aucun vidage. Tâches planifiées et WP-CLI vident toujours.
 
 ### 1.40.0
 

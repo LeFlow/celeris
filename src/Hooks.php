@@ -223,7 +223,11 @@ final class Hooks
 			return;
 		}
 
-		if (current_action() === 'created_term' && get_current_user_id() > 0 && !current_user_can($tax->cap->manage_terms)) {
+		// Terme créé par quelqu'un qui ne gère pas la taxonomie, y compris un visiteur anonyme (formulaire
+		// public d'une extension) : il n'apparaît nulle part avant une publication, qui vide alors ses pages.
+		// Une tâche planifiée ou WP-CLI (import) vident toujours.
+		$automated = wp_doing_cron() || (defined('WP_CLI') && WP_CLI);
+		if (current_action() === 'created_term' && !$automated && !current_user_can($tax->cap->manage_terms)) {
 			return;
 		}
 

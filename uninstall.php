@@ -15,6 +15,7 @@ defined('WP_UNINSTALL_PLUGIN') || exit;
 delete_option('celeris_cache_settings');
 delete_option('celeris_cache_version');
 delete_option('celeris_cache_last_purge');
+delete_option('celeris_cache_last_auto_purge');
 delete_option('celeris_cache_conflict_seen');
 delete_option('celeris_config_refresh');
 delete_option('celeris_recipes_compiled');

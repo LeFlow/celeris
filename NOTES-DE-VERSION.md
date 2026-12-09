@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.41.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Quand des modifications d'éléments communs (blocs réutilisables, modèles…) faites par des rédacteurs s'enchaînent, le cache n'est plus vidé qu'une fois toutes les 5 minutes, au lieu de toutes les 30 secondes. Un vidage isolé reste immédiat, et ceux demandés par un administrateur aussi.
+- Une étiquette créée depuis un formulaire public ne vide plus le cache.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun ; sur un site très actif, plus de pages servies depuis le cache.
+
+---
+
 ## 1.40.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

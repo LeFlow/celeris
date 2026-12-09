@@ -31,6 +31,12 @@ final class Purger
 	/** Écart minimal entre deux vidages complets déclenchés automatiquement (secondes). */
 	public const MIN_PURGE_INTERVAL = 30;
 
+	/** Écart porté à cette durée quand les vidages automatiques se répètent (secondes). */
+	public const REPEATED_PURGE_INTERVAL = 300;
+
+	/** Date du dernier vidage complet déclenché automatiquement (pas par un administrateur). */
+	private const LAST_AUTO_PURGE_OPTION = 'celeris_cache_last_auto_purge';
+
 	private static bool $pendingAll = false;
 
 	private static bool $pendingConfig = false;
@@ -231,8 +237,27 @@ final class Purger
 		}
 
 		$last = (int) get_option(self::LAST_PURGE_OPTION, 0);
+		if ($last > time() - self::interval()) {
+			return true;
+		}
 
-		return $last > time() - self::MIN_PURGE_INTERVAL;
+		// Vidage automatique fait tout de suite : noté, pour espacer davantage les suivants.
+		update_option(self::LAST_AUTO_PURGE_OPTION, time(), false);
+
+		return false;
+	}
+
+	/**
+	 * Écart minimal avant le prochain vidage complet automatique : 30 secondes, puis 5 minutes
+	 * tant que ces vidages se répètent (un autre dans les 10 dernières minutes). Un rédacteur
+	 * qui modifie un élément commun en boucle ne vide plus tout le cache qu'une fois toutes les
+	 * 5 minutes, au lieu de toutes les 30 secondes, avec chaque fois un préchargement complet.
+	 */
+	private static function interval(): int
+	{
+		$lastAuto = (int) get_option(self::LAST_AUTO_PURGE_OPTION, 0);
+
+		return $lastAuto > time() - 10 * MINUTE_IN_SECONDS ? self::REPEATED_PURGE_INTERVAL : self::MIN_PURGE_INTERVAL;
 	}
 
 	/**
@@ -242,7 +267,8 @@ final class Purger
 	{
 		if (wp_next_scheduled(self::DEFERRED_HOOK) === false) {
 			$last = (int) get_option(self::LAST_PURGE_OPTION, 0);
-			wp_schedule_single_event(max(time(), $last + self::MIN_PURGE_INTERVAL) + 1, self::DEFERRED_HOOK);
+			wp_schedule_single_event(max(time(), $last + self::interval()) + 1, self::DEFERRED_HOOK);
+			update_option(self::LAST_AUTO_PURGE_OPTION, time(), false);
 		}
 	}
 
