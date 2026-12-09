@@ -442,21 +442,24 @@ final class WebpCopies
 	{
 		$lines = [
 			'# Images JPEG de la médiathèque envoyées en WebP aux navigateurs qui l\'acceptent.',
+			'# Vary posé au niveau du bloc server (vide, donc non envoyé, pour les autres fichiers) : un',
+			'# add_header dans la location masquerait les autres en-têtes du bloc server (HSTS…).',
+			'set $celeris_img_vary "";',
+			'add_header Vary $celeris_img_vary;',
+			'# Choix du WebP fait ici : un « if » dans la location crée un contexte sans try_files, où',
+			'# nginx servait toujours le JPEG.',
+			'set $celeris_webp "";',
+			'if ($http_accept ~* "image/webp") { set $celeris_webp "' . self::SUFFIX . '"; }',
 			'location ~* ^' . str_replace(['"', ';', '{', '}', ' '], '', preg_quote(self::uploadsPath(), '')) . '.+\.jpe?g$ {',
-			"\tadd_header Vary Accept;",
+			"\tset \$celeris_img_vary \"Accept\";",
 		];
 		if ($maxAge > 0) {
 			$lines[] = "\texpires " . $maxAge . 's;';
 		}
 
 		return array_merge($lines, [
-			"\tset \$celeris_webp \"\";",
-			"\tif (\$http_accept ~* \"image/webp\") {",
-			"\t\tset \$celeris_webp \"" . self::SUFFIX . '";',
-			"\t}",
-			"\tif (!-f \$request_filename) {",
-			"\t\tset \$celeris_webp \"\";",
-			"\t}",
+			// Original absent : 404, jamais sa copie WebP seule (return est sûr dans un « if »).
+			"\tif (!-f \$request_filename) { return 404; }",
 			"\ttry_files \$uri\$celeris_webp \$uri =404;",
 			'}',
 		]);

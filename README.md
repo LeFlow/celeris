@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.57.0
+- **Version :** 1.58.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -311,6 +311,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.58.0
+
+Règles nginx (constat F-12 de l'audit indépendant de la 1.46.0). Elles sont copiées à la main dans la configuration du serveur : à remplacer par les nouvelles, puis recharger nginx.
+
+- Pages servies par nginx sans PHP : `Cache-Control: no-cache` et `Vary: Accept-Encoding` (plus `User-Agent` avec la version mobile séparée), comme les pages servies par PHP ou Apache. Ils sont posés au niveau du bloc `server` par des variables, vides et donc non envoyés pour toute autre réponse. Une `location` qui a ses propres `add_header` n'hérite pas de ceux du bloc `server` : y recopier les deux lignes (commentaire dans l'extrait).
+- Copies WebP : `Vary: Accept` posé de la même façon. La `location` des images n'a plus d'`add_header` et garde donc ceux du bloc `server` (HSTS…).
+- Copies WebP, défaut corrigé : les `if` placés dans la `location` créaient un contexte sans `try_files`, et nginx envoyait toujours le JPEG. Le choix du WebP est fait au niveau du bloc `server` ; dans la `location` ne reste que `if (!-f $request_filename) { return 404; }` (sûr dans un `if`) : jamais de copie WebP sans son original.
+- Vérifié sur nginx 1.22 et 1.30 avec un en-tête HSTS au niveau du bloc `server` : WebP aux navigateurs qui l'acceptent, JPEG aux autres, `Vary: Accept` et HSTS sur les deux ; 404 si l'original manque ; en-têtes sur les pages en cache, aucun ajout sur les réponses de PHP et les autres fichiers.
 
 ### 1.57.0
 

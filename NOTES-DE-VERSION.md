@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.58.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change (serveurs nginx seulement)
+
+- Les règles nginx affichées par Celeris changent. Sur un site déjà configuré, il faut les remplacer dans la configuration du serveur, puis recharger nginx.
+- Avec les copies WebP, nginx envoyait toujours le JPEG. Il envoie maintenant le WebP aux navigateurs qui l'acceptent.
+- Les en-têtes de sécurité du serveur (HSTS…) sont gardés sur les images.
+- Les pages servies directement par nginx reçoivent les mêmes en-têtes de cache que celles servies par PHP.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Sur nginx avec « Images existantes en WebP » actif : images plus légères. Non mesuré.
+
+---
+
 ## 1.57.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
