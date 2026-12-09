@@ -40,6 +40,14 @@ final class Request
 	}
 
 	/**
+	 * La requête porte au moins un cookie.
+	 */
+	public function hasCookies(): bool
+	{
+		return $this->cookies !== [];
+	}
+
+	/**
 	 * Construit l'objet à partir des superglobales.
 	 *
 	 * @param array<string, mixed> $config Configuration générée par le plugin.

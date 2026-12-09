@@ -30,6 +30,14 @@ final class Nonces
 
 	private static bool $computing = false;
 
+	/** Un jeton propre à un visiteur anonyme identifié a été créé pendant la requête. */
+	private static bool $personal = false;
+
+	public static function hasPersonal(): bool
+	{
+		return self::$personal;
+	}
+
 	public static function register(): void
 	{
 		// Appelé par wp_create_nonce() uniquement pour un visiteur non connecté.
@@ -46,6 +54,11 @@ final class Nonces
 	 */
 	public static function track($uid, $action = -1)
 	{
+		// Identifiant non nul pour un visiteur non connecté (session d'une extension) : jeton personnel.
+		if (!self::$computing && (int) $uid !== 0) {
+			self::$personal = true;
+		}
+
 		if (!self::$computing && count(self::$actions) < 100) {
 			self::$actions[(string) $action] = true;
 		}

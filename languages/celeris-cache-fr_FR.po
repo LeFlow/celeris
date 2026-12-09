@@ -2985,8 +2985,8 @@ msgstr "Celeris Cache ne prend pas en charge les réseaux multisites WordPress :
 msgid "The page sends a Content-Security-Policy with a single-use token (nonce): a cached copy would give the same token to every visitor and the policy would no longer protect anything."
 msgstr "La page envoie une politique de sécurité (Content-Security-Policy) à jeton unique (nonce) : une copie en cache donnerait le même jeton à tous les visiteurs, et la politique ne protégerait plus rien."
 
-msgid "The response varies for each request or each identified visitor (Vary: * or Vary: Authorization header): one copy cannot suit every visitor."
-msgstr "La réponse varie à chaque demande ou selon le visiteur identifié (en-tête Vary: * ou Vary: Authorization) : une seule copie ne convient pas à tous."
+msgid "The response varies for each request or each visitor (Vary: *, Authorization, or Cookie with cookies sent, or User-Agent for a mobile without a separate mobile cache): one copy cannot suit every visitor."
+msgstr "La réponse varie à chaque demande ou selon le visiteur (Vary: *, Authorization, Cookie avec des cookies envoyés, ou User-Agent pour un mobile sans version mobile séparée) : une seule copie ne convient pas à tous."
 
 msgid "The visitor is identified by an HTTP authentication (protected site or staging): the page may be specific to them and is not cached."
 msgstr "Le visiteur est identifié par une authentification HTTP (site protégé ou préproduction) : la page peut lui être propre, elle n’est pas mise en cache."
@@ -2996,3 +2996,9 @@ msgstr "Les pages sont ouvertes dans votre navigateur, dans cet écran, comme un
 
 msgid "File modifications are disabled on this site (DISALLOW_FILE_MODS): wp-config.php, advanced-cache.php and .htaccess are not rewritten."
 msgstr "Les modifications de fichiers sont interdites sur ce site (DISALLOW_FILE_MODS) : wp-config.php, advanced-cache.php et .htaccess ne sont pas réécrits."
+
+msgid "A tracking parameter ignored by the cache (utm_source…) is copied into the page: the copy would show it to every visitor. The page is not cached for this request; it will be for a visit without this parameter."
+msgstr "Un paramètre de suivi ignoré par le cache (utm_source…) est recopié dans la page : la copie le montrerait à tous les visiteurs. La page n’est pas mise en cache pour cette demande ; elle le sera lors d’une visite sans ce paramètre."
+
+msgid "The page contains a security token created for this visitor only (session of a shop or an extension): a cached copy would give it to every visitor."
+msgstr "La page contient un jeton de sécurité créé pour ce seul visiteur (session d’une boutique ou d’une extension) : une copie en cache le donnerait à tous les visiteurs."

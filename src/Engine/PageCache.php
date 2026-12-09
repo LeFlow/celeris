@@ -90,6 +90,9 @@ final class PageCache
 	/** Fichier dans lequel la page en cours sera enregistrée. */
 	private ?string $targetFile = null;
 
+	/** @var list<string> Valeurs des paramètres ignorés retirés de la requête (voir stripIgnoredParams()). */
+	private array $ignoredValues = [];
+
 	/** En-têtes de diagnostic envoyés pour cette requête (réglage, ou clé interne reçue). */
 	private bool $debug = false;
 
@@ -207,6 +210,10 @@ final class PageCache
 			}
 
 			if (in_array($name, $ignored, true)) {
+				$value = urldecode(explode('=', $pair, 2)[1] ?? '');
+				if (strlen($value) > 3 && count($this->ignoredValues) < 20) {
+					$this->ignoredValues[] = $value;
+				}
 				// PHP range « ref.id » sous ref_id et « a[b] » sous a : la clé réelle est retirée aussi,
 				// sinon WordPress verrait encore le paramètre et la page enregistrée en dépendrait.
 				$base = strtr(str_contains($name, '[') ? (string) strstr($name, '[', true) : $name, ['.' => '_', ' ' => '_']);
@@ -598,6 +605,20 @@ final class PageCache
 			return 'donotcachepage';
 		}
 
+		// Paramètre ignoré (utm_source…) recopié dans la page : il reste lisible autrement que par $_GET
+		// (filter_input(), getenv()) et la page enregistrée sous l'adresse sans paramètre le servirait à tous.
+		foreach ($this->ignoredValues as $value) {
+			if (str_contains($buffer, $value) || str_contains($buffer, htmlspecialchars($value, ENT_QUOTES)) || str_contains($buffer, rawurlencode($value))) {
+				return 'ignored-param';
+			}
+		}
+
+		// Jeton de sécurité créé pour un visiteur anonyme identifié (session d'une boutique, par exemple) :
+		// propre à ce visiteur, il ne doit pas être servi à d'autres.
+		if (class_exists(\Celeris\Nonces::class, false) && \Celeris\Nonces::hasPersonal()) {
+			return 'personal-nonce';
+		}
+
 		// Une session PHP remplie signifie un contenu propre au visiteur.
 		// Même fermée tôt (session_write_close()), une session remplie reste propre au visiteur.
 		if (session_status() !== PHP_SESSION_DISABLED && !empty($_SESSION)) {
@@ -762,6 +783,23 @@ final class PageCache
 					if (preg_match('/(^|,)\s*(\*|authorization)\s*(,|$)/i', $value) === 1) {
 						return 'vary-personal';
 					}
+					// Réponse qui varie selon les cookies, générée pour une requête qui en porte : elle peut
+					// être propre à ce visiteur. Sans cookie, c'est la version de tous les visiteurs.
+					if (preg_match('/(^|,)\s*cookie\s*(,|$)/i', $value) === 1 && $this->request->hasCookies()) {
+						return 'vary-personal';
+					}
+					// Réponse qui varie selon l'appareil, sans version mobile séparée : seule la version
+					// d'un ordinateur est enregistrée (celle servie à tous jusqu'ici).
+					if (preg_match('/(^|,)\s*(user-agent|sec-ch-ua-mobile)\s*(,|$)/i', $value) === 1 && empty($this->config['mobile_separate']) && $this->request->isMobile()) {
+						return 'vary-personal';
+					}
+					break;
+
+				// Ancienne façon d'interdire la mise en cache, sans Cache-Control.
+				case 'pragma':
+					if (stripos($value, 'no-cache') !== false && !self::hasHeader('cache-control')) {
+						return 'no-store';
+					}
 					break;
 
 				// Conservé avec la page et renvoyé à chaque visite : la page reste non indexable
@@ -858,6 +896,20 @@ final class PageCache
 			&& session_cache_limiter() === 'nocache'
 			&& empty($_SESSION)
 			&& strtolower($value) === 'no-store, no-cache, must-revalidate';
+	}
+
+	/**
+	 * La réponse en cours contient cet en-tête (nom en minuscules).
+	 */
+	private static function hasHeader(string $name): bool
+	{
+		foreach (headers_list() as $header) {
+			if (strtolower(trim(explode(':', $header, 2)[0])) === $name) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

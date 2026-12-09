@@ -84,6 +84,30 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.38.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Plusieurs cas où la page d'un visiteur pouvait être servie à tous sont refusés :
+  - page qui reprend un paramètre de suivi de l'adresse (utm_source…) ;
+  - page qui contient un jeton de sécurité propre à un visiteur (session d'une boutique) ;
+  - page qui varie selon les cookies, générée pour un visiteur qui en porte, ou selon l'appareil pour un mobile (sans version mobile séparée) ;
+  - page marquée « no-cache » à l'ancienne (`Pragma`).
+- Ces pages restent mises en cache lors d'une visite ordinaire ; le Diagnostic explique chaque refus.
+- Non traité : une page personnalisée par un cookie qu'elle n'annonce pas (`Vary`) reste enregistrée ; n'enregistrer que les pages générées sans cookie demanderait un réglage, à décider.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur un site ordinaire.
+
+---
+
 ## 1.37.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
