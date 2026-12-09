@@ -385,6 +385,14 @@ final class Request
 			$ignored = [];
 		}
 
+		// PHP réglé pour découper aussi sur d'autres caractères (arg_separator.input = « &; ») :
+		// « utm_source=x;p=5 » serait lu ici comme un seul paramètre ignoré, mais WordPress verrait p=5.
+		foreach (str_split((string) ini_get('arg_separator.input')) as $separator) {
+			if ($separator !== '&' && str_contains($query, $separator)) {
+				return false;
+			}
+		}
+
 		foreach (explode('&', $query) as $pair) {
 			if ($pair === '') {
 				continue;

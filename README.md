@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.62.0
+- **Version :** 1.63.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -312,6 +312,15 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.63.0
+
+Constats informatifs de l'audit indépendant de la 1.46.0 :
+
+- Paramètres d'adresse ignorés (C-06, I-15) : sur un serveur où PHP découpe aussi les paramètres sur un autre caractère que `&` (`arg_separator.input = "&;"`), une adresse comme `?utm_source=x;p=5` était prise pour un seul paramètre de suivi, alors que WordPress voyait aussi `p=5`. La page générée pouvait être enregistrée sous l'adresse sans paramètre. Une adresse qui contient l'un de ces séparateurs n'est plus mise en cache (`query-string`). Avec le réglage par défaut de PHP, rien ne change. Vérifié avec les deux réglages.
+- Politique de sécurité à jeton unique déclarée dans la page (`<meta http-equiv="Content-Security-Policy">` avec `'nonce-…'`) : page jamais mise en cache, comme avec l'en-tête (`csp-nonce`, C-09). Vérifié sur une page réelle, à côté d'une page ordinaire toujours mise en cache.
+- Diagnostic d'une adresse (I-12) : 40 secondes au plus en tout ; chaque requête attend au plus le temps restant, et celles qui restent après ce délai ne sont pas faites (contrôle signalé comme non fait). Il pouvait auparavant enchaîner environ 13 requêtes de 10 secondes.
+- Sans changement (I-15) : port retiré de l'en-tête Host (les pages sont générées avec l'adresse du site, pas avec Host), `session_start()` après `nocache_headers()` (déjà traité par la règle des sessions), course entre vidage et écriture (déjà bornée par le marqueur de vidage).
 
 ### 1.62.0
 

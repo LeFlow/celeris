@@ -667,6 +667,12 @@ final class PageCache
 			return 'donotcachepage';
 		}
 
+		// Politique de sécurité à jeton unique déclarée dans la page (<meta http-equiv>) : même règle
+		// que pour l'en-tête, le jeton figé serait servi à tous les visiteurs.
+		if (stripos($buffer, "'nonce-") !== false && preg_match('#<meta\b[^>]*\bhttp-equiv\s*=\s*["\']?content-security-policy\b[^>]*\'nonce-#i', $buffer) === 1) {
+			return 'csp-nonce';
+		}
+
 		// Réglage « Mettre en cache seulement les pages générées sans cookie » : une page générée pour
 		// un visiteur qui porte des cookies (consentement, devise, préférences) peut lui être propre.
 		// Le préchargement, sans cookie, remplit le cache.

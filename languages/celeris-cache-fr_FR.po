@@ -3074,3 +3074,6 @@ msgstr "Celeris : les règles nginx du site manquent ou datent d’avant la vers
 
 msgid "Automatic cleanup deletes data permanently: set it yourself in the Database section if you want it."
 msgstr "Le nettoyage automatique supprime des données définitivement : réglez-le vous-même dans la section Base de données si vous le souhaitez."
+
+msgid "The diagnostic took too long (the site answers slowly): this check was skipped."
+msgstr "Le diagnostic a pris trop de temps (le site répond lentement) : ce contrôle n’a pas été fait."

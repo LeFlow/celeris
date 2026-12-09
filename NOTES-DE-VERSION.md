@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.63.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Sur les serveurs où PHP accepte `;` comme séparateur de paramètres, les adresses qui en contiennent ne sont plus mises en cache.
+- Les pages qui déclarent une politique de sécurité à jeton unique dans une balise `<meta>` ne sont plus mises en cache.
+- Le diagnostic d'une adresse ne dépasse plus 40 secondes.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.62.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

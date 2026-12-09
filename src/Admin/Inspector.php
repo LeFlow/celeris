@@ -90,9 +90,16 @@ final class Inspector
 	 *
 	 * @return array{url: string, verdict: string, checks: list<array{state: string, label: string, detail: string}>}
 	 */
+	/** Durée maximale d'un diagnostic (secondes) : au-delà, les requêtes restantes ne sont pas faites. */
+	private const MAX_SECONDS = 40;
+
+	/** Fin du diagnostic en cours (microtime), 0 hors diagnostic. */
+	private static float $deadline = 0.0;
+
 	public static function diagnose(string $url): array
 	{
-		$checks = [];
+		self::$deadline = microtime(true) + self::MAX_SECONDS;
+		$checks         = [];
 		$url    = trim($url);
 
 		// Chemin seul : complété avec l'adresse du site.
@@ -361,11 +368,16 @@ final class Inspector
 	 */
 	private static function fetch(string $url): array
 	{
-		$start    = microtime(true);
+		$start = microtime(true);
+		// Chaque requête attend au plus 10 s, et jamais au-delà de la fin du diagnostic.
+		$left = self::$deadline > 0 ? self::$deadline - $start : 10.0;
+		if ($left < 1) {
+			return ['status' => 0, 'state' => '', 'reason' => '', 'location' => '', 'server' => '', 'php' => null, 'time' => 0.0, 'error' => __('The diagnostic took too long (the site answers slowly): this check was skipped.', 'celeris-cache')];
+		}
 		$response = wp_remote_get(
 			$url,
 			[
-				'timeout'     => 10,
+				'timeout'     => min(10.0, $left),
 				'redirection' => 0,
 				'sslverify'   => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'     => [],
