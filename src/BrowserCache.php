@@ -302,6 +302,14 @@ final class BrowserCache
 			'# il est réécrit à chaque enregistrement des réglages et retiré à la désactivation.',
 		];
 
+		// Fichiers de travail du cache, lus seulement par PHP (en-têtes enregistrés, jetons, pages
+		// à servir par PHP) : jamais servis directement. Règle de réécriture sans condition : le
+		// module est déjà exigé par les adresses de WordPress, aucune autorisation de plus.
+		$lines[] = '<IfModule mod_rewrite.c>';
+		$lines[] = "\tRewriteEngine On";
+		$lines[] = "\tRewriteRule (^|/)cache/celeris/.+(\\.headers|\\.nonces|\\.noindex\\.html)$ - [F]";
+		$lines[] = '</IfModule>';
+
 		// Pages en cache servies par Apache : en premier, avant les règles de WordPress.
 		$lines = array_merge($lines, ApacheServe::apacheLines());
 

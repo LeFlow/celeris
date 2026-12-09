@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.48.0
+- **Version :** 1.49.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,13 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.49.0
+
+- Fichiers de travail du cache (constat F-07 de l'audit indépendant de la 1.46.0) : les fichiers lus seulement par PHP (`.headers` : en-têtes enregistrés ; `.nonces` : actions des jetons ; `.noindex.html` : pages à servir par PHP avec leurs en-têtes) étaient lisibles directement à leur adresse sous `/wp-content/cache/celeris/`, sans leurs en-têtes (X-Robots-Tag, sécurité). Ils sont refusés (403) :
+  - Apache : règle de réécriture sans condition en tête du bloc Celeris du `.htaccess` (`RewriteRule (^|/)cache/celeris/.+(\.headers|\.nonces|\.noindex\.html)$ - [F]`), qui n'exige que le module de réécriture déjà utilisé par WordPress. Vérifié sur Apache 2.4 avec `AllowOverride FileInfo` seulement : pages servies par réécriture, pages et feuilles de style lues directement toujours en 200.
+  - nginx : `location ~ …/(\.headers|\.nonces|\.noindex\.html)$ { deny all; }` en tête de l'extrait à placer dans `server { }` (à recopier dans la configuration). Vérifié sur nginx 1.22 avec `try_files`.
+  - Les pages elles-mêmes (`index*.html`) restent lisibles directement : elles sont servies ainsi par Apache et nginx, et le diagnostic mesure ce service.
 
 ### 1.48.0
 

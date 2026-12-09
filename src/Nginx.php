@@ -63,6 +63,8 @@ final class Nginx
 
 		$lines = [
 			'# BEGIN Celeris Cache',
+			'# Fichiers de travail du cache, lus seulement par PHP : jamais servis directement.',
+			'location ~ ^' . preg_quote(self::cacheUrlPath()) . '/.+(\.headers|\.nonces|\.noindex\.html)$ { deny all; }',
 			'set $celeris_bypass "";',
 			'if ($request_method !~ ^(GET|HEAD)$) { set $celeris_bypass 1; }',
 			'if ($args != "") { set $celeris_bypass 1; }',

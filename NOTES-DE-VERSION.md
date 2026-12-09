@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.49.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Les fichiers techniques du cache (en-têtes enregistrés, pages réservées à PHP) ne sont plus lisibles directement par une adresse du site.
+- **nginx :** recopier le bloc à placer dans `server { }` (écran Cache, « Servir les pages par nginx ») dans la configuration du serveur, puis recharger nginx. Sans cela, rien ne change sur nginx. Rien à faire avec Apache : le `.htaccess` est mis à jour à l'enregistrement des réglages.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.48.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
