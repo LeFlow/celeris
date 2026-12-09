@@ -27,6 +27,19 @@ defined('ABSPATH') || exit;
  */
 final class Styles
 {
+	/**
+	 * Jeton aléatoire de la requête, placé dans les marqueurs posés par Celeris sur les balises
+	 * à remplacer. Les remplacements se font par expression régulière sur le HTML : un texte
+	 * de la page (valeur d'attribut) qui imiterait un marqueur ne peut pas en connaître le jeton,
+	 * et n'est donc jamais pris pour une balise.
+	 */
+	private static function token(): string
+	{
+		static $token = null;
+
+		return $token ??= bin2hex(random_bytes(8));
+	}
+
 	private const DIR = '_assets';
 
 	/** À incrémenter à chaque changement du minifieur. */
@@ -86,7 +99,7 @@ final class Styles
 			$media = $media !== '' ? $media : 'all';
 			$processor->set_attribute('media', 'print');
 			$processor->set_attribute('onload', "this.onload=null;this.media='" . $media . "'");
-			$processor->set_attribute('data-celeris-async', $media);
+			$processor->set_attribute('data-celeris-async', self::token() . ':' . $media);
 			++$changed;
 		}
 
@@ -98,7 +111,7 @@ final class Styles
 
 		// Copie normale pour les navigateurs sans JavaScript.
 		return (string) preg_replace_callback(
-			'#<link\b[^>]*\sdata-celeris-async="([^"]*)"[^>]*>#i',
+			'#<link\b[^>]*\sdata-celeris-async="' . self::token() . ':([^"]*)"[^>]*>#i',
 			static function (array $match): string {
 				$tag  = (string) preg_replace('#\sdata-celeris-async="[^"]*"#i', '', $match[0]);
 				$href = preg_match('#\shref=(["\'])(.*?)\1#i', $tag, $found) === 1 ? $found[2] : '';
@@ -169,7 +182,7 @@ final class Styles
 				if ($css !== null) {
 					$marker          = (string) count($inline);
 					$inline[$marker] = ['css' => $css, 'media' => trim((string) $processor->get_attribute('media')), 'source' => $id !== '' ? $id : basename((string) wp_parse_url($href, PHP_URL_PATH))];
-					$processor->set_attribute('data-celeris-inline', $marker);
+					$processor->set_attribute('data-celeris-inline', self::token() . '-' . $marker);
 					continue;
 				}
 			}
@@ -190,7 +203,7 @@ final class Styles
 					if ($css !== null) {
 						$marker           = (string) count($reduced);
 						$reduced[$marker] = ['css' => $css, 'media' => $media, 'id' => $id, 'href' => $full, 'source' => $id !== '' ? $id : basename((string) wp_parse_url($href, PHP_URL_PATH))];
-						$processor->set_attribute('data-celeris-used', $marker);
+						$processor->set_attribute('data-celeris-used', self::token() . '-' . $marker);
 						continue;
 					}
 				}
@@ -207,7 +220,7 @@ final class Styles
 			// Feuille complète demandée seulement à la première interaction (réglage), sinon à la fin du chargement.
 			$deferFull = !empty($settings['rucss_defer_full']);
 			$html      = (string) preg_replace_callback(
-				'#<link\b[^>]*\sdata-celeris-used="(\d+)"[^>]*>#i',
+				'#<link\b[^>]*\sdata-celeris-used="' . self::token() . '-(\d+)"[^>]*>#i',
 				static function (array $match) use ($reduced, $deferFull): string {
 					$item = $reduced[$match[1]] ?? null;
 					if ($item === null) {
@@ -240,7 +253,7 @@ final class Styles
 
 		// Remplacement des balises marquées : le bloc <style> prend la place exacte du <link>, l'ordre des règles est conservé.
 		return (string) preg_replace_callback(
-			'#<link\b[^>]*\sdata-celeris-inline="(\d+)"[^>]*>#i',
+			'#<link\b[^>]*\sdata-celeris-inline="' . self::token() . '-(\d+)"[^>]*>#i',
 			static function (array $match) use ($inline): string {
 				$item = $inline[$match[1]] ?? null;
 				if ($item === null) {
