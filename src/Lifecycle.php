@@ -100,6 +100,11 @@ final class Lifecycle
 		// Fichier témoin des règles nginx (réglage nginx_direct).
 		NginxServe::sync();
 
+		// Dossier du cache non listable par le serveur.
+		if (wp_mkdir_p(Config::cacheDir())) {
+			Filesystem::protectDir(Config::cacheDir());
+		}
+
 		if (DropIn::hasConflict()) {
 			set_transient(self::NOTICE_TRANSIENT, 'conflict', DAY_IN_SECONDS);
 			return false;

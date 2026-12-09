@@ -84,6 +84,29 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.27.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Fichier `.htaccess` (serveurs Apache et LiteSpeed) :
+  - un bloc Celeris abîmé (début sans fin) n'entraîne plus jamais l'effacement du reste du fichier : il est laissé tel quel ;
+  - le fichier est remplacé d'un coup, jamais lu à moitié écrit par le serveur ;
+  - un fichier qui commence par une marque UTF-8 (BOM) n'est plus rendu invalide ;
+  - après l'activation de « Servir les pages en cache par Apache », le contrôle détecte aussi une interdiction d'accès (403), et pas seulement une erreur 500 ; il passe par les règles comme un visiteur.
+- Le dossier du cache ne peut plus être listé par le navigateur sur les serveurs qui affichent le contenu des dossiers.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.26.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

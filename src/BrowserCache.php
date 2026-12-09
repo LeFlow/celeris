@@ -132,22 +132,29 @@ final class BrowserCache
 			$current = '';
 		}
 
-		// Retrait de l'ancien bloc, avec la ligne vide qui le suit.
-		$begin   = preg_quote('# BEGIN ' . self::MARKER, '/');
-		$end     = preg_quote('# END ' . self::MARKER, '/');
-		$without = (string) preg_replace('/^' . $begin . '\R.*?^' . $end . '[ \t]*(?:\R[ \t]*(?=\R))?\R?/ms', '', $current);
+		// Marque d'ordre des octets (BOM) en tête : gardée en tête, jamais déplacée au milieu du
+		// fichier (Apache l'y prendrait pour une directive inconnue : erreur 500).
+		$bom  = str_starts_with($current, "\xEF\xBB\xBF") ? "\xEF\xBB\xBF" : '';
+		$body = substr($current, strlen($bom));
+
+		// Retrait de l'ancien bloc. Bloc ouvert sans fin (fichier coupé, modifié à la main) : rien n'est
+		// touché, plutôt que de risquer d'effacer les règles qui suivent (WordPress, protections).
+		$without = self::withoutBlock($body);
+		if ($without === null) {
+			return 'not-writable';
+		}
 
 		$newline = str_contains($current, "\r\n") ? "\r\n" : "\n";
-		$updated = $block === ''
+		$updated = $bom . ($block === ''
 			? $without
-			: str_replace("\n", $newline, $block) . $newline . $newline . ltrim($without, "\r\n");
+			: str_replace("\n", $newline, $block) . $newline . $newline . ltrim($without, "\r\n"));
 
 		if ($updated === $current) {
 			return 'unchanged';
 		}
 
 		$writable = is_file($file) ? wp_is_writable($file) : wp_is_writable(dirname($file));
-		if (!$writable || file_put_contents($file, $updated, LOCK_EX) !== strlen($updated)) {
+		if (!$writable || !self::writeFile($file, $updated)) {
 			return 'not-writable';
 		}
 
@@ -155,7 +162,9 @@ final class BrowserCache
 		// Avec les pages servies par Apache (règles de réécriture), l'accueil est demandé tout de
 		// suite ; en cas d'erreur, l'ancien .htaccess est remis et le réglage désactivé.
 		if ($block !== '' && str_contains($block, 'RewriteCond') && self::breaksSite()) {
-			file_put_contents($file, $current, LOCK_EX);
+			if (!self::writeFile($file, $current)) {
+				file_put_contents($file, $current, LOCK_EX);
+			}
 			$settings                  = Settings::get();
 			$settings['apache_direct'] = false;
 			update_option(Settings::OPTION, $settings);
@@ -167,20 +176,101 @@ final class BrowserCache
 		return $block === '' ? 'removed' : 'written';
 	}
 
+	/**
+	 * Contenu sans le ou les blocs Celeris (et la ligne vide qui suit chacun), ou null si un
+	 * bloc est ouvert sans être fermé. Recherche ligne par ligne, sans expression régulière :
+	 * un fichier très long ne peut pas faire échouer le retrait.
+	 */
+	private static function withoutBlock(string $content): ?string
+	{
+		$begin = '# BEGIN ' . self::MARKER;
+		$end   = '# END ' . self::MARKER;
+		$lines = preg_split('/(?<=\n)/', $content);
+		if (!is_array($lines)) {
+			return null;
+		}
+
+		$kept    = [];
+		$inside  = false;
+		$skipGap = false;
+		foreach ($lines as $line) {
+			$text = rtrim($line, " \t\r\n");
+			if (!$inside && $text === $begin) {
+				$inside = true;
+				continue;
+			}
+			if ($inside) {
+				if ($text === $end) {
+					$inside  = false;
+					$skipGap = true;
+				}
+				continue;
+			}
+			if ($skipGap) {
+				$skipGap = false;
+				if ($text === '') {
+					continue;
+				}
+			}
+			$kept[] = $line;
+		}
+
+		return $inside ? null : implode('', $kept);
+	}
+
+	/**
+	 * Écriture du .htaccess par un fichier temporaire renommé : Apache, qui le lit sans verrou à
+	 * chaque requête, ne voit jamais un fichier vide ou à moitié écrit. Le temporaire commence par
+	 * « .ht » : Apache refuse de le servir. Repli sur une écriture directe si le renommage échoue.
+	 */
+	private static function writeFile(string $file, string $content): bool
+	{
+		$tmp = $file . '.celeris-' . bin2hex(random_bytes(8)) . '.tmp';
+
+		if (@file_put_contents($tmp, $content, LOCK_EX) !== strlen($content)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			@unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			return false;
+		}
+
+		if (is_file($file)) {
+			$mode = @fileperms($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			if ($mode !== false) {
+				@chmod($tmp, $mode & 0777); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+		}
+
+		if (@rename($tmp, $file)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			return true;
+		}
+
+		@unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+
+		return file_put_contents($file, $content, LOCK_EX) === strlen($content);
+	}
+
 	/** Règles retirées par le garde-fou (message d'administration). */
 	public const REVERTED_TRANSIENT = 'celeris_htaccess_reverted';
 
 	/**
-	 * L'accueil du site répond par une erreur 500 après l'écriture des règles.
+	 * Le site ne répond plus normalement après l'écriture des règles : erreur 500 (directive
+	 * refusée) ou 403 (réécriture interdite, faute de FollowSymLinks). L'accueil est demandé
+	 * tel qu'un visiteur le demande (sans paramètre), pour passer par les règles de service,
+	 * puis avec un paramètre (page générée par WordPress).
 	 */
 	private static function breaksSite(): bool
 	{
-		$response = wp_remote_get(
-			add_query_arg('celeris-htaccess-check', (string) time(), home_url('/')),
-			['timeout' => 15, 'redirection' => 0, 'sslverify' => Urls::verifyLocalSsl(), 'headers' => ['Cache-Control' => 'no-cache']]
-		);
+		foreach ([home_url('/'), add_query_arg('celeris-htaccess-check', (string) time(), home_url('/'))] as $url) {
+			$response = wp_remote_get(
+				$url,
+				['timeout' => 15, 'redirection' => 0, 'sslverify' => Urls::verifyLocalSsl(), 'cookies' => [], 'headers' => ['Cache-Control' => 'no-cache']]
+			);
+			$code = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
+			if ($code >= 500 || $code === 403) {
+				return true;
+			}
+		}
 
-		return !is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 500;
+		return false;
 	}
 
 	public static function htaccessPath(): string

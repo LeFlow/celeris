@@ -63,6 +63,18 @@ final class Filesystem
 	}
 
 	/**
+	 * Fichier index.php vide dans un dossier du cache : sans lui, un serveur qui affiche le
+	 * contenu des dossiers listerait les hôtes, les marqueurs et les fichiers de travail.
+	 */
+	public static function protectDir(string $dir): void
+	{
+		$dir = rtrim($dir, '/\\');
+		if (is_dir($dir) && !is_file($dir . '/index.php') && self::isManagedPath($dir . '/')) {
+			@file_put_contents($dir . '/index.php', "<?php\n// Silence.\n"); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
+	}
+
+	/**
 	 * Supprime les fichiers de cache (index*.html et .gz) d'un dossier,
 	 * sans toucher à ses sous-dossiers.
 	 */
