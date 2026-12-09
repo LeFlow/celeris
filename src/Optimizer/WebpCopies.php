@@ -66,6 +66,48 @@ final class WebpCopies
 		add_filter('wp_delete_file', [self::class, 'onDeleteFile']);
 		// Nouvelle image envoyée : convertie au lot suivant.
 		add_filter('wp_generate_attachment_metadata', [self::class, 'onNewImage']);
+		// Image remplacée (extension de remplacement, régénération) : copie refaite au lot suivant.
+		add_filter('wp_update_attachment_metadata', [self::class, 'onNewImage']);
+		// Fichier envoyé nommé comme une copie (« photo.jpg.webp ») : renommé, pour qu'aucun utilisateur
+		// ne puisse remplacer l'image d'un autre auprès des navigateurs qui acceptent le WebP.
+		add_filter('wp_handle_upload_prefilter', [self::class, 'onUpload']);
+		add_filter('wp_handle_sideload_prefilter', [self::class, 'onUpload']);
+		// Contrôle quotidien : une image remplacée sous le même nom (FTP) est reconvertie.
+		add_action(\Celeris\Lifecycle::CRON_HOOK, [self::class, 'dailyCheck']);
+	}
+
+	/** Dernier contrôle quotidien des copies. */
+	private const CHECKED_OPTION = 'celeris_webp_checked';
+
+	/**
+	 * Fichier envoyé dont le nom se termine comme une copie de Celeris : « .jpg.webp » devient
+	 * « -jpg.webp ». Toujours appliqué, même réglage désactivé : l'activer plus tard reste sûr.
+	 *
+	 * @param mixed $file Fichier envoyé (tableau de $_FILES).
+	 * @return mixed
+	 */
+	public static function onUpload(mixed $file): mixed
+	{
+		if (is_array($file) && is_string($file['name'] ?? null)) {
+			$file['name'] = (string) preg_replace('/\.(jpe?g)(' . preg_quote(self::SUFFIX, '/') . ')$/i', '-$1$2', $file['name']);
+		}
+
+		return $file;
+	}
+
+	/**
+	 * Une fois par jour : lot de conversion programmé, qui refait les copies plus anciennes
+	 * que leur image (hasCopy()).
+	 */
+	public static function dailyCheck(): void
+	{
+		$last = (int) get_option(self::CHECKED_OPTION, 0);
+		if ($last > time() - DAY_IN_SECONDS || !self::isEnabled()) {
+			return;
+		}
+
+		update_option(self::CHECKED_OPTION, time(), false);
+		self::schedule();
 	}
 
 	/**

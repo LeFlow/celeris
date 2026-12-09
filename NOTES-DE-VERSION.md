@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.37.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- « Envoyer en WebP les images JPEG existantes » : un rédacteur ne peut plus remplacer l'image d'un autre en envoyant un fichier nommé comme une copie WebP (« photo.jpg.webp ») ; un tel fichier est renommé à l'envoi.
+- Une image remplacée sous le même nom voit sa copie WebP refaite (au plus tard le lendemain), au lieu de garder l'ancienne.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.36.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

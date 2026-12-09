@@ -33,6 +33,7 @@ wp_clear_scheduled_hook('celeris_update_watch', ['soon']);
 wp_clear_scheduled_hook('celeris_update_watch', ['baseline']);
 delete_option('celeris_webp_skipped');
 delete_option('celeris_webp_finished');
+delete_option('celeris_webp_checked');
 delete_transient('celeris_cache_setup_notice');
 wp_clear_scheduled_hook('celeris_cache_purge_expired');
 wp_clear_scheduled_hook('celeris_cache_deferred_purge');

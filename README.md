@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.36.0
+- **Version :** 1.37.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,12 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.37.0
+
+- Copies WebP des JPEG :
+  - un fichier envoyé dont le nom se termine par `.jpg.webp` ou `.jpeg.webp` est renommé à l'envoi (`photo.jpg.webp` devient `photo-jpg.webp`, filtres `wp_handle_upload_prefilter` et `wp_handle_sideload_prefilter`, `WebpCopies::onUpload()`), même réglage désactivé. Avant, un Auteur pouvait téléverser `photo.jpg.webp` (nom gardé par WordPress, vérifié) et faire servir son image à la place de `photo.jpg` d'un autre, à tous les navigateurs qui acceptent le WebP (constat W-1 de l'audit indépendant du 9 décembre 2026) ;
+  - image remplacée (métadonnées mises à jour, `wp_update_attachment_metadata`) : lot de conversion programmé, la copie plus ancienne que l'image est refaite ; contrôle quotidien (option `celeris_webp_checked`) pour une image remplacée sous le même nom par FTP (F-03).
 
 ### 1.36.0
 
