@@ -225,7 +225,7 @@ final class Purger
 	 */
 	private static function shouldDefer(): bool
 	{
-		if (self::$pendingConfig || current_user_can(\Celeris\Admin\Admin::CAPABILITY)) {
+		if (self::$pendingConfig || current_user_can(\Celeris\Admin\Admin::capability())) {
 			return false;
 		}
 

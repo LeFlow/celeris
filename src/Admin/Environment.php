@@ -226,7 +226,10 @@ final class Environment
 			}
 		}
 
-		return $software !== '' ? $software : __('Not detected', 'celeris-cache');
+		// Serveur inconnu : son nom seul, sans version ni modules.
+		$name = trim((string) strtok($software, '/ ('));
+
+		return $name !== '' ? $name : __('Not detected', 'celeris-cache');
 	}
 
 	/**

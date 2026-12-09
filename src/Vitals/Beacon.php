@@ -127,7 +127,7 @@ final class Beacon
 		$path = is_string($data['p'] ?? null) ? $data['p'] : '';
 		$base = untrailingslashit(Config::homePath());
 
-		if ($path === '' || strlen($path) > 191 || preg_match('~^/[^\s<>"\'\\\\?#]*$~', $path) !== 1 || ($base !== '' && !str_starts_with($path, $base . '/') && $path !== $base)) {
+		if ($path === '' || strlen($path) > 191 || preg_match('~^/[^\s<>"\'\\\\?#]*$~D', $path) !== 1 || ($base !== '' && !str_starts_with($path, $base . '/') && $path !== $base)) {
 			return null;
 		}
 

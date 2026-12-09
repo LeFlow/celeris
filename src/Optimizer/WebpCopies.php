@@ -377,7 +377,7 @@ final class WebpCopies
 	{
 		$lines = [
 			'# Images JPEG de la médiathèque envoyées en WebP aux navigateurs qui l\'acceptent.',
-			'location ~* ^' . self::uploadsPath() . '.+\.jpe?g$ {',
+			'location ~* ^' . str_replace(['"', ';', '{', '}', ' '], '', preg_quote(self::uploadsPath(), '')) . '.+\.jpe?g$ {',
 			"\tadd_header Vary Accept;",
 		];
 		if ($maxAge > 0) {

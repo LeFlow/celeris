@@ -231,7 +231,12 @@ final class Consent
 			. '(<script\b[^>]*\bid=["\']' . $name . '-js["\'][^>]*>)\s*</script>'
 			. '(?:\s*<script\b[^>]*\bid=["\']' . $name . '-js-after["\'][^>]*>.*?</script>)?#is';
 
-		if (preg_match($pattern, $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
+		$found = preg_match($pattern, $html, $match, PREG_OFFSET_CAPTURE);
+		if ($found === false && defined('WP_DEBUG') && WP_DEBUG) {
+			// Page trop lourde pour PCRE : l'outil de consentement n'est pas remis en tête pour cette page.
+			error_log('Celeris : remise en ordre du consentement abandonnée — ' . preg_last_error_msg()); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		}
+		if ($found !== 1) {
 			return null;
 		}
 

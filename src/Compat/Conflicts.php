@@ -45,6 +45,28 @@ final class Conflicts
 	 */
 	public static function detected(): array
 	{
+		// Parcours de dossiers coûteux : résultat gardé 10 minutes (écrans d'administration, état).
+		$cached = get_transient(self::DETECTED_TRANSIENT);
+		if (is_array($cached)) {
+			return array_values(array_filter($cached, 'is_string'));
+		}
+
+		$found = self::detect();
+		set_transient(self::DETECTED_TRANSIENT, $found, 10 * MINUTE_IN_SECONDS);
+
+		return $found;
+	}
+
+	/** Résultat de la détection, gardé quelques minutes. */
+	public const DETECTED_TRANSIENT = 'celeris_conflicts_detected';
+
+	/**
+	 * Détection proprement dite (voir detected()).
+	 *
+	 * @return list<string>
+	 */
+	private static function detect(): array
+	{
 		$found = [];
 
 		foreach (self::recentCacheFolders() as $folder) {
@@ -111,6 +133,7 @@ final class Conflicts
 	 */
 	public static function resetSeen(): void
 	{
+		delete_transient(self::DETECTED_TRANSIENT);
 		update_option(self::SEEN_OPTION, self::folderTimes(), false);
 	}
 

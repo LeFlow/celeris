@@ -78,8 +78,9 @@ final class LinkPreload
 	 * @param list<string> $paths
 	 * @return list<string>
 	 */
-	public static function excludedPaths(array $paths): array
+	public static function excludedPaths(mixed $paths): array
 	{
+		$paths = is_array($paths) ? $paths : [];
 		$settings = Settings::get();
 
 		foreach (array_merge(Config::automaticExcludedPaths(), $settings['excluded_paths']) as $pattern) {

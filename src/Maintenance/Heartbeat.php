@@ -93,8 +93,10 @@ final class Heartbeat
 	 * @param array<string, mixed> $settings
 	 * @return array<string, mixed>
 	 */
-	public static function settings(array $settings): array
+	public static function settings(mixed $settings): array
 	{
+		// Une extension peut avoir renvoyé autre chose qu'un tableau : jamais d'erreur fatale sur tout le site.
+		$settings = is_array($settings) ? $settings : [];
 		if (self::mode() === 'reduce') {
 			$settings['interval']        = self::REDUCED_INTERVAL;
 			$settings['minimalInterval'] = self::REDUCED_INTERVAL;

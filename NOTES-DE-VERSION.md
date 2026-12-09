@@ -84,6 +84,31 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.35.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+Série de durcissements sans effet visible pour les visiteurs :
+
+- l'API de Celeris n'apparaît plus dans la liste publique des routes du site ;
+- « Réparer l'installation » ne modifie aucun fichier sur un site qui interdit les modifications de fichiers ;
+- la détection des autres outils de cache ne ralentit plus chaque écran d'administration ;
+- les pages panier, commande et compte de WooCommerce restent exclues même quand leur adresse contient des accents ;
+- une extension défaillante ne peut plus provoquer d'erreur fatale à travers les réglages de Heartbeat ou des tâches planifiées ;
+- la liste des pages en cache vide toujours la bonne page, même avec des caractères spéciaux dans l'adresse.
+
+### Nouveaux réglages
+
+Aucun. Pour les développeurs : filtre `celeris_capability` (capacité exigée pour administrer Celeris).
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.34.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -30,6 +30,22 @@ final class Admin
 {
 	public const CAPABILITY = 'manage_options';
 
+	/**
+	 * Capacité exigée pour l'écran et les routes de Celeris (filtre celeris_capability,
+	 * pour la réserver à un rôle plus restreint ; jamais plus faible que manage_options).
+	 */
+	public static function capability(): string
+	{
+		/**
+		 * Capacité exigée pour administrer Celeris.
+		 *
+		 * @param string $capability
+		 */
+		$capability = (string) apply_filters('celeris_capability', self::CAPABILITY);
+
+		return $capability !== '' ? $capability : self::CAPABILITY;
+	}
+
 	public const SLUG = 'celeris';
 
 	/** Action admin-post.php des liens de la barre d'outils. */
@@ -65,7 +81,7 @@ final class Admin
 		self::$hookSuffix = (string) add_menu_page(
 			'Celeris',
 			'Celeris',
-			self::CAPABILITY,
+			self::capability(),
 			self::SLUG,
 			[Page::class, 'render'],
 			'dashicons-performance',
@@ -77,7 +93,7 @@ final class Admin
 				self::SLUG,
 				$section['title'] . ' ‹ Celeris',
 				$section['title'],
-				self::CAPABILITY,
+				self::capability(),
 				$id === 'dashboard' ? self::SLUG : self::SLUG . '#' . $id,
 				$id === 'dashboard' ? [Page::class, 'render'] : '__return_null'
 			);
@@ -339,7 +355,7 @@ final class Admin
 	 */
 	public static function adminBar(\WP_Admin_Bar $bar): void
 	{
-		if (!current_user_can(self::CAPABILITY)) {
+		if (!current_user_can(self::capability())) {
 			return;
 		}
 
@@ -383,7 +399,7 @@ final class Admin
 	 */
 	public static function handleAction(): void
 	{
-		if (!current_user_can(self::CAPABILITY)) {
+		if (!current_user_can(self::capability())) {
 			wp_die(esc_html__('You are not allowed to do this.', 'celeris-cache'), 403);
 		}
 
@@ -423,7 +439,7 @@ final class Admin
 	 */
 	public static function notices(): void
 	{
-		if (!current_user_can(self::CAPABILITY)) {
+		if (!current_user_can(self::capability())) {
 			return;
 		}
 

@@ -225,7 +225,8 @@ final class WooCommerce implements Integration
 
 		foreach (['cart', 'checkout', 'myaccount'] as $page) {
 			foreach (Urls::forPage(wc_get_page_id($page)) as $url) {
-				$path = (string) wp_parse_url($url, PHP_URL_PATH);
+				// Chemin décodé : le moteur compare les adresses décodées (slug accentué « panier-é »).
+				$path = rawurldecode((string) wp_parse_url($url, PHP_URL_PATH));
 
 				if ($home !== '' && str_starts_with($path, $home . '/')) {
 					$path = substr($path, strlen($home));

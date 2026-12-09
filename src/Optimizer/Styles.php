@@ -104,7 +104,7 @@ final class Styles
 				$href = preg_match('#\shref=(["\'])(.*?)\1#i', $tag, $found) === 1 ? $found[2] : '';
 				$attr = strtolower($match[1]) !== 'all' ? ' media="' . esc_attr(html_entity_decode($match[1])) . '"' : '';
 
-				return $tag . ($href !== '' ? '<noscript><link rel="stylesheet" href="' . $href . '"' . $attr . '></noscript>' : '');
+				return $tag . ($href !== '' ? '<noscript><link rel="stylesheet" href="' . esc_url(html_entity_decode($href, ENT_QUOTES)) . '"' . $attr . '></noscript>' : '');
 			},
 			$html
 		);

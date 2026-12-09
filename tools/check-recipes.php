@@ -10,6 +10,11 @@
 
 declare(strict_types=1);
 
+// Ligne de commande seulement : jamais exécuté par une adresse web si le dossier est copié sur un site.
+if (PHP_SAPI !== 'cli') {
+	exit;
+}
+
 define('ABSPATH', __DIR__ . '/');
 require dirname(__DIR__) . '/src/Recipes/Catalog.php';
 

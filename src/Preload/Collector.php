@@ -179,8 +179,14 @@ final class Collector
 			$queue[] = str_starts_with($sitemap, '/') ? home_url($sitemap) : $sitemap;
 		}
 
-		while ($queue !== [] && $read < self::MAX_SITEMAPS && microtime(true) - $start < self::SITEMAP_BUDGET) {
+		$seen = [];
+		while ($queue !== [] && $read < self::MAX_SITEMAPS && microtime(true) - $start < self::SITEMAP_BUDGET && count($urls) < self::MAX_URLS) {
 			$sitemap = (string) array_shift($queue);
+			// Plan déjà lu (index qui se cite lui-même, doublons) : ignoré.
+			if (isset($seen[$sitemap])) {
+				continue;
+			}
+			$seen[$sitemap] = true;
 			++$read;
 
 			// Uniquement les plans de site de ce site : aucune requête vers un autre serveur.

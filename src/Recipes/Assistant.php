@@ -72,9 +72,11 @@ final class Assistant
 			return;
 		}
 
-		$token = sanitize_key(wp_unslash((string) $_GET[self::PARAM]));
-		$mode  = isset($_GET[self::PARAM_MODE]) ? sanitize_key(wp_unslash((string) $_GET[self::PARAM_MODE])) : '';
-		$keep  = isset($_GET[self::PARAM_KEEP]) ? (string) wp_unslash($_GET[self::PARAM_KEEP]) : '';
+		// Paramètres attendus sous forme de texte : un tableau (« ?celeris-probe[]=… ») est ignoré.
+		$text  = static fn(string $name): string => isset($_GET[$name]) && is_string($_GET[$name]) ? (string) wp_unslash($_GET[$name]) : '';
+		$token = sanitize_key($text(self::PARAM));
+		$mode  = sanitize_key($text(self::PARAM_MODE));
+		$keep  = $text(self::PARAM_KEEP);
 		// phpcs:enable
 
 		if ($token === '' || !in_array($mode, ['ref', 'delay'], true) || !self::isValidToken($token)) {
@@ -234,7 +236,7 @@ final class Assistant
 
 		$user = (int) get_transient(self::TOKEN_PREFIX . $token);
 
-		return $user > 0 && user_can($user, \Celeris\Admin\Admin::CAPABILITY);
+		return $user > 0 && user_can($user, \Celeris\Admin\Admin::capability());
 	}
 
 	/** Nombre maximal de pages proposées. */

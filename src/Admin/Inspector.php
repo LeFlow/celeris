@@ -58,6 +58,9 @@ final class Inspector
 			// Chemin du dossier relatif à la racine de l'hôte = chemin de l'URL.
 			$dir  = wp_normalize_path($item->getPath());
 			$path = substr($dir, strlen(wp_normalize_path(untrailingslashit($root))));
+			// Nom de dossier décodé : segments ré-encodés (« # », « % », « ? »), sinon le lien et le bouton
+			// « Vider » viseraient une autre adresse.
+			$path = implode('/', array_map('rawurlencode', explode('/', $path)));
 			$url  = (($matches[1] ?? '') !== '' ? 'https://' : 'http://') . $host . rtrim($path, '/') . '/';
 
 			if ($search !== '' && stripos($url, $search) === false) {

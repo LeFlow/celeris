@@ -277,7 +277,8 @@ final class Media
 		$memo[$src] = null;
 
 		$path = LocalFile::pathFromUrl($src);
-		if ($path === null) {
+		// Fichiers d'image seulement : jamais un autre fichier du site interrogé d'après une balise <img>.
+		if ($path === null || !in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp', 'avif', 'bmp', 'svg'], true)) {
 			return null;
 		}
 

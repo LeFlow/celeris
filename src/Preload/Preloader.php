@@ -138,8 +138,9 @@ final class Preloader
 	 * @param array<string, array{interval: int, display: string}> $schedules
 	 * @return array<string, array{interval: int, display: string}>
 	 */
-	public static function addSchedule(array $schedules): array
+	public static function addSchedule(mixed $schedules): array
 	{
+		$schedules = is_array($schedules) ? $schedules : [];
 		$schedules[self::CRON_SCHEDULE] = [
 			'interval' => MINUTE_IN_SECONDS,
 			'display'  => 'Celeris – every minute',

@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.34.0
+- **Version :** 1.35.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,20 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.35.0
+
+Durcissements issus des constats informatifs de l'audit du 9 décembre 2026 :
+
+- Administration : routes REST absentes de l'index public `/wp-json/` (`show_in_index`, A-06) ; capacité exigée filtrable (`celeris_capability`, `Admin::capability()`, A-07) ; « Réparer l'installation » refusée si `DISALLOW_FILE_MODS` est défini (A-07) ; JSON d'état écrit avec `JSON_HEX_TAG | JSON_HEX_AMP` (un motif d'exclusion contenant `<!--<script` ne casse plus l'écran, A-05) ; serveur inconnu affiché par son nom seul, sans version ni modules (A-09).
+- Détection des autres outils de cache gardée 10 minutes (`celeris_conflicts_detected`), au lieu d'un parcours de dossiers à chaque écran d'administration (R-08).
+- WooCommerce : pages panier, commande et compte exclues aussi quand leur adresse contient des caractères accentués (chemin décodé, comme celui comparé par le moteur) (R-06).
+- Filtres de WordPress `heartbeat_settings`, `cron_schedules` et exclusions du préchargement des liens : une valeur qui n'est pas un tableau, renvoyée par une autre extension, ne provoque plus d'erreur fatale (P-05).
+- Plans du site : lecture arrêtée au nombre maximal d'adresses, plan déjà lu ignoré (P-06).
+- Liste des pages en cache : adresses ré-encodées segment par segment (`#`, `%`), le bouton « Vider » vise la bonne page (X-05).
+- Règle nginx des copies WebP : chemin des médias échappé (X-04). Échec de la remise en ordre du consentement noté dans le journal avec `WP_DEBUG` (X-03).
+- `<noscript>` du chargement sans blocage des feuilles : adresse reconstruite avec `esc_url` (I-12). Dimensions d'images lues seulement sur des fichiers image (O-05). Mesures : chemin terminé par un saut de ligne refusé (N-22). Assistant : paramètres sous forme de tableau ignorés sans avertissement PHP (I-17).
+- Outils de développement (non livrés) : `tools/check-recipes.php` limité à la ligne de commande (X-07) ; `bench-results/` exclu du dépôt (A-04).
 
 ### 1.34.0
 

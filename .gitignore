@@ -10,3 +10,5 @@ Thumbs.db
 /CLAUDE.md
 /docs/AUDIT-SECURITE-*.md
 .~lock.*
+# Rapports du banc d'essai (adresses mesurées) : jamais dans le dépôt public.
+/bench-results/

@@ -102,7 +102,7 @@ final class Page
 
 	public static function render(): void
 	{
-		if (!current_user_can(Admin::CAPABILITY)) {
+		if (!current_user_can(Admin::capability())) {
 			return;
 		}
 
@@ -185,7 +185,7 @@ final class Page
 				</div>
 			</dialog>
 
-			<script type="application/json" id="celeris-status"><?php echo wp_json_encode($status); ?></script>
+			<script type="application/json" id="celeris-status"><?php echo wp_json_encode($status, JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
 		</div>
 		<?php
 	}
