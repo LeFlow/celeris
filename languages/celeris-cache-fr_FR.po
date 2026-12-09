@@ -3026,3 +3026,7 @@ msgstr "La demande envoie des cookies et « Mettre en cache seulement les pages 
 
 msgid "The address differs from the real address of the page (dot or space at the end of a segment, different letter case): WordPress shows the same page, but each variant would create its own copy. Only the real address is cached."
 msgstr "L’adresse diffère de l’adresse réelle de la page (point ou espace en fin de segment, majuscules différentes) : WordPress affiche la même page, mais chaque variante créerait sa propre copie. Seule l’adresse réelle est mise en cache."
+
+#. translators: %s: names of the settings with an invalid value.
+msgid "The settings have been imported, except these invalid values, which were not applied: %s"
+msgstr "Les réglages ont été importés, sauf ces valeurs non valables, qui n’ont pas été appliquées : %s"

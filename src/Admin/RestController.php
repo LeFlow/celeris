@@ -154,9 +154,28 @@ final class RestController
 			return new \WP_REST_Response(['message' => __('The file is not a valid Celeris settings export.', 'celeris-cache')], 400);
 		}
 
+		$errors = Settings::errors();
+
+		// Même règle qu'à l'enregistrement : service par Apache seulement sous Apache, par nginx
+		// seulement sous nginx (un fichier venu d'un autre serveur ne l'active pas ici).
+		$forced = $settings;
+		if (!\Celeris\BrowserCache::isApache()) {
+			$forced['apache_direct'] = false;
+		}
+		if (empty($GLOBALS['is_nginx'])) {
+			$forced['nginx_direct'] = false;
+		}
+		if ($forced !== $settings) {
+			update_option(Settings::OPTION, $forced);
+		}
+
 		return new \WP_REST_Response([
 			'settings' => Settings::get(),
-			'message'  => __('The settings have been imported.', 'celeris-cache'),
+			'errors'   => $errors,
+			'message'  => $errors === []
+				? __('The settings have been imported.', 'celeris-cache')
+				/* translators: %s: names of the settings with an invalid value. */
+				: sprintf(__('The settings have been imported, except these invalid values, which were not applied: %s', 'celeris-cache'), implode(', ', array_keys($errors))),
 		]);
 	}
 

@@ -462,6 +462,8 @@
 				return;
 			}
 			address.hash = '';
+			// Même protocole que le site : le jeton d'analyse ne part jamais en clair (http).
+			address.protocol = home.protocol;
 			if (!urls.includes(address.toString())) {
 				urls.push(address.toString());
 				labels.set(address.toString(), box.dataset.label || '');
@@ -484,6 +486,7 @@
 				continue;
 			}
 			address.hash = '';
+			address.protocol = home.protocol;
 			if (!urls.includes(address.toString())) {
 				urls.push(address.toString());
 			}

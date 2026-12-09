@@ -184,16 +184,26 @@ final class Assistant
 			return;
 		}
 
-		// Politique de sécurité du site posée en PHP : complétée (frame-ancestors), jamais remplacée.
-		$policy = '';
+		// Politiques de sécurité du site posées en PHP : chacune complétée (frame-ancestors), jamais
+		// remplacée ni perdue quand le site en envoie plusieurs (le navigateur les applique toutes).
+		$policies = [];
 		foreach (headers_list() as $header) {
 			if (stripos($header, 'content-security-policy:') === 0) {
-				$policy = trim(substr($header, strlen('content-security-policy:')));
+				$policies[] = trim(substr($header, strlen('content-security-policy:')));
 			}
+		}
+		if ($policies === []) {
+			$policies[] = '';
 		}
 
 		foreach (self::PROBE_HEADERS as $name => $value) {
-			header($name . ': ' . ($name === 'Content-Security-Policy' ? self::withFrameAncestors($policy) : $value));
+			if ($name !== 'Content-Security-Policy') {
+				header($name . ': ' . $value);
+				continue;
+			}
+			foreach ($policies as $index => $policy) {
+				header($name . ': ' . self::withFrameAncestors($policy), $index === 0);
+			}
 		}
 	}
 
@@ -301,7 +311,7 @@ final class Assistant
 		$add   = static function (string $url, string $label) use (&$pages): void {
 			$key = untrailingslashit(strtok($url, '#') ?: $url);
 			// Pages de ce site seulement : le jeton d'analyse est transmis dans l'adresse.
-			if ($url !== '' && \Celeris\Urls::isOwnUrl($url) && !isset($pages[$key]) && count($pages) < self::MAX_SUGGESTIONS) {
+			if ($url !== '' && \Celeris\Urls::isOwnUrl($url, true) && !isset($pages[$key]) && count($pages) < self::MAX_SUGGESTIONS) {
 				$pages[$key] = ['url' => $url, 'label' => $label];
 			}
 		};

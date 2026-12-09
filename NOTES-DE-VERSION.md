@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.53.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Assistant de compatibilité : les protections de sécurité du site restent toutes actives pendant l'analyse, et une adresse tapée en `http://` est analysée en `https://` sur un site en HTTPS.
+- Import d'un fichier de réglages : les valeurs refusées sont nommées dans le message, et un fichier venu d'un autre serveur n'active plus « Servir les pages par Apache / nginx » s'il ne convient pas au serveur.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.52.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
