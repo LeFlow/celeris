@@ -180,6 +180,13 @@ final class Lifecycle
 		Preload\Queue::install();
 		Vitals\Store::install();
 
+		// Configuration du domaine disparue (supprimée à la main, ou par une version précédente sur
+		// une requête mal reconnue) : réécrite, sinon plus aucune page ne serait servie depuis le cache.
+		$host = Config::host();
+		if ($host !== '' && !is_file(Config::configDir() . $host . '.php')) {
+			Config::write();
+		}
+
 		// Cache navigateur : règles absentes alors que le réglage est actif (activation par WP-CLI,
 		// où Apache n'est pas détecté ; .htaccess remplacé par un déploiement) : elles sont réécrites.
 		if ((BrowserCache::isEnabled() || ApacheServe::isEnabled()) && BrowserCache::isApache() && !BrowserCache::isWritten()) {

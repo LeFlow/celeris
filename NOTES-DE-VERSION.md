@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.46.1
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Correction : une seule visite d'une adresse particulière (`/wp-activate.php/`, avec Apache) pouvait désactiver tout le cache du site jusqu'au prochain enregistrement des réglages. Ce n'est plus possible.
+- Si le cache avait été coupé de cette façon, il se rétablit tout seul à la prochaine visite d'un administrateur dans l'administration.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun en temps normal. Sur un site touché par ce défaut, les pages sont de nouveau servies depuis le cache.
+
+---
+
 ## 1.46.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -280,7 +280,8 @@ final class Request
 		if (preg_match('#^/(wp-admin|wp-includes|wp-content|wp-json)(/|$)#i', $relative) === 1) {
 			return 'excluded-area';
 		}
-		if (preg_match('#\.(php|xml|xsl|txt|json)$#i', $relative) === 1) {
+		// Fichier PHP suivi d'un chemin (/wp-activate.php/…) : le script est exécuté, ce n'est pas une page.
+		if (preg_match('#\.(php|xml|xsl|txt|json)$#i', $relative) === 1 || preg_match('#\.php/#i', $relative) === 1) {
 			return 'excluded-file';
 		}
 		if (preg_match('#/feed/?$#i', $relative) === 1) {

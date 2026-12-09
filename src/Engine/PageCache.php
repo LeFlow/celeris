@@ -247,16 +247,45 @@ final class PageCache
 		}
 	}
 
+	/**
+	 * Celeris absent de la liste enregistrée des extensions actives. Valeur brute de la base
+	 * (sans les filtres d'une extension qui décharge des extensions page par page) ; en cas de
+	 * doute (installation en cours, multisite, liste illisible), l'extension est tenue pour active.
+	 */
+	private function pluginInactive(): bool
+	{
+		if (!function_exists('wp_load_alloptions') || !function_exists('maybe_unserialize')) {
+			return false;
+		}
+		if ((function_exists('wp_installing') && wp_installing()) || (function_exists('is_multisite') && is_multisite())) {
+			return false;
+		}
+
+		$options = wp_load_alloptions();
+		$active  = isset($options['active_plugins']) ? maybe_unserialize($options['active_plugins']) : null;
+		if (!is_array($active)) {
+			return false;
+		}
+
+		return !in_array(basename(dirname(__DIR__, 2)) . '/celeris-cache.php', $active, true);
+	}
+
 	private function captureBuffer(string $buffer, int $phase): string
 	{
 		// Extension désactivée sans passer par sa désactivation (dossier renommé puis remis, mise à
 		// jour interrompue) : le drop-in reste, mais plus rien ne vide le cache. Rien n'est enregistré,
 		// et la configuration du domaine est retirée : le drop-in, Apache et nginx cessent de servir.
+		// Celeris non chargé alors que les extensions l'ont été : la page n'est jamais enregistrée.
+		// La configuration n'est retirée que si l'extension est réellement inactive (liste enregistrée
+		// des extensions actives) : une requête où WordPress ne charge aucune extension (wp-activate.php,
+		// installation) ou qu'une autre extension termine avant Celeris ne coupe jamais le cache.
 		if (($phase & PHP_OUTPUT_HANDLER_FINAL) !== 0 && $this->targetFile !== null && function_exists('did_action') && did_action('plugins_loaded') && !class_exists('Celeris\\Plugin', false)) {
 			$this->targetFile = null;
-			$config = rtrim(str_replace('\\', '/', dirname((string) ($this->config['cache_dir'] ?? ''), 2)), '/') . '/celeris-cache-config/' . $this->request->host() . '.php';
-			if (is_file($config)) {
-				@unlink($config); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			if ($this->pluginInactive()) {
+				$config = rtrim(str_replace('\\', '/', dirname((string) ($this->config['cache_dir'] ?? ''), 2)), '/') . '/celeris-cache-config/' . $this->request->host() . '.php';
+				if (is_file($config)) {
+					@unlink($config); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				}
 			}
 
 			return $buffer;

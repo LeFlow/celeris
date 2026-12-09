@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.46.0
+- **Version :** 1.46.1
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.46.1
+
+Correction d'un défaut de la 1.43.0 (audit indépendant de la 1.46.0, constat M-01) :
+
+- Le contrôle « extension désactivée sans passer par sa désactivation » (`PageCache::captureBuffer()`) retirait la configuration du domaine dès que `plugins_loaded` avait eu lieu sans que Celeris soit chargé. Or WordPress ne charge aucune extension sur `wp-activate.php` (`WP_INSTALLING`) tout en déclenchant `plugins_loaded` : une seule requête anonyme vers `/wp-activate.php/` (chemin transmis à PHP par Apache) supprimait la configuration, et plus aucune page n'était servie depuis le cache jusqu'à l'enregistrement des réglages (vérifié par essai). Même effet quand une autre extension terminait la requête avant Celeris. La page n'est toujours pas enregistrée dans ce cas, mais la configuration n'est retirée que si Celeris est absent de la liste enregistrée des extensions actives (valeur brute de `active_plugins`, jamais pendant `wp_installing()` ni en multisite) (`PageCache::pluginInactive()`).
+- Un chemin qui contient un fichier PHP suivi d'un chemin (`…/fichier.php/…`) n'est plus traité comme une page (raison `excluded-file`).
+- Configuration du domaine absente (supprimée à la main ou par la 1.43.0 à 1.46.0) : réécrite à la visite suivante d'un administrateur dans l'administration (`Lifecycle::maybeUpgrade()`).
 
 ### 1.46.0
 
