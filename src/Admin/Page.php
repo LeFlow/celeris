@@ -333,7 +333,7 @@ final class Page
 				self::toggle(
 					'apache_direct',
 					__('Serve cached pages with Apache, without PHP', 'celeris-cache'),
-					__('Apache sends the cached copy of a page by itself, without starting PHP: faster server response, less load. The rules are written at the top of the .htaccess file of the site, between # BEGIN Celeris and # END Celeris, with the same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Apache does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Apache (or LiteSpeed) only; on nginx, use the rules of the Tools section.', 'celeris-cache'),
+					__('Apache sends the cached copy of a page by itself, without starting PHP: faster server response, less load. The rules are written at the top of the .htaccess file of the site, between # BEGIN Celeris and # END Celeris, with the same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Apache does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Apache (or LiteSpeed) only; on nginx, use the rules of the Tools section. Security headers sent by WordPress or an extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) are not sent with pages served this way: declare them in the server configuration.', 'celeris-cache'),
 					__('Cached pages are served by PHP (file advanced-cache.php), as usual: slightly slower server response.', 'celeris-cache')
 				);
 			} else {
@@ -1829,7 +1829,7 @@ final class Page
 			self::toggle(
 				'nginx_direct',
 				__('Serve cached pages with nginx, without PHP', 'celeris-cache'),
-				__('nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: the two extracts below are added once to the configuration of the site (or by your host), then nginx is reloaded; this switch then turns them on and off without reloading nginx. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache.', 'celeris-cache'),
+				__('nginx sends the cached copy of a page by itself, without starting PHP: faster server response, less load. Same conditions as the cache (logged-in users, carts, parameters and excluded cookies always go through WordPress). Celeris cannot change the nginx configuration: the two extracts below are added once to the configuration of the site (or by your host), then nginx is reloaded; this switch then turns them on and off without reloading nginx. nginx does not know the age of the files: an expired copy may be served up to one hour longer, until the hourly cleanup. Copy the extracts again after changing the excluded cookies or the separate mobile cache. Security headers sent by WordPress or an extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) are not sent with pages served this way: declare them in the server configuration.', 'celeris-cache'),
 				__('Cached pages are served by PHP (file advanced-cache.php): slightly slower server response. The nginx rules, if installed, stay inactive.', 'celeris-cache')
 			);
 			?>

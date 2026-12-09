@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.26.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Les protections envoyées par WordPress, le thème ou une extension de sécurité (interdiction d'afficher le site dans un cadre, politique de sécurité du contenu, HTTPS obligatoire…) sont maintenant renvoyées avec les pages en cache servies par PHP. Avant, seule la première visite d'une page les recevait.
+- Une page qui utilise une politique de sécurité à jeton unique n'est plus mise en cache (le même jeton aurait été donné à tous les visiteurs) ; le Diagnostic l'explique.
+- Avec « Servir les pages en cache par Apache / nginx, sans PHP », ces protections ne peuvent pas être renvoyées par Celeris : la description du réglage invite à les déclarer dans la configuration du serveur.
+- Version mobile séparée : les pages servies par PHP indiquent aux CDN et aux proxys qu'elles varient selon l'appareil.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun : un petit fichier de plus est lu pour les pages qui ont de tels en-têtes.
+
+---
+
 ## 1.25.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

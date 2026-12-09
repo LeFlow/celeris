@@ -56,6 +56,28 @@ final class PageCache
 	/** En-têtes de la réponse conservés avec la page en cache et renvoyés à chaque visite. */
 	private const STORED_HEADERS = ['x-robots-tag'];
 
+	/**
+	 * En-têtes de sécurité posés par WordPress, le thème ou une extension, conservés
+	 * dans un fichier à côté de la page (« .headers ») et renvoyés à chaque visite servie
+	 * par PHP. Sans eux, la première visite était protégée (cadres interdits, CSP…) et
+	 * toutes les suivantes, servies depuis le cache, ne l'étaient plus.
+	 */
+	private const SECURITY_HEADERS = [
+		'content-security-policy',
+		'content-security-policy-report-only',
+		'x-frame-options',
+		'strict-transport-security',
+		'referrer-policy',
+		'permissions-policy',
+		'x-content-type-options',
+		'cross-origin-opener-policy',
+		'cross-origin-embedder-policy',
+		'cross-origin-resource-policy',
+	];
+
+	/** Longueur maximale d'une ligne d'en-tête de sécurité conservée (une CSP peut être longue). */
+	private const MAX_SECURITY_LINE = 8192;
+
 	/** Nombre maximal de lignes d'en-tête lues en tête d'une page « .noindex.html ». */
 	private const MAX_STORED_HEADERS = 10;
 
@@ -68,6 +90,9 @@ final class PageCache
 	 * @var list<string>
 	 */
 	private array $storedHeaders = [];
+
+	/** @var list<string> En-têtes de sécurité de la page générée, conservés à côté d'elle. */
+	private array $securityHeaders = [];
 
 	/** Cookie HttpOnly posé par la réponse (seul le serveur peut le poser), ou null. */
 	private ?string $serverCookie = null;
@@ -335,7 +360,7 @@ final class PageCache
 	 */
 	private static function deletePage(string $file): void
 	{
-		self::unlinkFiles($file, $file . '.gz', self::noindexFile($file), self::nonceFile($file), self::nonceFile(self::noindexFile($file)));
+		self::unlinkFiles($file, $file . '.gz', self::noindexFile($file), self::nonceFile($file), self::nonceFile(self::noindexFile($file)), self::headersFile($file), self::headersFile(self::noindexFile($file)));
 	}
 
 	/**
@@ -438,10 +463,18 @@ final class PageCache
 		foreach ($headers as $line) {
 			header($line, false);
 		}
+		// En-têtes de sécurité de la page générée (CSP, cadres, HSTS…).
+		foreach (self::securityHeadersOf($file) as $line) {
+			header($line);
+		}
 		header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
 		// Le navigateur doit revalider à chaque visite (réponse 304 si rien n'a changé),
 		// sinon il garderait une ancienne version après un vidage du cache.
 		header('Cache-Control: no-cache');
+		// Version mobile séparée : un cache partagé (proxy, CDN) doit garder une copie par appareil.
+		if (!empty($this->config['mobile_separate'])) {
+			header('Vary: User-Agent, Sec-CH-UA-Mobile', false);
+		}
 		$this->sendStateHeader($state);
 
 		// Chemin de réponse (diagnostic) : copie envoyée par PHP, et temps passé
@@ -652,7 +685,8 @@ final class PageCache
 	private function headersRefusalReason(): ?string
 	{
 		$cookieRegex         = (string) ($this->config['rejected_cookies_regex'] ?? '');
-		$this->storedHeaders = [];
+		$this->storedHeaders   = [];
+		$this->securityHeaders = [];
 		$this->serverCookie  = null;
 
 		foreach (headers_list() as $header) {
@@ -694,6 +728,27 @@ final class PageCache
 						return 'noindex';
 					}
 					$this->storedHeaders[] = $line;
+					break;
+
+				// Politique de sécurité à jeton unique (nonce) : le même jeton, figé dans la page,
+				// serait servi à tous les visiteurs et ne protégerait plus rien.
+				case 'content-security-policy':
+				case 'content-security-policy-report-only':
+					if (stripos($value, "'nonce-") !== false) {
+						return 'csp-nonce';
+					}
+					$this->keepSecurityHeader($name, $value);
+					break;
+
+				case 'x-frame-options':
+				case 'strict-transport-security':
+				case 'referrer-policy':
+				case 'permissions-policy':
+				case 'x-content-type-options':
+				case 'cross-origin-opener-policy':
+				case 'cross-origin-embedder-policy':
+				case 'cross-origin-resource-policy':
+					$this->keepSecurityHeader($name, $value);
 					break;
 
 				case 'set-cookie':
@@ -762,6 +817,63 @@ final class PageCache
 	}
 
 	/**
+	 * Garde un en-tête de sécurité de la page générée (nom d'origine en casse habituelle).
+	 */
+	private function keepSecurityHeader(string $name, string $value): void
+	{
+		$line = implode('-', array_map('ucfirst', explode('-', $name))) . ': ' . str_replace(["\r", "\n", "\0"], '', $value);
+		if ($value !== '' && strlen($line) <= self::MAX_SECURITY_LINE && count($this->securityHeaders) < self::MAX_STORED_HEADERS) {
+			$this->securityHeaders[] = $line;
+		}
+	}
+
+	/**
+	 * Fichier des en-têtes de sécurité d'une page en cache.
+	 */
+	public static function headersFile(string $storedFile): string
+	{
+		return $storedFile . '.headers';
+	}
+
+	/**
+	 * En-têtes de sécurité conservés avec une page, relus avec la même liste qu'à l'écriture.
+	 *
+	 * @return list<string>
+	 */
+	private static function securityHeadersOf(string $storedFile): array
+	{
+		$file = self::headersFile($storedFile);
+		if (!is_file($file)) {
+			return [];
+		}
+
+		$lines = explode("\n", (string) @file_get_contents($file, false, null, 0, self::MAX_STORED_HEADERS * (self::MAX_SECURITY_LINE + 1))); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+
+		$headers = [];
+		foreach ($lines as $line) {
+			$name = strtolower(trim(explode(':', $line, 2)[0]));
+			if ($line !== '' && str_contains($line, ':') && strpbrk($line, "\r\0") === false && in_array($name, self::SECURITY_HEADERS, true) && count($headers) < self::MAX_STORED_HEADERS) {
+				$headers[] = $line;
+			}
+		}
+
+		return $headers;
+	}
+
+	/**
+	 * Écrit (ou supprime) les en-têtes de sécurité d'une page, avant la page elle-même.
+	 */
+	private function writeSecurityHeaders(string $storedFile): void
+	{
+		if ($this->securityHeaders === []) {
+			self::unlinkFiles(self::headersFile($storedFile));
+			return;
+		}
+
+		self::writeAtomic(self::headersFile($storedFile), implode("\n", $this->securityHeaders) . "\n");
+	}
+
+	/**
 	 * Enregistre la page (et sa version gzip pour nginx gzip_static).
 	 */
 	private function store(string $file, string $buffer): void
@@ -796,22 +908,24 @@ final class PageCache
 		// et servie uniquement par PHP. Pas de version gzip (réservée à nginx).
 		if ($this->storedHeaders !== []) {
 			$noindex = self::noindexFile($file);
-			// Fichier des jetons écrit avant la page : une page fraîche n'est jamais servie sans lui.
+			// Fichiers des jetons et des en-têtes écrits avant la page : une page fraîche n'est jamais servie sans eux.
 			$this->writeNonces($noindex, $nonces);
+			$this->writeSecurityHeaders($noindex);
 			if ($noindex !== $file && self::writeAtomic($noindex, implode("\n", $this->storedHeaders) . "\n\n" . $html)) {
 				// L'ancienne version normale ne doit plus être servie, ni par PHP ni par nginx.
-				self::unlinkFiles($file, $file . '.gz', self::nonceFile($file));
+				self::unlinkFiles($file, $file . '.gz', self::nonceFile($file), self::headersFile($file));
 			}
 			return;
 		}
 
 		$this->writeNonces($file, $nonces);
+		$this->writeSecurityHeaders($file);
 
 		if (!self::writeAtomic($file, $html)) {
 			return;
 		}
 
-		self::unlinkFiles(self::noindexFile($file), self::nonceFile(self::noindexFile($file)));
+		self::unlinkFiles(self::noindexFile($file), self::nonceFile(self::noindexFile($file)), self::headersFile(self::noindexFile($file)));
 
 		$gzip = function_exists('gzencode') ? gzencode($html, 6) : false;
 

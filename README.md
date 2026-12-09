@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.25.0
+- **Version :** 1.26.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,12 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.26.0
+
+- En-têtes de sécurité conservés avec les pages en cache servies par PHP : `Content-Security-Policy` (et `-Report-Only`), `X-Frame-Options`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`, `Cross-Origin-Opener-Policy`, `-Embedder-Policy`, `-Resource-Policy` posés par WordPress, le thème ou une extension sont écrits dans un fichier à côté de la page (`index….html.headers`, `PageCache::headersFile()`, avant la page, 10 lignes de 8 Ko au plus) et renvoyés à chaque visite, relus avec la même liste. Avant, seule la première visite était protégée ; les suivantes, servies depuis le cache, ne l'étaient plus (cadres permis, CSP absente). La page reste servie par Apache et nginx, qui ne peuvent pas rejouer ces en-têtes : la description des deux réglages de service direct demande de les déclarer dans la configuration du serveur (constat F-01 de l'audit du 9 décembre 2026).
+- Page avec une `Content-Security-Policy` à jeton unique (`'nonce-…'`) : jamais enregistrée (raison `csp-nonce`, expliquée dans le Diagnostic), car le même jeton serait servi à tous.
+- Version mobile séparée : `Vary: User-Agent, Sec-CH-UA-Mobile` sur les pages servies par PHP, pour qu'un proxy ou un CDN garde une copie par appareil (F-05).
 
 ### 1.25.0
 

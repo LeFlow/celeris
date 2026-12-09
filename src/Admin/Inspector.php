@@ -331,6 +331,7 @@ final class Inspector
 			'content-type'      => __('The response is not an HTML page.', 'celeris-cache'),
 			'no-store'          => __('The response forbids caching (Cache-Control: no-store or private header), as online shops do on cart and account pages.', 'celeris-cache'),
 			'redirect'          => __('The response is a redirection.', 'celeris-cache'),
+			'csp-nonce'         => __('The page sends a Content-Security-Policy with a single-use token (nonce): a cached copy would give the same token to every visitor and the policy would no longer protect anything.', 'celeris-cache'),
 			'vary-language'     => __('The page changes with the language of the browser (Vary: Accept-Language header): one copy cannot suit every visitor.', 'celeris-cache'),
 			'language-mismatch' => __('The page is displayed in another language than the one its language links (hreflang) declare for its address, probably chosen from the language of the browser: it is not cached, so that it is never served to everyone in this language.', 'celeris-cache'),
 			'noindex'           => __('The page asks not to be indexed by search engines (X-Robots-Tag header): it is not cached, so that this instruction is kept.', 'celeris-cache'),
