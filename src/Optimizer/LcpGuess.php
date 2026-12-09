@@ -176,6 +176,8 @@ final class LcpGuess
 	 */
 	private static function firstImage(string $segment): ?array
 	{
+		$segment = self::maskInert($segment);
+
 		if (preg_match_all('/<img\b[^>]*>/i', $segment, $tags, PREG_OFFSET_CAPTURE) === 0) {
 			return null;
 		}
@@ -224,6 +226,7 @@ final class LcpGuess
 	 */
 	private static function firstInlineBackground(string $segment): ?array
 	{
+		$segment = self::maskInert($segment);
 		$pattern = '/<[a-z][a-z0-9-]*\b[^>]*\bstyle\s*=\s*("[^"]*"|\'[^\']*\')/i';
 		if (preg_match_all($pattern, $segment, $tags, PREG_OFFSET_CAPTURE) === 0) {
 			return null;
@@ -394,6 +397,25 @@ final class LcpGuess
 		$url = trim($match[2]);
 
 		return $url === '' || str_starts_with($url, 'data:') ? null : $url;
+	}
+
+	/**
+	 * Remplace par des espaces (positions conservées) le contenu qui n'est jamais
+	 * affiché comme balises : commentaires, <textarea>, <noscript>, <script>,
+	 * <template>, <title>. Une balise <img> écrite dans une zone de texte ou un
+	 * commentaire n'est pas une image de la page et ne doit pas être préchargée.
+	 * Un bloc non fermé est masqué jusqu'à la fin du segment (une seule passe).
+	 */
+	private static function maskInert(string $segment): string
+	{
+		$masked = preg_replace_callback(
+			'#<!--.*?(?:-->|\z)|<(textarea|noscript|script|template|title)\b[^>]*>.*?(?:</\1\s*>|\z)#is',
+			static fn(array $match): string => str_repeat(' ', strlen($match[0])),
+			$segment
+		);
+
+		// Échec PCRE : rien n'est deviné plutôt qu'une balise inerte prise pour une image.
+		return is_string($masked) ? $masked : '';
 	}
 
 	/**

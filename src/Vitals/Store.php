@@ -33,6 +33,7 @@ final class Store
 
 	private const SCHEMA_VERSION = '1';
 
+	/** Ancien compteur quotidien (jusqu'à 1.21.1), seulement supprimé. */
 	private const QUOTA_OPTION = 'celeris_vitals_quota';
 
 	/** Largeur des tranches de l'histogramme servant au calcul du centile. */
@@ -101,8 +102,7 @@ final class Store
 		global $wpdb;
 
 		$today = gmdate('Y-m-d');
-		$quota = get_option(self::QUOTA_OPTION);
-		$count = is_array($quota) && ($quota['day'] ?? '') === $today ? (int) ($quota['count'] ?? 0) : 0;
+		$count = self::countDay($today);
 
 		/**
 		 * Nombre maximal de mesures enregistrées par jour.
@@ -128,13 +128,19 @@ final class Store
 			['%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s']
 		);
 
-		if ($ok === false) {
-			return false;
-		}
+		return $ok !== false;
+	}
 
-		update_option(self::QUOTA_OPTION, ['day' => $today, 'count' => $count + 1], false);
+	/**
+	 * Mesures enregistrées un jour donné, comptées dans la table (index sur le jour) :
+	 * contrairement à un compteur lu puis réécrit, aucun envoi simultané n'est perdu.
+	 */
+	private static function countDay(string $day): int
+	{
+		global $wpdb;
 
-		return true;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
+		return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . self::table() . ' WHERE day = %s', $day));
 	}
 
 	/**
@@ -183,11 +189,10 @@ final class Store
 	{
 		global $wpdb;
 
-		$quota  = get_option(self::QUOTA_OPTION);
 		$report = [
 			'days'  => self::DAYS,
 			'total' => 0,
-			'today' => is_array($quota) && ($quota['day'] ?? '') === gmdate('Y-m-d') ? (int) ($quota['count'] ?? 0) : 0,
+			'today' => 0,
 			'limit' => (int) apply_filters('celeris_vitals_daily_limit', self::DAILY_LIMIT),
 			'site'  => [],
 			'pages' => [],
@@ -196,6 +201,8 @@ final class Store
 		if (!self::exists()) {
 			return $report;
 		}
+
+		$report['today'] = self::countDay(gmdate('Y-m-d'));
 
 		$table = self::table();
 		$since = self::since();

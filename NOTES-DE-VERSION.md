@@ -84,6 +84,30 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.22.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Image principale préchargée (« Charger en priorité l'image principale ») : seule une vraie image peut l'être, du site ou d'un domaine déclaré dans « Se connecter en avance à ces domaines ». Avant, avec la mesure des visiteurs activée, quelques fausses mesures suffisaient à faire télécharger en priorité par tous les visiteurs une vidéo, une archive ou une adresse de WordPress jamais mise en cache, ce qui relançait WordPress à chaque visite, même quand Apache ou nginx servent les pages.
+- Image principale devinée : une image écrite dans une zone de texte ou un commentaire d'un article n'est plus prise pour l'image principale.
+- Mesure des visiteurs :
+  - une mesure envoyée depuis un autre site est ignorée ;
+  - le nombre de mesures du jour est compté de façon exacte (la limite quotidienne de 5 000 ne peut plus être dépassée par des envois simultanés) ;
+  - le script de mesure n'est plus ajouté aux pages personnelles (panier, commande, compte client), ni pendant une analyse de l'assistant de compatibilité.
+- Limite connue : une image servie sans extension de fichier (certains services d'images) n'est plus préchargée d'après les mesures ; la balise <img> correspondante reste chargée en priorité si elle est la première image du premier écran.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur un site sans fausses mesures. Sur un site où la mesure des visiteurs est activée, les préchargements d'autres fichiers que des images disparaissent.
+
+---
+
 ## 1.21.1
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

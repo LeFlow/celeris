@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.21.1
+- **Version :** 1.22.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -310,6 +310,12 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.22.0
+
+- Image principale (LCP) préchargée : seulement un fichier image (extensions `jpg`, `jpeg`, `jpe`, `png`, `gif`, `webp`, `avif`, `svg`, `bmp`, `LcpPriority::isImage()`), du site ou d'un domaine déclaré (`LcpPriority::allowed()`, désormais public). Appliqué aux nouvelles mesures (`Beacon::source()`), aux mesures déjà stockées et à tout préchargement ajouté dans le `<head>` (`preloadBackgrounds()`), y compris pour l'image devinée. Avant, une dizaine de fausses mesures pouvait faire précharger par chaque visiteur une vidéo, une archive ou une adresse PHP jamais mise en cache (`xmlrpc.php`, API REST), qui démarrait WordPress à chaque visite même quand Apache ou nginx servent la page (constats P-01 et N-02 de l'audit du 9 décembre 2026).
+- Image devinée (`LcpGuess`) : les commentaires et le contenu de `<textarea>`, `<noscript>`, `<script>`, `<template>` et `<title>` sont ignorés (`maskInert()`, positions conservées, bloc non fermé masqué jusqu'à la fin) : une balise `<img>` écrite dans une zone de texte par un Auteur n'est plus prise pour l'image principale (O-01).
+- Mesures des visiteurs : refusées si le navigateur indique une autre origine (`Origin` différent du domaine et du port du site, `Sec-Fetch-Site` autre que `same-origin` ou `none`, `Beacon::sameOrigin()`) ; une requête sans ces en-têtes reste acceptée (P-02). Compteur quotidien lu dans la table (`COUNT(*)` sur l'index du jour, `Store::countDay()`) au lieu d'une option lue puis réécrite, qui perdait des envois simultanés (S-15) ; l'ancienne option `celeris_vitals_quota` n'est plus écrite. Script de mesure absent des pages personnelles (`Optimizer::isPersonalPage()` : panier, commande, compte) et pendant une analyse de l'assistant (P-08, R-05).
 
 ### 1.21.1
 

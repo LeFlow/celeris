@@ -58,12 +58,21 @@ final class LcpPriority
 		return $sources = $path === '' ? [] : array_values(array_filter(Store::lcpSources($path), [self::class, 'allowed']));
 	}
 
+	/** Extensions des fichiers qui peuvent être préchargés comme image principale. */
+	private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp', 'avif', 'svg', 'bmp'];
+
 	/**
-	 * Image mesurée utilisable : fichier (pas un dossier) du site ou d'un domaine déclaré.
+	 * Image utilisable comme image principale (mesurée ou devinée) : fichier image
+	 * (d'après son extension) du site ou d'un domaine déclaré, jamais un dossier.
+	 *
+	 * Sans contrôle d'extension, une fausse mesure ou une balise écrite dans un texte
+	 * pouvait faire précharger par chaque visiteur n'importe quelle adresse présente
+	 * dans la page : vidéo lourde, archive, ou script PHP jamais mis en cache
+	 * (xmlrpc.php, API REST) qui démarre WordPress à chaque visite.
 	 */
-	private static function allowed(string $source): bool
+	public static function allowed(string $source): bool
 	{
-		if (str_ends_with($source, '/')) {
+		if ($source === '' || str_ends_with($source, '/') || !self::isImage($source)) {
 			return false;
 		}
 
@@ -72,6 +81,20 @@ final class LcpPriority
 		}
 
 		return str_starts_with($source, '/') && strlen($source) > 1;
+	}
+
+	/**
+	 * Adresse (chemin, //domaine/chemin ou URL complète) d'un fichier image, d'après
+	 * l'extension de son dernier segment ; paramètres et ancre ignorés.
+	 */
+	public static function isImage(string $url): bool
+	{
+		$path = (string) preg_replace('/[?#].*$/s', '', $url);
+		$path = rawurldecode((string) (str_contains($path, '://') || str_starts_with($path, '//') ? wp_parse_url(str_starts_with($path, '//') ? 'https:' . $path : $path, PHP_URL_PATH) : $path));
+		$name = substr($path, (int) strrpos($path, '/') + 1);
+		$dot  = strrpos($name, '.');
+
+		return $dot !== false && in_array(strtolower(substr($name, $dot + 1)), self::IMAGE_EXTENSIONS, true);
 	}
 
 	/**
@@ -168,6 +191,11 @@ final class LcpPriority
 
 		$links = '';
 		foreach ($sources as $source) {
+			// Seulement une image du site ou d'un domaine déclaré : jamais un autre type de fichier.
+			if (!self::allowed($source)) {
+				continue;
+			}
+
 			// Déjà préchargée par le thème ou une extension : rien à ajouter.
 			if (preg_match('#<link\b[^>]*\brel=["\']?preload\b[^>]*' . preg_quote($source, '#') . '#i', substr($html, 0, $head)) === 1) {
 				continue;

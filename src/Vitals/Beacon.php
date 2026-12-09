@@ -63,7 +63,9 @@ final class Beacon
 	 */
 	public static function printScript(): void
 	{
-		if (!self::enabled() || is_user_logged_in() || !Optimizer::isFrontRequest()) {
+		// Ni pour les connectés, ni sur une page personnelle (panier, commande, compte : le chemin peut
+		// contenir un numéro de commande), ni pendant une analyse de l'assistant (fausses visites).
+		if (!self::enabled() || is_user_logged_in() || !Optimizer::isFrontRequest() || Optimizer::isPersonalPage() || \Celeris\Recipes\Assistant::isProbing()) {
 			return;
 		}
 
@@ -100,7 +102,7 @@ final class Beacon
 	 */
 	public static function collect(\WP_REST_Request $request): \WP_REST_Response
 	{
-		if (!self::enabled() || !Store::exists()) {
+		if (!self::enabled() || !self::sameOrigin($request) || !Store::exists()) {
 			return new \WP_REST_Response(null, 204);
 		}
 
@@ -144,6 +146,55 @@ final class Beacon
 		];
 	}
 
+	/**
+	 * Mesure envoyée par une page du site : les navigateurs indiquent l'origine d'un
+	 * envoi (Origin, Sec-Fetch-Site). Sans ce contrôle, un autre site pourrait faire
+	 * envoyer de fausses mesures par les navigateurs de ses propres visiteurs (requête
+	 * « simple » en text/plain, sans autorisation préalable du navigateur). Une requête
+	 * sans ces en-têtes (outil, ancien navigateur) n'est pas refusée pour autant.
+	 */
+	private static function sameOrigin(\WP_REST_Request $request): bool
+	{
+		$site = strtolower((string) $request->get_header('sec_fetch_site'));
+		if ($site !== '' && !in_array($site, ['same-origin', 'none'], true)) {
+			return false;
+		}
+
+		$origin = trim((string) $request->get_header('origin'));
+		if ($origin === '') {
+			return true;
+		}
+
+		$from = wp_parse_url($origin);
+		if (!is_array($from) || empty($from['host'])) {
+			return false;
+		}
+
+		foreach (array_unique([home_url(), site_url()]) as $url) {
+			$own = wp_parse_url($url);
+			if (is_array($own) && strcasecmp((string) ($own['host'] ?? ''), (string) $from['host']) === 0
+				&& self::port($own) === self::port($from)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Port d'une adresse analysée, explicite ou déduit du schéma.
+	 *
+	 * @param array<string, mixed> $parts
+	 */
+	private static function port(array $parts): int
+	{
+		if (isset($parts['port'])) {
+			return (int) $parts['port'];
+		}
+
+		return strtolower((string) ($parts['scheme'] ?? '')) === 'http' ? 80 : 443;
+	}
+
 	private static function int(mixed $value, int $max): ?int
 	{
 		if (!is_int($value) && !is_float($value)) {
@@ -179,7 +230,9 @@ final class Beacon
 			return '';
 		}
 
-		if (str_ends_with($path, '/')) {
+		// Fichier image seulement : une fausse mesure ne doit pas désigner une vidéo, une archive
+		// ou un script PHP (xmlrpc.php, API REST) que chaque visiteur demanderait en priorité.
+		if (str_ends_with($path, '/') || !LcpPriority::isImage($path)) {
 			return '';
 		}
 
