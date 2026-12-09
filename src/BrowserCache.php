@@ -109,7 +109,8 @@ final class BrowserCache
 	{
 		$file = self::htaccessPath();
 
-		return is_file($file) && str_contains((string) file_get_contents($file), self::apacheRules());
+		// Fins de ligne Windows (CRLF) : le bloc y est écrit avec \r\n.
+		return is_file($file) && str_contains(str_replace("\r\n", "\n", (string) file_get_contents($file)), self::apacheRules());
 	}
 
 	/**
@@ -152,7 +153,7 @@ final class BrowserCache
 			// adresse ou par IP, maintenance) s'appliquent avant que Celeris serve une page en cache.
 			// Sans bloc WordPress, en tête du fichier, comme avant.
 			$text   = str_replace("\n", $newline, $block) . $newline . $newline;
-			$anchor = preg_match('/^# BEGIN WordPress[ \t]*$/m', $without, $found, PREG_OFFSET_CAPTURE) === 1 ? (int) $found[0][1] : -1;
+			$anchor = preg_match('/^# BEGIN WordPress[ \t]*\r?$/m', $without, $found, PREG_OFFSET_CAPTURE) === 1 ? (int) $found[0][1] : -1;
 			$updated = $bom . ($anchor > 0
 				? substr($without, 0, $anchor) . $text . substr($without, $anchor)
 				: $text . ltrim($without, "\r\n"));

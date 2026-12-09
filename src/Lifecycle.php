@@ -189,7 +189,9 @@ final class Lifecycle
 
 		// Cache navigateur : règles absentes alors que le réglage est actif (activation par WP-CLI,
 		// où Apache n'est pas détecté ; .htaccess remplacé par un déploiement) : elles sont réécrites.
-		if ((BrowserCache::isEnabled() || ApacheServe::isEnabled()) && BrowserCache::isApache() && !BrowserCache::isWritten()) {
+		// Pas de nouvel essai pendant un jour après un retour arrière du garde-fou (site en erreur 403
+		// ou 5xx) : sinon les règles seraient écrites puis retirées à chaque page de l'administration.
+		if ((BrowserCache::isEnabled() || ApacheServe::isEnabled()) && BrowserCache::isApache() && !BrowserCache::isWritten() && !get_transient(BrowserCache::REVERTED_TRANSIENT)) {
 			BrowserCache::sync();
 		}
 

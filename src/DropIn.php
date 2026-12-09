@@ -190,8 +190,14 @@ final class DropIn
 
 			if (preg_match($anyLine, $content) === 1) {
 				$updated = (string) preg_replace($anyLine, $line, $content, 1);
+			} elseif (preg_match('/define\(\s*[\'"]WP_CACHE[\'"]/i', $content) === 1) {
+				// WP_CACHE défini autrement (valeur calculée, getenv()…) : une seconde définition
+				// provoquerait une alerte de PHP ; la ligne est laissée à la main de l'administrateur.
+				return false;
 			} else {
-				$updated = (string) preg_replace('/^<\?php[ \t]*(\r?\n)/', '<?php$1' . $line . '$1', $content, 1, $count);
+				// Après la balise d'ouverture et les éventuels declare(strict_types=1) : PHP exige
+				// qu'ils soient les premières instructions du fichier (sinon erreur fatale du site).
+				$updated = (string) preg_replace('/^<\?php[ \t]*(\r?\n)((?:[ \t]*declare\s*\([^)]*\)\s*;[^\r\n]*\r?\n)*)/', '<?php$1$2' . $line . '$1', $content, 1, $count);
 				if ($count !== 1) {
 					return false;
 				}

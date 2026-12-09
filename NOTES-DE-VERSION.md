@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.51.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Apache : le bloc de Celeris est toujours placé juste avant celui de WordPress dans le `.htaccess`, y compris dans un fichier enregistré avec des fins de ligne Windows.
+- Après un problème détecté par le garde-fou du `.htaccess`, Celeris ne réessaie plus à chaque page de l'administration.
+- `wp-config.php` : l'activation de Celeris ne peut plus casser un fichier qui commence par `declare(strict_types=1);`.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.50.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
