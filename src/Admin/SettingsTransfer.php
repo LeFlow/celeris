@@ -82,6 +82,16 @@ final class SettingsTransfer
 			}
 		}
 
+		// Même règle qu'à l'enregistrement : service par Apache seulement sous Apache, par nginx
+		// seulement sous nginx (un fichier venu d'un autre serveur ne l'active pas ici). Appliquée
+		// avant l'écriture : une seule mise à jour de l'option, un seul vidage.
+		if (!\Celeris\BrowserCache::isApache()) {
+			$clean['apache_direct'] = false;
+		}
+		if (empty($GLOBALS['is_nginx'])) {
+			$clean['nginx_direct'] = false;
+		}
+
 		update_option(Settings::OPTION, $clean);
 
 		return $clean;

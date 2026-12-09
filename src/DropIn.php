@@ -197,8 +197,8 @@ final class DropIn
 			} else {
 				// Après la balise d'ouverture et les éventuels declare(strict_types=1) : PHP exige
 				// qu'ils soient les premières instructions du fichier (sinon erreur fatale du site).
-				$updated = (string) preg_replace('/^<\?php[ \t]*(\r?\n)((?:[ \t]*declare\s*\([^)]*\)\s*;[^\r\n]*\r?\n)*)/', '<?php$1$2' . $line . '$1', $content, 1, $count);
-				if ($count !== 1) {
+				$updated = self::insertWpCacheLine($content, $line);
+				if ($updated === null) {
 					return false;
 				}
 			}
@@ -217,6 +217,101 @@ final class DropIn
 		}
 
 		return self::writeWpConfig($path, $updated);
+	}
+
+	/**
+	 * Insère la ligne WP_CACHE après la balise d'ouverture et les instructions declare, en lisant
+	 * les jetons de PHP (lignes vides, commentaires, plusieurs declare). Le résultat est relu : la
+	 * ligne doit être la première instruction du fichier, sinon rien n'est écrit (null) et la ligne
+	 * reste à ajouter à la main.
+	 */
+	private static function insertWpCacheLine(string $content, string $line): ?string
+	{
+		$scan = self::leadingStatements($content);
+		if ($scan === null) {
+			return null;
+		}
+
+		$at  = $scan['after'];
+		$eol = str_contains($content, "\r\n") ? "\r\n" : "\n";
+
+		if ($at > 0 && $content[$at - 1] === "\n") {
+			// Début de ligne (balise d'ouverture suivie d'un retour).
+			$insert = $line . $eol;
+		} elseif (preg_match('/\G[ \t]*\r?\n/', $content, $m, 0, $at) === 1) {
+			// Fin d'un declare suivie d'un retour : la ligne va au début de la ligne suivante.
+			$at    += strlen($m[0]);
+			$insert = $line . $eol;
+		} else {
+			// Suite sur la même ligne (code, commentaire) : la ligne est isolée sur la sienne.
+			$insert = $eol . $line . $eol;
+		}
+
+		$updated = substr($content, 0, $at) . $insert . substr($content, $at);
+
+		$check = self::leadingStatements($updated);
+		if ($check === null || $check['first'] !== strpos($updated, $line, $at)) {
+			return null;
+		}
+
+		return $updated;
+	}
+
+	/**
+	 * Début d'un fichier PHP : position après la balise d'ouverture et le dernier declare
+	 * (« after »), et position de la première autre instruction (« first »). null si le fichier ne
+	 * commence pas par <?php ou utilise une forme de declare à bloc.
+	 *
+	 * @return array{after:int, first:int}|null
+	 */
+	private static function leadingStatements(string $content): ?array
+	{
+		try {
+			$tokens = token_get_all($content);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if (!isset($tokens[0]) || !is_array($tokens[0]) || $tokens[0][0] !== T_OPEN_TAG) {
+			return null;
+		}
+
+		$offset = strlen($tokens[0][1]);
+		$after  = $offset;
+		$count  = count($tokens);
+
+		for ($i = 1; $i < $count; $i++) {
+			$token = $tokens[$i];
+			$id    = is_array($token) ? $token[0] : null;
+
+			if ($id === T_WHITESPACE || $id === T_COMMENT || $id === T_DOC_COMMENT) {
+				$offset += strlen($token[1]);
+				continue;
+			}
+
+			if ($id === T_DECLARE) {
+				// declare( … ) ; jusqu'au point-virgule ; la forme à bloc n'est pas gérée.
+				for (; $i < $count; $i++) {
+					$part    = $tokens[$i];
+					$offset += strlen(is_array($part) ? $part[1] : $part);
+					if ($part === ';') {
+						break;
+					}
+					if ($part === '{' || $part === ':') {
+						return null;
+					}
+				}
+				if ($i >= $count) {
+					return null;
+				}
+				$after = $offset;
+				continue;
+			}
+
+			return ['after' => $after, 'first' => $offset];
+		}
+
+		return null;
 	}
 
 	/**

@@ -27,6 +27,7 @@ delete_option('celeris_ram_secret');
 delete_option('celeris_internal_key');
 delete_option('celeris_keys_rotated');
 delete_option('celeris_nginx_outdated');
+delete_option('celeris_nginx_legacy_webp');
 delete_transient('celeris_nginx_audit');
 delete_option('celeris_preload_duration');
 delete_transient('celeris_htaccess_reverted');
@@ -50,6 +51,13 @@ delete_option('celeris_preload_lock');
 // Règles du cache navigateur retirées de .htaccess (normalement déjà fait à la désactivation).
 require_once __DIR__ . '/src/BrowserCache.php';
 \Celeris\BrowserCache::remove();
+
+// Configuration et cache recréés après la désactivation (vidage d'une autre extension désactivée
+// dans la même requête par une version précédente) : retirés aussi.
+require_once __DIR__ . '/src/Config.php';
+require_once __DIR__ . '/src/Filesystem.php';
+\Celeris\Filesystem::deleteTree(\Celeris\Config::cacheDir());
+\Celeris\Filesystem::deleteTree(\Celeris\Config::configDir());
 delete_transient('celeris_browser_cache_check');
 
 delete_option('celeris_preload_finished');

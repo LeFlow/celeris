@@ -17,7 +17,7 @@
 	const t = cfg.i18n;
 	const $ = (selector, root = app) => root.querySelector(selector);
 	const $$ = (selector, root = app) => Array.from(root.querySelectorAll(selector));
-	const format = (text, value) => text.replace(/%[sd]/, String(value));
+	const format = (text, value) => text.replace(/%[sd]/, () => String(value));
 	const locale = document.documentElement.lang || 'en';
 
 	// Chaîne au pluriel : formes { zero, one, many } préparées par PHP selon la langue.

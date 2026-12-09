@@ -84,6 +84,33 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.66.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Corrections issues d'un audit de sécurité indépendant de la 1.65.0.
+
+### Ce qui change
+
+- **Sites sous nginx : recopier les règles nginx** (section Cache), puis recharger nginx. Celles des versions 1.58.0 à 1.65.0 pouvaient masquer les en-têtes de sécurité posés plus haut dans la configuration de nginx (HSTS, CSP…). Un message de l'administration le rappelle ; il disparaît après « Vérifier les règles nginx ».
+- `wp-config.php` : la ligne `WP_CACHE` est toujours placée après `declare(strict_types=1)`, même précédé d'une ligne vide ou d'un commentaire. Avant, le site pouvait tomber en erreur fatale à l'activation.
+- Les variantes de l'adresse d'un article (`/article!/`, `/article-/`, `/article~/`), affichées par WordPress comme l'article lui-même, ne sont plus mises en cache.
+- Apache : le cache navigateur n'est plus désactivé à tort quand l'accueil répond déjà en erreur (site en maintenance, accès filtré par adresse IP).
+- Bannière de consentement : elle n'est plus déplacée dans un commentaire HTML ou une chaîne JavaScript de la page.
+- Retarder les scripts : seuls les scripts du site sont préchargés au premier geste. Les scripts d'autres domaines (statistiques, publicité) ne sont plus contactés avant leur exécution, donc pas avant le choix de consentement du visiteur.
+- Mesures des visiteurs : les archives (catégories, boutique) non mises en cache sont maintenant mesurées.
+- Corrections plus discrètes : vidage complet d'un Éditeur plus rapide, désactivation groupée d'extensions, nettoyage des métadonnées orphelines, attributs « ne pas optimiser » respectés partout.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur un site ordinaire. Avec « Retarder les scripts » et des scripts d'autres domaines, ceux-ci se chargent un par un au premier geste au lieu d'être demandés tous ensemble : effet possible, à vérifier, sur le délai de ces scripts seulement (pas sur le premier affichage).
+
+---
+
 ## 1.65.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

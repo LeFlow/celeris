@@ -3050,8 +3050,8 @@ msgstr "Celeris : ce serveur a refusé les règles du cache navigateur (erreur 5
 msgid "These cache exclusions are too complex to be applied to link preloading, so their pages may be preloaded: %s. Add them to the list below in the form /path/*."
 msgstr "Ces exclusions du cache sont trop complexes pour s’appliquer au préchargement des liens, leurs pages peuvent donc être préchargées : %s. Ajoutez-les à la liste ci-dessous sous la forme /chemin/*."
 
-msgid "Applied, but the rules date from before version 1.58.0 (no Cache-Control header on the page sent by nginx), or location / has its own add_header directives: replace the extracts below, then reload nginx. With add_header in location /, also copy there the two add_header lines of the extract."
-msgstr "Appliquées, mais les règles datent d’avant la version 1.58.0 (pas d’en-tête Cache-Control sur la page envoyée par nginx), ou location / a ses propres directives add_header : remplacez les extraits ci-dessous, puis rechargez nginx. Avec des add_header dans location /, recopiez-y aussi les deux lignes add_header de l’extrait."
+msgid "Applied, but the rules date from before version 1.66.0 (older rules send no Cache-Control header, or hide the headers set in the http block of nginx, such as HSTS), or location / has its own expires directive: replace the extracts below, then reload nginx."
+msgstr "Appliquées, mais les règles datent d’avant la version 1.66.0 (les anciennes règles n’envoient pas d’en-tête Cache-Control, ou masquent les en-têtes posés dans le bloc http de nginx, comme HSTS), ou location / a sa propre directive expires : remplacez les extraits ci-dessous, puis rechargez nginx."
 
 msgid "Applied: a JPEG image with a WebP copy is sent in WebP to browsers that accept it."
 msgstr "Appliquées : une image JPEG qui a une copie WebP est envoyée en WebP aux navigateurs qui l’acceptent."
@@ -3069,8 +3069,8 @@ msgid "WebP images"
 msgstr "images WebP"
 
 #, php-format
-msgid "Celeris: the nginx rules of the site are missing or date from before version 1.58.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found."
-msgstr "Celeris : les règles nginx du site manquent ou datent d’avant la version 1.58.0 (%s). Recopiez les extraits nginx de la section Cache dans la configuration nginx du site, rechargez nginx (ou demandez-le à votre hébergeur), puis cliquez sur « Vérifier les règles nginx » dans la section Cache : ce message disparaît dès que les règles sont trouvées."
+msgid "Celeris: the nginx rules of the site are missing or date from before version 1.66.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found."
+msgstr "Celeris : les règles nginx du site manquent ou datent d’avant la version 1.66.0 (%s). Recopiez les extraits nginx de la section Cache dans la configuration nginx du site, rechargez nginx (ou demandez-le à votre hébergeur), puis cliquez sur « Vérifier les règles nginx » dans la section Cache : ce message disparaît dès que les règles sont trouvées."
 
 msgid "Automatic cleanup deletes data permanently: set it yourself in the Database section if you want it."
 msgstr "Le nettoyage automatique supprime des données définitivement : réglez-le vous-même dans la section Base de données si vous le souhaitez."

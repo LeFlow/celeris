@@ -394,6 +394,34 @@ final class Scripts
 	 * Le script demande à ne pas être retardé (attribut dont le nom suit la
 	 * convention de NO_DELAY_NAME).
 	 */
+	/**
+	 * Même convention qu'asksNoDelay() pour des attributs lus en texte (étape des scripts en ligne,
+	 * faite par expression régulière) : nom selon NO_DELAY_NAME, valeur autre que « 0 » / « false »,
+	 * ou nomodule.
+	 */
+	private static function attributesAskNoDelay(string $attributes): bool
+	{
+		if (preg_match_all('#(?<=[\s"\'])([^\s=/>"\']+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+)))?#', ' ' . $attributes, $found, PREG_SET_ORDER) === false) {
+			return true;
+		}
+
+		foreach ($found as $attribute) {
+			$name = strtolower($attribute[1]);
+			if ($name === 'nomodule') {
+				return true;
+			}
+			if (preg_match(self::NO_DELAY_NAME, $name) !== 1) {
+				continue;
+			}
+			$value = strtolower(trim(($attribute[2] ?? '') . ($attribute[3] ?? '') . ($attribute[4] ?? '')));
+			if (!in_array($value, ['0', 'false'], true)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private static function asksNoDelay(\WP_HTML_Tag_Processor $processor): bool
 	{
 		foreach ($processor->get_attribute_names_with_prefix('') ?? [] as $name) {
@@ -457,8 +485,14 @@ final class Scripts
 				if (
 					trim($code) === ''
 					|| preg_match('#\b(?:data-celeris-)?src\s*=#i', $attributes) === 1
-					|| preg_match('#(?<![\w-])(?:' . implode('|', array_map(static fn(string $name): string => preg_quote($name, '#'), self::NO_DELAY_ATTRIBUTES)) . '|nomodule)(?![\w-])#i', $attributes) === 1
+					|| self::attributesAskNoDelay($attributes)
 				) {
+					return $tag;
+				}
+
+				// Script d'une bannière de consentement : jamais déplacé ni transformé.
+				$id = preg_match('#(?<![\w-])id\s*=\s*(["\']?)([^"\'\s>]*)\1#i', $attributes, $idFound) === 1 ? $idFound[2] : '';
+				if (\Celeris\Consent::isConsentScript('', $id, $code)) {
 					return $tag;
 				}
 

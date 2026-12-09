@@ -118,13 +118,24 @@
 		}
 	}
 
+	// Seuls les fichiers du site sont préchargés : un outil de consentement qui bloque les scripts
+	// d'autres domaines quand ils sont insérés ne voit pas un lien de préchargement, qui contacterait
+	// le service (suivi, publicité) avant le choix du visiteur.
+	function sameOrigin(src) {
+		try {
+			return new URL(src, document.baseURI).origin === window.location.origin;
+		} catch (e) {
+			return false;
+		}
+	}
+
 	function preload(scripts) {
 		var head = document.head || document.documentElement;
 		var seen = {};
 
 		scripts.forEach(function (original) {
 			var src = original.getAttribute('data-celeris-src');
-			if (!src || seen[src]) {
+			if (!src || seen[src] || !sameOrigin(src)) {
 				return;
 			}
 			seen[src] = true;
@@ -222,10 +233,11 @@
 			}
 
 			var script = document.createElement('script');
-			var originalOnload = original.getAttribute('onload');
 
+			// L'attribut onload est recopié tel quel : le navigateur l'exécute au chargement, sous les
+			// mêmes règles (politique de sécurité du contenu) que sans retardement.
 			Array.prototype.forEach.call(original.attributes, function (attribute) {
-				if (['type', 'data-celeris-type', 'data-celeris-src', 'onload'].indexOf(attribute.name) === -1) {
+				if (['type', 'data-celeris-type', 'data-celeris-src'].indexOf(attribute.name) === -1) {
 					script.setAttribute(attribute.name, attribute.value);
 				}
 			});
@@ -241,27 +253,18 @@
 			if (src) {
 				// Script externe : on attend son exécution (ou le délai de garde) avant de passer au suivant.
 				var done = false;
-				var proceed = function (event) {
+				var proceed = function () {
 					if (done) {
 						return;
 					}
 					done = true;
-					if (event && event.type === 'load' && originalOnload) {
-						try {
-							(new Function(originalOnload)).call(script); // eslint-disable-line no-new-func
-						} catch (error) {
-							if (window.console) {
-								window.console.error(error);
-							}
-						}
-					}
 					// Fin de téléchargement ou d'exécution : nouvelle tâche, nouveau budget.
 					sliceStart = now();
 					next();
 				};
 				script.async = false;
-				script.onload = proceed;
-				script.onerror = proceed;
+				script.addEventListener('load', proceed);
+				script.addEventListener('error', proceed);
 				setTimeout(proceed, SCRIPT_TIMEOUT);
 				script.src = src;
 				original.parentNode.replaceChild(script, original);

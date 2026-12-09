@@ -552,14 +552,12 @@ final class Preloader
 	}
 
 	/**
-	 * Clé de la route de lancement, créée au premier besoin.
-	 */
-	/**
-	 * Nouvelle clé au prochain usage, sauf pendant un lot (sa requête porte l'ancienne clé).
+	 * Nouvelle clé au prochain usage, sauf pendant un lot (sa requête porte l'ancienne clé). Un
+	 * verrou échu (lot interrompu par une erreur fatale) ne bloque pas la rotation.
 	 */
 	public static function rotateKey(): bool
 	{
-		if (get_option(self::LOCK) !== false) {
+		if (self::isLocked()) {
 			return false;
 		}
 
@@ -568,6 +566,9 @@ final class Preloader
 		return true;
 	}
 
+	/**
+	 * Clé de la route de lancement, créée au premier besoin.
+	 */
 	private static function key(): string
 	{
 		$key = (string) get_option(self::KEY_OPTION, '');

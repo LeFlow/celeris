@@ -276,8 +276,8 @@ final class DatabaseCleaner
 				));
 
 			case 'orphan_meta':
-				return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL")
-					+ (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->commentmeta} cm LEFT JOIN {$wpdb->comments} c ON c.comment_ID = cm.comment_id WHERE c.comment_ID IS NULL");
+				return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.post_id > 0 AND p.ID IS NULL")
+					+ (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->commentmeta} cm LEFT JOIN {$wpdb->comments} c ON c.comment_ID = cm.comment_id WHERE cm.comment_id > 0 AND c.comment_ID IS NULL");
 
 			case 'optimize_tables':
 				return array_sum(array_column(self::fragmentedTables(), 'free'));
@@ -344,8 +344,8 @@ final class DatabaseCleaner
 				// Par lots d'identifiants : un DELETE … JOIN sans limite pourrait durer très longtemps.
 				$deleted = 0;
 				$queries = [
-					[$wpdb->postmeta, "SELECT pm.meta_id FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL LIMIT %d", 'meta_id'],
-					[$wpdb->commentmeta, "SELECT cm.meta_id FROM {$wpdb->commentmeta} cm LEFT JOIN {$wpdb->comments} c ON c.comment_ID = cm.comment_id WHERE c.comment_ID IS NULL LIMIT %d", 'meta_id'],
+					[$wpdb->postmeta, "SELECT pm.meta_id FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.post_id > 0 AND p.ID IS NULL LIMIT %d", 'meta_id'],
+					[$wpdb->commentmeta, "SELECT cm.meta_id FROM {$wpdb->commentmeta} cm LEFT JOIN {$wpdb->comments} c ON c.comment_ID = cm.comment_id WHERE cm.comment_id > 0 AND c.comment_ID IS NULL LIMIT %d", 'meta_id'],
 				];
 				foreach ($queries as [$table, $select, $key]) {
 					while ($inTime() && $deleted < self::BATCH * 5) {

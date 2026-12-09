@@ -81,6 +81,9 @@ final class Beacon
 		$config = [
 			'u' => rest_url(\Celeris\Admin\RestController::NAMESPACE . self::ROUTE),
 			'r' => (int) Settings::get()['vitals_sample'],
+			// Marque de la page affichée : une archive (catégorie, boutique…) non mise en cache est
+			// reconnue comme une vraie page sans chercher son contenu.
+			'k' => self::pathKey(explode('?', (string) ($_SERVER['REQUEST_URI'] ?? ''), 2)[0]),
 		];
 
 		$script = '(function(c){'
@@ -98,7 +101,7 @@ final class Beacon
 			. 'o("event",function(e){if(e.interactionId){v.i=1;if(e.duration>v.inp)v.inp=e.duration;}},{durationThreshold:40});'
 			. 'o("first-input",function(e){v.i=1;if(e.duration>v.inp)v.inp=e.duration;});'
 			. 'function s(){if(sent||!v.lcp)return;sent=1;'
-			. 'navigator.sendBeacon(c.u,new Blob([JSON.stringify({p:location.pathname,m:m?1:0,lcp:Math.round(v.lcp),cls:v.cls===null?null:Math.round(v.cls*1000),inp:v.i&&v.inp!==null?Math.round(v.inp):null,src:v.src.split("?")[0]})],{type:"text/plain"}));}'
+			. 'navigator.sendBeacon(c.u,new Blob([JSON.stringify({p:location.pathname,m:m?1:0,lcp:Math.round(v.lcp),cls:v.cls===null?null:Math.round(v.cls*1000),inp:v.i&&v.inp!==null?Math.round(v.inp):null,src:v.src.split("?")[0],k:c.k})],{type:"text/plain"}));}'
 			. 'addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")s();});addEventListener("pagehide",s);'
 			. '})(' . wp_json_encode($config) . ');';
 
@@ -124,11 +127,23 @@ final class Beacon
 		$data   = json_decode($body, true, 4);
 		$sample = is_array($data) ? self::sample($data) : null;
 
-		if ($sample !== null && self::knownPath($sample['path'])) {
+		$key = is_array($data) && is_string($data['k'] ?? null) ? $data['k'] : '';
+		if ($sample !== null && (($key !== '' && hash_equals(self::pathKey($sample['path']), $key)) || self::knownPath($sample['path']))) {
 			Store::add($sample);
 		}
 
 		return new \WP_REST_Response(null, 204);
+	}
+
+	/**
+	 * Marque d'un chemin, écrite dans la page affichée et renvoyée avec la mesure (vide si le
+	 * chemin n'est pas valide).
+	 */
+	private static function pathKey(string $path): string
+	{
+		$normalized = \Celeris\Engine\Request::normalizePath($path);
+
+		return $normalized === null ? '' : substr(hash_hmac('sha256', 'vitals|' . rtrim($normalized, '/'), wp_salt('nonce')), 0, 20);
 	}
 
 	/**

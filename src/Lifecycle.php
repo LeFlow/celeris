@@ -72,6 +72,7 @@ final class Lifecycle
 	 */
 	public static function deactivate(): void
 	{
+		Purger::$halted = true;
 		DropIn::remove();
 		DropIn::setWpCache(false);
 		Filesystem::deleteTree(Config::cacheDir());
@@ -232,6 +233,10 @@ final class Lifecycle
 			// Mémorisée même en cas d'échec, pour ne pas vider le cache à chaque page.
 			update_option(self::VERSION_OPTION, VERSION, false);
 			self::migrateSettings($previous);
+			// Bloc nginx des images WebP des versions 1.58.0 à 1.65.x : à recopier (message).
+			if ($previous !== '' && version_compare($previous, '1.58.0', '>=') && version_compare($previous, '1.66.0', '<') && Optimizer\WebpCopies::rulesWanted()) {
+				update_option(NginxServe::LEGACY_WEBP_OPTION, 1, false);
+			}
 			// Vidage complet : le préchargement repart si le réglage « Relancer automatiquement » est actif.
 			Purger::queueAll();
 		}

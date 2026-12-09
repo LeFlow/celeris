@@ -250,7 +250,7 @@ final class Hooks
 
 		// Celeris lui-même désactivé : sa désactivation vient de tout retirer (configuration, bloc
 		// .htaccess, cache, tâches) ; un vidage en fin de requête les recréerait.
-		if ($self && doing_action('deactivated_plugin')) {
+		if (($self && doing_action('deactivated_plugin')) || Purger::$halted) {
 			return;
 		}
 

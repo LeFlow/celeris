@@ -354,7 +354,16 @@ final class PageCache
 			$this->sendReasonHeader($reason);
 
 			// Une ancienne copie expirée ne doit pas continuer d'être servie (par nginx notamment).
-			self::deletePage($this->targetFile);
+			// Une copie écrite depuis le début de cette requête (par une autre) est gardée : sinon des
+			// requêtes refusées envoyées en boucle (paramètre ignoré recopié, HEAD) l'effaceraient à
+			// chaque fois et la page ne serait jamais servie depuis le cache.
+			clearstatcache();
+			$copy  = is_file($this->targetFile) ? $this->targetFile : self::noindexFile($this->targetFile);
+			$mtime = @filemtime($copy); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			$began = (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
+			if ($mtime !== false && $mtime < (int) floor($began)) {
+				self::deletePage($this->targetFile);
+			}
 		}
 
 		self::sendTimings();
@@ -471,6 +480,34 @@ final class PageCache
 		$noindex = self::noindexFile($file);
 
 		return is_file($noindex) ? $noindex : null;
+	}
+
+	/**
+	 * Le cache du domaine a été vidé depuis le début de la requête (témoin de vidage plus récent).
+	 */
+	private static function purgedSince(string $marker, float $start): bool
+	{
+		clearstatcache(true, $marker);
+
+		return is_file($marker) && (float) filemtime($marker) >= floor($start);
+	}
+
+	/**
+	 * Deux chemins désignent les mêmes noms une fois nettoyés comme WordPress nettoie un nom
+	 * demandé (casse, ponctuation, tirets en trop) : segment par segment.
+	 */
+	private static function sameSlugs(string $a, string $b): bool
+	{
+		if (!function_exists('sanitize_title_for_query')) {
+			return strcasecmp(rtrim($a, '/'), rtrim($b, '/')) === 0;
+		}
+
+		$clean = static fn (string $path): array => array_map(
+			static fn (string $segment): string => sanitize_title_for_query($segment),
+			explode('/', trim($path, '/'))
+		);
+
+		return $clean($a) === $clean($b);
 	}
 
 	/**
@@ -717,14 +754,17 @@ final class PageCache
 			}
 		}
 
-		// Adresse d'un contenu qui ne diffère de son adresse réelle que par la casse (« /Page/ ») :
-		// WordPress affiche la même page, mais chaque variante créerait sa propre copie.
+		// Variante de l'adresse d'un contenu (« /Page/ », « /page!/ », « /page-/ », « /page~/ ») :
+		// WordPress nettoie le nom demandé et affiche le même contenu, mais chaque variante créerait
+		// sa propre copie, que le vidage de l'adresse réelle ne retirerait pas (contenu retiré encore
+		// lisible, disque rempli par un visiteur). Une adresse réelle choisie par le site (autre page)
+		// n'est pas une variante : la page reste mise en cache.
 		if (function_exists('is_singular') && is_singular() && function_exists('wp_get_canonical_url')) {
 			$canonical = wp_get_canonical_url();
 			$requested = $this->request->path();
 			if (is_string($canonical) && $requested !== null) {
 				$canonicalPath = rawurldecode((string) wp_parse_url($canonical, PHP_URL_PATH));
-				if ($canonicalPath !== $requested && strcasecmp(rtrim($canonicalPath, '/'), rtrim($requested, '/')) === 0) {
+				if (rtrim($canonicalPath, '/') !== rtrim($requested, '/') && self::sameSlugs($canonicalPath, $requested)) {
 					return 'non-canonical';
 				}
 			}
@@ -1107,8 +1147,7 @@ final class PageCache
 		// peut-être déjà périmée (prix, stock…), on ne l'enregistre pas.
 		$marker = self::purgeMarker((string) ($this->config['cache_dir'] ?? ''), $this->request->host());
 		$start  = (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
-		clearstatcache(true, $marker);
-		if (is_file($marker) && (float) filemtime($marker) >= floor($start)) {
+		if (self::purgedSince($marker, $start)) {
 			return;
 		}
 
@@ -1141,6 +1180,10 @@ final class PageCache
 			if ($noindex !== $file && self::writeAtomic($noindex, implode("\n", $this->storedHeaders) . "\n\n" . $html)) {
 				// L'ancienne version normale ne doit plus être servie, ni par PHP ni par nginx.
 				self::unlinkFiles($file, $file . '.gz', self::nonceFile($file), self::headersFile($file));
+				// Vidage survenu pendant l'écriture : la copie, peut-être périmée, est retirée.
+				if (self::purgedSince($marker, $start)) {
+					self::unlinkFiles($noindex, self::nonceFile($noindex), self::headersFile($noindex));
+				}
 			}
 			return;
 		}
@@ -1149,6 +1192,13 @@ final class PageCache
 		$this->writeSecurityHeaders($file);
 
 		if (!self::writeAtomic($file, $html)) {
+			return;
+		}
+
+		// Vidage survenu entre le contrôle ci-dessus et l'écriture (dossier recréé par makeDir) :
+		// la copie, peut-être périmée, est retirée.
+		if (self::purgedSince($marker, $start)) {
+			self::unlinkFiles($file, self::nonceFile($file), self::headersFile($file));
 			return;
 		}
 

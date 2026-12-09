@@ -164,7 +164,15 @@ final class BrowserCache
 		}
 
 		$writable = is_file($file) ? wp_is_writable($file) : wp_is_writable(dirname($file));
-		if (!$writable || !self::writeFile($file, $updated)) {
+		if (!$writable) {
+			return 'not-writable';
+		}
+
+		// Accueil déjà en erreur avant l'écriture (maintenance, accès filtré par adresse IP, panne) :
+		// une erreur après l'écriture ne dirait rien des règles, le garde-fou ne s'applique pas.
+		$healthyBefore = $block !== '' && !self::breaksSite();
+
+		if (!self::writeFile($file, $updated)) {
 			return 'not-writable';
 		}
 
@@ -172,7 +180,7 @@ final class BrowserCache
 		// Après toute écriture du bloc (service par Apache, cache navigateur seul : un hébergeur peut
 		// interdire les directives Header), l'accueil est demandé tout de suite ; en cas d'erreur,
 		// l'ancien .htaccess est remis et le réglage en cause désactivé.
-		if ($block !== '' && self::breaksSite()) {
+		if ($healthyBefore && self::breaksSite()) {
 			if (!self::writeFile($file, $current)) {
 				file_put_contents($file, $current, LOCK_EX);
 			}
@@ -281,7 +289,8 @@ final class BrowserCache
 				['timeout' => 15, 'redirection' => 0, 'sslverify' => Urls::verifyLocalSsl(), 'cookies' => [], 'headers' => ['Cache-Control' => 'no-cache']]
 			);
 			$code = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
-			if ($code >= 500 || $code === 403) {
+			// 503 : maintenance ou surcharge, jamais une règle refusée (500).
+			if (($code >= 500 && $code !== 503) || $code === 403) {
 				return true;
 			}
 		}
@@ -310,12 +319,15 @@ final class BrowserCache
 		];
 
 		// Fichiers de travail du cache, lus seulement par PHP (en-têtes enregistrés, jetons, pages
-		// à servir par PHP) : jamais servis directement. Règle de réécriture sans condition : le
-		// module est déjà exigé par les adresses de WordPress, aucune autorisation de plus.
-		$lines[] = '<IfModule mod_rewrite.c>';
-		$lines[] = "\tRewriteEngine On";
-		$lines[] = "\tRewriteRule (^|/)cache/celeris/.+(\\.headers|\\.nonces|\\.noindex\\.html)$ - [F]";
-		$lines[] = '</IfModule>';
+		// à servir par PHP) : jamais servis directement, quelle que soit la casse (Windows). Règle de
+		// réécriture seulement avec des adresses réécrites par WordPress, qui exigent déjà le module
+		// et l'option FollowSymLinks : sans elle, toute règle de réécriture vaut 403 sur tout le site.
+		if ((string) get_option('permalink_structure') !== '' || ApacheServe::isEnabled()) {
+			$lines[] = '<IfModule mod_rewrite.c>';
+			$lines[] = "\tRewriteEngine On";
+			$lines[] = "\tRewriteRule (^|/)cache/celeris/.+(\\.headers|\\.nonces|\\.noindex\\.html)$ - [F,NC]";
+			$lines[] = '</IfModule>';
+		}
 
 		// Pages en cache servies par Apache : en premier, avant les règles de WordPress.
 		$lines = array_merge($lines, ApacheServe::apacheLines());

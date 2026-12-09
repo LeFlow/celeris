@@ -85,17 +85,17 @@ final class Inspector
 		];
 	}
 
-	/**
-	 * Diagnostic d'une URL : règles appliquées, présence en cache et test réel.
-	 *
-	 * @return array{url: string, verdict: string, checks: list<array{state: string, label: string, detail: string}>}
-	 */
 	/** Durée maximale d'un diagnostic (secondes) : au-delà, les requêtes restantes ne sont pas faites. */
 	private const MAX_SECONDS = 40;
 
 	/** Fin du diagnostic en cours (microtime), 0 hors diagnostic. */
 	private static float $deadline = 0.0;
 
+	/**
+	 * Diagnostic d'une URL : règles appliquées, présence en cache et test réel.
+	 *
+	 * @return array{url: string, verdict: string, checks: list<array{state: string, label: string, detail: string}>}
+	 */
 	public static function diagnose(string $url): array
 	{
 		self::$deadline = microtime(true) + self::MAX_SECONDS;

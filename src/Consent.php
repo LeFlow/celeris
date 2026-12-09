@@ -151,7 +151,15 @@ final class Consent
 			return $html;
 		}
 
-		$handles = self::handles($html);
+		// Recherches faites sur une copie où commentaires et contenus inertes sont masqués (même
+		// longueur, positions identiques) : une balise écrite dans un commentaire, une chaîne JS ou un
+		// <template> n'est jamais prise pour une vraie balise (bannière insérée dans un commentaire).
+		$mask = self::mask($html);
+		if ($mask === null) {
+			return $html;
+		}
+
+		$handles = self::handles($mask);
 		if ($handles === []) {
 			return $html;
 		}
@@ -160,7 +168,7 @@ final class Consent
 		$blocks  = [];
 
 		foreach ($movable as $handle) {
-			$block = self::block($html, $handle);
+			$block = self::block($mask, $handle);
 			if ($block !== null && self::isDeferred($block[2])) {
 				$blocks[] = $block;
 			}
@@ -173,20 +181,47 @@ final class Consent
 		usort($blocks, static fn(array $a, array $b): int => $a[1] <=> $b[1]);
 		$first = $blocks[0][1];
 
-		// Retrait des blocs, du dernier au premier (les positions restent justes).
-		$rest = $html;
+		// Retrait des blocs, du dernier au premier (les positions restent justes), dans la page et
+		// dans sa copie masquée.
+		$rest     = $html;
+		$restMask = $mask;
+		$codes    = [];
 		foreach (array_reverse($blocks) as [$code, $start]) {
-			$rest = substr_replace($rest, '', $start, strlen($code));
+			$codes[]  = substr($html, $start, strlen($code));
+			$rest     = substr_replace($rest, '', $start, strlen($code));
+			$restMask = substr_replace($restMask, '', $start, strlen($code));
 		}
 
-		$target = self::target($rest);
+		$target = self::target($restMask);
 
 		// Déjà en tête (ou aucune place plus tôt) : rien à changer.
 		if ($target === null || $target >= $first) {
 			return $html;
 		}
 
-		return substr_replace($rest, implode('', array_column($blocks, 0)), $target, 0);
+		return substr_replace($rest, implode('', array_reverse($codes)), $target, 0);
+	}
+
+	/**
+	 * Copie de la page où les commentaires et le contenu des éléments inertes ou de texte brut
+	 * (script, style, textarea, title, template, noscript) sont remplacés par des espaces : mêmes
+	 * positions, seules les vraies balises restent lisibles. null si PCRE abandonne.
+	 */
+	private static function mask(string $html): ?string
+	{
+		$masked = preg_replace_callback(
+			'#<!--.*?(?:-->|$)|(<(script|style|textarea|title|template|noscript)\b[^>]*>)(.*?)(</\2\s*>|$)#is',
+			static function (array $m): string {
+				if (!isset($m[1]) || $m[1] === '') {
+					return str_repeat(' ', strlen($m[0]));
+				}
+
+				return $m[1] . str_repeat(' ', strlen($m[3])) . $m[4];
+			},
+			$html
+		);
+
+		return is_string($masked) && strlen($masked) === strlen($html) ? $masked : null;
 	}
 
 	/**

@@ -22,6 +22,9 @@ defined('ABSPATH') || exit;
  */
 final class Purger
 {
+	/** Celeris désactivé pendant cette requête : plus aucun vidage ni écriture. */
+	public static bool $halted = false;
+
 	/** Option mémorisant la date du dernier vidage complet. */
 	public const LAST_PURGE_OPTION = 'celeris_cache_last_purge';
 
@@ -184,10 +187,17 @@ final class Purger
 	 */
 	public static function flush(): void
 	{
+		// Celeris désactivé dans cette requête (désactivation groupée de plusieurs extensions) : un
+		// vidage programmé par une autre extension recréerait configuration, cache et bloc .htaccess.
+		if (self::$halted) {
+			return;
+		}
+
 		if (self::$pendingConfig) {
 			Config::write();
-			// Pages servies par Apache : cookies refusés et version mobile repris dans .htaccess.
-			if (ApacheServe::isEnabled()) {
+			// Bloc .htaccess : cookies refusés et version mobile des pages servies par Apache,
+			// protection des fichiers du cache selon les permaliens.
+			if (ApacheServe::isEnabled() || BrowserCache::isEnabled()) {
 				BrowserCache::sync();
 			}
 		}
@@ -282,9 +292,19 @@ final class Purger
 	 */
 	private static function deferAll(): void
 	{
-		if (wp_next_scheduled(self::DEFERRED_HOOK) === false) {
-			$last = (int) get_option(self::LAST_PURGE_OPTION, 0);
-			wp_schedule_single_event(max(time(), $last + self::interval()) + 1, self::DEFERRED_HOOK);
+		$last = (int) get_option(self::LAST_PURGE_OPTION, 0);
+		$when = max(time(), $last + self::interval()) + 1;
+		$next = wp_next_scheduled(self::DEFERRED_HOOK);
+
+		// Vidage déjà programmé plus tard (écart d'un Auteur, 30 minutes) : avancé à l'écart de
+		// l'utilisateur courant (5 minutes pour un Éditeur).
+		if ($next !== false && $next > $when) {
+			wp_unschedule_event($next, self::DEFERRED_HOOK);
+			$next = false;
+		}
+
+		if ($next === false) {
+			wp_schedule_single_event($when, self::DEFERRED_HOOK);
 			update_option(self::LAST_AUTO_PURGE_OPTION, time(), false);
 		}
 	}
@@ -404,16 +424,14 @@ final class Purger
 	}
 
 	/**
-	 * Supprime les pages expirées (tâche planifiée horaire).
-	 *
-	 * Nécessaire quand nginx sert les fichiers directement : il ne connaît
-	 * pas la durée de vie configurée.
-	 */
-	/**
 	 * Configuration et copies d'un autre domaine (ancien domaine du site, changé par la constante
 	 * WP_HOME, une recherche-remplacement en base ou une copie de wp-content) : Celeris ne sert qu'un
 	 * domaine, celui de l'adresse du site. Sans ce retrait, Apache et nginx serviraient indéfiniment
 	 * les pages figées de l'ancien domaine, jamais vidées ni expirées.
+	 *
+	 * Avec WP_HOME défini dans wp-config.php, l'adresse peut être calculée depuis le domaine demandé
+	 * (site servi sous plusieurs domaines) : un domaine dont l'accueil a été mis en cache depuis
+	 * moins de deux jours est encore en service et reste en place.
 	 */
 	public static function removeOtherHosts(): void
 	{
@@ -422,10 +440,24 @@ final class Purger
 			return;
 		}
 
+		$keep = static function (string $name): bool {
+			if (!defined('WP_HOME')) {
+				return false;
+			}
+			$home = Config::cacheDir() . $name . rtrim(Config::homePath(), '/') . '/';
+			foreach (glob($home . 'index*.html') ?: [] as $page) {
+				if ((int) @filemtime($page) > time() - 2 * DAY_IN_SECONDS) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					return true;
+				}
+			}
+
+			return false;
+		};
+
 		foreach (glob(Config::configDir() . '*.php') ?: [] as $file) {
 			$name = basename($file, '.php');
 			// index.php de protection, configuration du domaine, fichiers temporaires d'une écriture en cours.
-			if ($name !== 'index' && $name !== $host && !str_contains($name, '.tmp') && is_file($file)) {
+			if ($name !== 'index' && $name !== $host && !str_contains($name, '.tmp') && is_file($file) && !$keep($name)) {
 				@unlink($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}
 		}
@@ -433,11 +465,18 @@ final class Purger
 		foreach (glob(Config::cacheDir() . '*', GLOB_ONLYDIR) ?: [] as $dir) {
 			$name = basename($dir);
 			// Feuilles de style et polices (_assets, _fonts), dossiers techniques (.trash-…) : gardés.
-			if ($name !== $host && !str_starts_with($name, '_') && !str_starts_with($name, '.')) {
+			if ($name !== $host && !str_starts_with($name, '_') && !str_starts_with($name, '.') && !$keep($name)) {
 				Filesystem::deleteTree($dir);
 			}
 		}
 	}
+
+	/**
+	 * Supprime les pages expirées (tâche planifiée horaire).
+	 *
+	 * Nécessaire quand nginx sert les fichiers directement : il ne connaît
+	 * pas la durée de vie configurée.
+	 */
 
 	public static function purgeExpired(): void
 	{

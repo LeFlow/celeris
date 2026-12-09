@@ -48,10 +48,16 @@ final class Admin
 
 	/**
 	 * L'utilisateur courant peut administrer Celeris : manage_options (plancher), et la
-	 * capacité choisie par le filtre celeris_capability si elle est plus restreinte.
+	 * capacité choisie par le filtre celeris_capability si elle est plus restreinte. Sur un réseau
+	 * (extension activée avant le refus de la 1.23.0), seul le super-administrateur : wp-config.php,
+	 * le drop-in, le .htaccess et le cache sont communs à tous les sites.
 	 */
 	public static function allowed(): bool
 	{
+		if (is_multisite() && !is_super_admin()) {
+			return false;
+		}
+
 		return current_user_can(self::CAPABILITY) && current_user_can(self::capability());
 	}
 
@@ -87,6 +93,12 @@ final class Admin
 	 */
 	public static function addMenu(): void
 	{
+		// Capacité du filtre plus large que manage_options (usage déconseillé) : pas de menu ni
+		// d'écran pour qui ne peut pas administrer Celeris.
+		if (!self::allowed()) {
+			return;
+		}
+
 		self::$hookSuffix = (string) add_menu_page(
 			'Celeris',
 			'Celeris',
@@ -181,7 +193,7 @@ final class Admin
 
 	public static function enqueueAssets(string $hookSuffix): void
 	{
-		if ($hookSuffix !== self::$hookSuffix) {
+		if ($hookSuffix !== self::$hookSuffix || !self::allowed()) {
 			return;
 		}
 
@@ -465,7 +477,7 @@ final class Admin
 				'warning',
 				sprintf(
 					/* translators: %s: parts concerned (cached pages, WebP images). */
-					__('Celeris: the nginx rules of the site are missing or date from before version 1.58.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found.', 'celeris-cache'),
+					__('Celeris: the nginx rules of the site are missing or date from before version 1.66.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found.', 'celeris-cache'),
 					implode(', ', array_map(static fn(string $part): string => $parts[$part], $nginx))
 				)
 			);

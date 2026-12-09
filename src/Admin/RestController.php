@@ -166,19 +166,6 @@ final class RestController
 
 		$errors = Settings::errors();
 
-		// Même règle qu'à l'enregistrement : service par Apache seulement sous Apache, par nginx
-		// seulement sous nginx (un fichier venu d'un autre serveur ne l'active pas ici).
-		$forced = $settings;
-		if (!\Celeris\BrowserCache::isApache()) {
-			$forced['apache_direct'] = false;
-		}
-		if (empty($GLOBALS['is_nginx'])) {
-			$forced['nginx_direct'] = false;
-		}
-		if ($forced !== $settings) {
-			update_option(Settings::OPTION, $forced);
-		}
-
 		return new \WP_REST_Response([
 			'settings' => Settings::get(),
 			'errors'   => $errors,
@@ -235,6 +222,9 @@ final class RestController
 	 */
 	public static function nginxCheck(): \WP_REST_Response
 	{
+		// Contrôle demandé après la copie des règles : le signalement des règles WebP des versions
+		// 1.58.0 à 1.65.x (invisible de l'extérieur) est levé.
+		delete_option(\Celeris\NginxServe::LEGACY_WEBP_OPTION);
 		$checks = [\Celeris\NginxServe::check()];
 		$webp   = \Celeris\NginxServe::checkWebp();
 		if ($webp !== null) {

@@ -19,16 +19,16 @@ namespace Celeris\Engine;
 final class Request
 {
 	/**
-	 * Navigateur mobile utilisé par le préchargement pour générer la version
-	 * mobile des pages (reconnu comme mobile par WordPress et par isMobile()).
-	 */
-	/**
 	 * Agents du préchargement : ceux d'un navigateur ordinaire (une extension qui reconnaît les
 	 * robots ne produit pas une page différente de celle des visiteurs), suivis du marqueur
 	 * PRELOAD_AGENT, reconnu par Celeris, Apache et nginx.
 	 */
 	public const DESKTOP_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Celeris preload';
 
+	/**
+	 * Navigateur mobile utilisé par le préchargement pour générer la version
+	 * mobile des pages (reconnu comme mobile par WordPress et par isMobile()).
+	 */
 	public const MOBILE_USER_AGENT = 'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Celeris preload';
 
 	/** Repères d'un navigateur mobile dans User-Agent, comme wp_is_mobile() de WordPress. */
@@ -395,7 +395,7 @@ final class Request
 		// PHP réglé pour découper aussi sur d'autres caractères (arg_separator.input = « &; ») :
 		// « utm_source=x;p=5 » serait lu ici comme un seul paramètre ignoré, mais WordPress verrait p=5.
 		foreach (str_split((string) ini_get('arg_separator.input')) as $separator) {
-			if ($separator !== '&' && str_contains($query, $separator)) {
+			if ($separator !== '' && $separator !== '&' && str_contains($query, $separator)) {
 				return false;
 			}
 		}

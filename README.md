@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.65.0
+- **Version :** 1.66.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,32 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.66.0
+
+Audit de sécurité indépendant de la 1.65.0 (quatre relecteurs, constats vérifiés un par un) :
+
+- `wp-config.php` (constat élevé) : la ligne `WP_CACHE` était insérée avant `declare(strict_types=1)` quand une ligne vide ou un commentaire le précédait, ce qui mettait tout le site en erreur fatale. Position lue avec les jetons de PHP (`token_get_all()`) après la balise d'ouverture et le dernier `declare`, puis résultat relu ; dans les cas non gérés (`declare` à bloc, texte avant `<?php`), rien n'est écrit et la ligne reste à ajouter à la main. Vérifié sur 9 formes de fichier (`php -l` sur chaque résultat).
+- Variantes d'adresse : WordPress affiche un contenu demandé sous un nom approchant (`/article!/`, `/article-/`, `/article~/`). Chaque variante créait sa propre copie, que le vidage de l'adresse réelle ne retirait pas : contenu retiré encore lisible, disque rempli par un visiteur. Refus `non-canonical` dès que le chemin demandé, nettoyé segment par segment comme WordPress (`sanitize_title_for_query()`), désigne l'adresse réelle sans lui être identique. Une adresse réelle choisie par le site (autre page) n'est pas concernée. Vérifié sur le site de test.
+- Règles nginx : les `add_header` ajoutés au bloc `server` en 1.58.0 masquaient ceux du bloc `http` (HSTS, CSP de l'hébergeur). Les pages servies par nginx reçoivent leur `Cache-Control: no-cache` par `expires epoch` (variable `$celeris_expires`), sans `add_header`, et `Vary` n'est plus envoyé sur ces pages (il ne servait qu'aux caches intermédiaires, qui revalident toujours la page). `Vary: Accept` revient dans la `location` des images de la médiathèque, seul endroit où un cache intermédiaire en a besoin, avec un commentaire sur les en-têtes à y recopier. Le contrôle des règles attend aussi l'en-tête `Expires` ; une mise à jour depuis 1.58.0 à 1.65.x signale aussi les règles WebP à recopier (option `celeris_nginx_legacy_webp`, levée par « Vérifier les règles nginx », retirée à la désinstallation). Le contrôle WebP n'interroge plus une médiathèque servie par un autre domaine et lit les dossiers un par un jusqu'à la première copie. Vérifié sur nginx 1.22 et 1.30 avec un en-tête posé dans le bloc `http`.
+- Garde-fou du `.htaccess` : l'accueil est demandé avant l'écriture ; il ne revient en arrière que si l'accueil fonctionnait avant et répond 403 ou 5xx après. Un 503 (maintenance) ne compte plus. La règle qui protège les fichiers de travail du cache est sans distinction de casse (`[NC]`) et n'est écrite qu'avec des permaliens réécrits ou le service par Apache : sans `FollowSymLinks`, une règle de réécriture vaudrait 403 sur tout le site. Elle suit un changement de permaliens.
+- Désactivation groupée : un vidage programmé par une autre extension désactivée dans la même requête recréait la configuration, le cache et le bloc `.htaccess` après la désactivation de Celeris (`Purger::$halted`). La désinstallation retire aussi ces restes.
+- Consentement : la place du script de consentement est cherchée sur une copie de la page où commentaires et contenus de `script`, `style`, `textarea`, `title`, `template` et `noscript` sont masqués à longueur égale. La bannière n'est plus insérée dans un commentaire conditionnel ou une chaîne JavaScript. Vérifié sur 5 pages types.
+- Retardement : seuls les scripts du même domaine sont préchargés au premier geste ; ceux d'autres domaines ne sont demandés qu'à leur insertion, où un outil de consentement qui bloque les scripts peut les arrêter. L'attribut `onload` d'un script retardé est recopié sur la nouvelle balise et exécuté par le navigateur (plus de `new Function`, refusé par une CSP sans `unsafe-eval`).
+- Constats faibles :
+  - une requête refusée n'efface plus une copie écrite depuis son propre début (des requêtes refusées en boucle empêchaient la page d'être servie depuis le cache) ;
+  - un vidage survenu pendant l'écriture d'une page retire la copie écrite ;
+  - avec `WP_HOME` défini, un autre domaine dont l'accueil a été mis en cache depuis moins de deux jours est gardé (site servi sous plusieurs domaines) ;
+  - un verrou de préchargement échu ne bloque plus la rotation de la clé ;
+  - un vidage complet déjà programmé plus tard (30 minutes, Auteur) est avancé à l'écart de l'utilisateur courant (5 minutes, Éditeur) ;
+  - mesures des visiteurs : chaque page affichée porte une marque de son chemin, renvoyée avec la mesure ; les archives non mises en cache sont acceptées, un chemin inventé reste refusé ;
+  - le report du code jQuery écrit dans la page suit la même règle des attributs « ne pas optimiser » que le retardement, et ne touche pas un script de consentement ;
+  - réseau multisite où Celeris est resté actif : seul le super-administrateur l'administre ;
+  - nettoyage des métadonnées orphelines : celles rattachées à l'identifiant 0 sont gardées ;
+  - un filtre `celeris_capability` plus large que `manage_options` n'ouvre plus le menu ni les scripts de l'écran ;
+  - import des réglages : service par Apache ou nginx forcé avant l'écriture (une seule mise à jour) ;
+  - `arg_separator.input` vide n'empêche plus la mise en cache des adresses à paramètres.
+- Sans changement après examen : mesures falsifiables par un visiteur (effet limité aux performances ; une limite par adresse IP couperait les vraies mesures derrière un proxy), droits de la configuration (déjà examiné en 1.65.0), cadre de l'assistant (déjà signalé dans l'écran).
 
 ### 1.65.0
 

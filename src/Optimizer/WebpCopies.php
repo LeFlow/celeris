@@ -442,16 +442,15 @@ final class WebpCopies
 	{
 		$lines = [
 			'# Images JPEG de la médiathèque envoyées en WebP aux navigateurs qui l\'acceptent.',
-			'# Vary posé au niveau du bloc server (vide, donc non envoyé, pour les autres fichiers) : un',
-			'# add_header dans la location masquerait les autres en-têtes du bloc server (HSTS…).',
-			'set $celeris_img_vary "";',
-			'add_header Vary $celeris_img_vary;',
 			'# Choix du WebP fait ici : un « if » dans la location crée un contexte sans try_files, où',
 			'# nginx servait toujours le JPEG.',
 			'set $celeris_webp "";',
 			'if ($http_accept ~* "image/webp") { set $celeris_webp "' . self::SUFFIX . '"; }',
 			'location ~* ^' . str_replace(['"', ';', '{', '}', ' '], '', preg_quote(self::uploadsPath(), '')) . '.+\.jpe?g$ {',
-			"\tset \$celeris_img_vary \"Accept\";",
+			"\t# Vary: Accept indispensable : un cache intermédiaire ne doit pas servir le WebP à tous.",
+			"\t# Cet add_header masque, pour ces seules images, ceux des blocs server et http : y",
+			"\t# recopier au besoin les en-têtes de sécurité (HSTS…).",
+			"\tadd_header Vary Accept;",
 		];
 		if ($maxAge > 0) {
 			$lines[] = "\texpires " . $maxAge . 's;';

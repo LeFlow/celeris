@@ -117,13 +117,15 @@ final class NginxServe
 				return ['state' => 'warn', 'label' => $label, 'detail' => __('Not applied: the home page was sent by PHP. Add the two extracts below to the nginx configuration of the site, then reload nginx (or ask your host).', 'celeris-cache')];
 			}
 
-			// Règles de la 1.58.0 : Cache-Control: no-cache sur les pages servies par nginx.
-			$current = str_contains(strtolower((string) wp_remote_retrieve_header($response, 'cache-control')), 'no-cache');
+			// Règles de la 1.66.0 : « expires epoch » (Cache-Control: no-cache et Expires) au lieu des
+			// add_header des versions 1.58.0 à 1.65.0, qui masquaient les en-têtes du bloc http (HSTS…).
+			$current = str_contains(strtolower((string) wp_remote_retrieve_header($response, 'cache-control')), 'no-cache')
+				&& (string) wp_remote_retrieve_header($response, 'expires') !== '';
 			self::markOutdated('pages', !$current);
 
 			return $current
 				? ['state' => 'ok', 'label' => $label, 'detail' => __('Applied: the home page was sent without starting PHP.', 'celeris-cache')]
-				: ['state' => 'warn', 'label' => $label, 'detail' => __('Applied, but the rules date from before version 1.58.0 (no Cache-Control header on the page sent by nginx), or location / has its own add_header directives: replace the extracts below, then reload nginx. With add_header in location /, also copy there the two add_header lines of the extract.', 'celeris-cache')];
+				: ['state' => 'warn', 'label' => $label, 'detail' => __('Applied, but the rules date from before version 1.66.0 (older rules send no Cache-Control header, or hide the headers set in the http block of nginx, such as HSTS), or location / has its own expires directive: replace the extracts below, then reload nginx.', 'celeris-cache')];
 		}
 
 		// Interrupteur désactivé : les règles des pages ne servent pas, rien à signaler.
@@ -136,6 +138,13 @@ final class NginxServe
 
 	/** Règles nginx absentes ou d'avant la 1.58.0, constatées par le dernier contrôle : list<'pages'|'webp'>. */
 	public const OUTDATED_OPTION = 'celeris_nginx_outdated';
+
+	/**
+	 * Mise à jour depuis une version 1.58.0 à 1.65.x : le bloc des images WebP de ces versions
+	 * masquait les en-têtes du bloc http (HSTS…), ce qu'aucun contrôle ne voit de l'extérieur.
+	 * Signalé jusqu'au prochain contrôle demandé par l'administrateur.
+	 */
+	public const LEGACY_WEBP_OPTION = 'celeris_nginx_legacy_webp';
 
 	/** Contrôle automatique fait il y a moins de 6 heures. */
 	private const AUDIT_TRANSIENT = 'celeris_nginx_audit';
@@ -155,7 +164,12 @@ final class NginxServe
 		// Réglage désactivé depuis le contrôle : ses règles ne servent plus, rien à signaler.
 		$wanted = array_merge(self::isEnabled() ? ['pages'] : [], Optimizer\WebpCopies::rulesWanted() ? ['webp'] : []);
 
-		return is_array($outdated) ? array_values(array_intersect($wanted, $outdated)) : [];
+		$outdated = is_array($outdated) ? $outdated : [];
+		if (get_option(self::LEGACY_WEBP_OPTION)) {
+			$outdated[] = 'webp';
+		}
+
+		return array_values(array_intersect($wanted, array_unique($outdated)));
 	}
 
 	private static function markOutdated(string $part, bool $outdated): void
@@ -202,9 +216,18 @@ final class NginxServe
 		}
 
 		$uploads = wp_get_upload_dir();
-		$copy    = null;
-		foreach (['/*/*/*.jpg.webp', '/*/*/*.jpeg.webp', '/*.jpg.webp'] as $pattern) {
-			$found = glob(untrailingslashit((string) $uploads['basedir']) . $pattern) ?: [];
+		$base    = untrailingslashit((string) $uploads['basedir']);
+		// Médiathèque sur un autre domaine (CDN, stockage déporté) : sa réponse ne dit rien des règles.
+		if (!Urls::isOwnUrl((string) $uploads['baseurl'])) {
+			return null;
+		}
+
+		// Premier dossier qui contient une copie : les dossiers mensuels sont lus un par un, du plus
+		// récent au plus ancien, au lieu de toute la médiathèque.
+		$copy = null;
+		$dirs = array_merge(array_reverse(glob($base . '/*/*', GLOB_ONLYDIR) ?: []), [$base]);
+		foreach ($dirs as $dir) {
+			$found = array_merge(glob($dir . '/*.jpg.webp') ?: [], glob($dir . '/*.jpeg.webp') ?: []);
 			if ($found !== []) {
 				$copy = $found[0];
 				break;
