@@ -167,6 +167,10 @@ final class Config
 			'lifespan'               => $settings['lifespan_hours'] * HOUR_IN_SECONDS,
 			// Version mobile séparée de chaque page (Request::usesMobileCopy()).
 			'mobile_separate'        => $settings['cache_mobile_separate'],
+			// Enregistrement seulement pour une requête sans cookie (PageCache::refusalReason()).
+			'cookieless_only'        => $settings['cache_cookieless_only'],
+			// Page avec en-têtes de sécurité : servie par PHP seulement (PageCache::store()).
+			'security_headers_php'   => $settings['cache_security_headers_php'],
 			'nonce_lifespan'         => Nonces::safeLifespan(),
 			// Délai pendant lequel une page expirée reste servie en attendant sa régénération (PageCache::isServableStale()).
 			'stale_grace'            => self::staleGrace($settings),

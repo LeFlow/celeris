@@ -27,7 +27,7 @@ final class Settings
 
 	/** Champs de chaque section. */
 	public const SECTIONS = [
-		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'debug_header', 'browser_cache', 'apache_direct', 'nginx_direct'],
+		'cache' => ['enabled', 'lifespan_hours', 'cache_serve_stale', 'cache_mobile_separate', 'cache_cookieless_only', 'cache_security_headers_php', 'debug_header', 'browser_cache', 'apache_direct', 'nginx_direct'],
 		'rules' => ['excluded_paths', 'optimize_excluded_paths', 'rejected_cookies', 'ignored_query_params', 'always_purge_urls', 'purge_all_post_types', 'ignore_session_nocache'],
 		'media' => ['lazyload_images', 'lazyload_iframes', 'lazyload_skip', 'lazyload_exclusions', 'youtube_facade', 'image_dimensions', 'lazy_render', 'lazyload_backgrounds', 'image_format', 'image_webp_existing'],
 		'fonts' => ['google_fonts_local', 'google_fonts_preload', 'google_fonts_swap', 'icon_fonts_block', 'preload_fonts', 'preconnect_domains'],
@@ -42,6 +42,8 @@ final class Settings
 	private const BOOLEANS = [
 		'enabled',
 		'cache_mobile_separate',
+		'cache_cookieless_only',
+		'cache_security_headers_php',
 		'cache_serve_stale',
 		'image_webp_existing',
 		'debug_header',
@@ -130,6 +132,10 @@ final class Settings
 			'enabled'                => true,
 			'lifespan_hours'         => 10,
 			'cache_mobile_separate'  => false,
+			// Pages enregistrées seulement pour une requête sans cookie (désactivé par défaut).
+			'cache_cookieless_only'  => false,
+			// Pages avec en-têtes de sécurité servies par PHP même avec Apache ou nginx (désactivé par défaut).
+			'cache_security_headers_php' => false,
 			'cache_serve_stale'      => false,
 			// Désactivés par défaut (1.36.0) : la section Diagnostic les obtient avec la clé du site.
 			'debug_header'           => false,

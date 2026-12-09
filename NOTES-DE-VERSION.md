@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.46.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+Deux réglages facultatifs dans la section Cache, pour les sites qui en ont besoin.
+
+### Nouveaux réglages
+
+- **Mettre en cache seulement les pages générées sans cookie** (désactivé) : **Défaut** ; à activer si le site affiche un contenu différent selon un cookie que Celeris ne connaît pas (bannière de consentement affichée par le serveur, choix de devise ou de langue mémorisé par cookie). Garder le préchargement actif.
+- **Garder les en-têtes de sécurité avec Apache ou nginx** (désactivé) : **Défaut** ; à activer si « Servir les pages par Apache / nginx » est actif et qu'une extension de sécurité pose des en-têtes (CSP, interdiction des cadres) qui ne sont pas déclarés dans la configuration du serveur.
+
+### Effet attendu sur les mesures
+
+Aucun avec les réglages par défaut. Activé, le second rend la réponse du serveur un peu plus lente pour les pages concernées (servies par PHP au lieu d'Apache ou nginx) ; le premier peut réduire la part des pages servies depuis le cache si le préchargement est coupé.
+
+---
+
 ## 1.45.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

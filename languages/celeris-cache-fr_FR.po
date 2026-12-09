@@ -3002,3 +3002,24 @@ msgstr "Un paramètre de suivi ignoré par le cache (utm_source…) est recopié
 
 msgid "The page contains a security token created for this visitor only (session of a shop or an extension): a cached copy would give it to every visitor."
 msgstr "La page contient un jeton de sécurité créé pour ce seul visiteur (session d’une boutique ou d’une extension) : une copie en cache le donnerait à tous les visiteurs."
+
+msgid "Cache only pages generated without cookies"
+msgstr "Mettre en cache seulement les pages générées sans cookie"
+
+msgid "A page is saved only when it was generated for a visitor who sends no cookie at all; preloading, which sends none, fills the cache. Protects against a page customized by a cookie that Celeris does not know (consent banner rendered by the server, currency, preferences), which would otherwise be served to everyone. Fewer pages are saved by visits: keep preloading enabled."
+msgstr "Une page n’est enregistrée que si elle a été générée pour un visiteur qui n’envoie aucun cookie ; le préchargement, qui n’en envoie pas, remplit le cache. Protège contre une page personnalisée par un cookie que Celeris ne connaît pas (bannière de consentement affichée par le serveur, devise, préférences), qui serait sinon servie à tous. Moins de pages sont enregistrées par les visites : gardez le préchargement actif."
+
+msgid "Pages are saved for any visitor who has no login, cart or excluded cookie (Advanced rules)."
+msgstr "Les pages sont enregistrées pour tout visiteur qui n’a pas de cookie de connexion, de panier ou exclu (Règles avancées)."
+
+msgid "Keep security headers with Apache or nginx"
+msgstr "Garder les en-têtes de sécurité avec Apache ou nginx"
+
+msgid "With “Serve cached pages with Apache / nginx, without PHP”, the security headers sent by WordPress or an extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) cannot be sent by the server. When enabled, the pages that have such headers are served by PHP, with their headers: they stay protected, with a slightly slower response. Useless if these headers are declared in the server configuration."
+msgstr "Avec « Servir les pages en cache par Apache / nginx, sans PHP », les en-têtes de sécurité envoyés par WordPress ou une extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) ne peuvent pas être envoyés par le serveur. Activé, les pages qui en ont sont servies par PHP, avec leurs en-têtes : elles restent protégées, avec une réponse un peu plus lente. Inutile si ces en-têtes sont déclarés dans la configuration du serveur."
+
+msgid "Pages are served by Apache or nginx when that setting is enabled, without the security headers sent by PHP."
+msgstr "Les pages sont servies par Apache ou nginx quand ce réglage est activé, sans les en-têtes de sécurité envoyés par PHP."
+
+msgid "The request sends cookies and “Cache only pages generated without cookies” is enabled: the page will be saved by preloading or by a visit without cookies."
+msgstr "La demande envoie des cookies et « Mettre en cache seulement les pages générées sans cookie » est activé : la page sera enregistrée par le préchargement ou par une visite sans cookie."

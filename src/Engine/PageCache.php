@@ -630,6 +630,13 @@ final class PageCache
 			return 'donotcachepage';
 		}
 
+		// Réglage « Mettre en cache seulement les pages générées sans cookie » : une page générée pour
+		// un visiteur qui porte des cookies (consentement, devise, préférences) peut lui être propre.
+		// Le préchargement, sans cookie, remplit le cache.
+		if (!empty($this->config['cookieless_only']) && $this->request->hasCookies()) {
+			return 'request-cookies';
+		}
+
 		// Paramètre ignoré (utm_source…) recopié dans la page : il reste lisible autrement que par $_GET
 		// (filter_input(), getenv()) et la page enregistrée sous l'adresse sans paramètre le servirait à tous.
 		foreach ($this->ignoredValues as $value) {
@@ -1039,7 +1046,9 @@ final class PageCache
 
 		// Page avec X-Robots-Tag : enregistrée sous un autre nom, précédée de ses en-têtes,
 		// et servie uniquement par PHP. Pas de version gzip (réservée à nginx).
-		if ($this->storedHeaders !== []) {
+		// Réglage « Garder les en-têtes de sécurité » : une page qui en a est enregistrée sous le nom
+		// réservé à PHP, jamais servi par Apache ni nginx, qui ne sauraient pas les renvoyer.
+		if ($this->storedHeaders !== [] || ($this->securityHeaders !== [] && !empty($this->config['security_headers_php']))) {
 			$noindex = self::noindexFile($file);
 			// Fichiers des jetons et des en-têtes écrits avant la page : une page fraîche n'est jamais servie sans eux.
 			$this->writeNonces($noindex, $nonces);

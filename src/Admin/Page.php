@@ -324,6 +324,18 @@ final class Page
 				__('One single version of each page is served to all devices: the right choice for a responsive theme.', 'celeris-cache')
 			);
 			self::toggle(
+				'cache_cookieless_only',
+				__('Cache only pages generated without cookies', 'celeris-cache'),
+				__('A page is saved only when it was generated for a visitor who sends no cookie at all; preloading, which sends none, fills the cache. Protects against a page customized by a cookie that Celeris does not know (consent banner rendered by the server, currency, preferences), which would otherwise be served to everyone. Fewer pages are saved by visits: keep preloading enabled.', 'celeris-cache'),
+				__('Pages are saved for any visitor who has no login, cart or excluded cookie (Advanced rules).', 'celeris-cache')
+			);
+			self::toggle(
+				'cache_security_headers_php',
+				__('Keep security headers with Apache or nginx', 'celeris-cache'),
+				__('With “Serve cached pages with Apache / nginx, without PHP”, the security headers sent by WordPress or an extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) cannot be sent by the server. When enabled, the pages that have such headers are served by PHP, with their headers: they stay protected, with a slightly slower response. Useless if these headers are declared in the server configuration.', 'celeris-cache'),
+				__('Pages are served by Apache or nginx when that setting is enabled, without the security headers sent by PHP.', 'celeris-cache')
+			);
+			self::toggle(
 				'debug_header',
 				__('Diagnostic headers', 'celeris-cache'),
 				__('Adds the X-Celeris-Cache (HIT, STALE, MISS, BYPASS), X-Celeris-Server (php or apache: program that sent the cached copy) and X-Celeris-Reason headers to responses. Required by the Diagnostic section; harmless for visitors.', 'celeris-cache'),
