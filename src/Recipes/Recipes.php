@@ -249,6 +249,13 @@ final class Recipes
 	 */
 	public static function maybeCompile(): void
 	{
+		// admin_init est aussi déclenché par admin-ajax.php et admin-post.php, y compris pour un
+		// visiteur anonyme : la compilation (et le vidage complet qui peut suivre) reste réservée
+		// aux pages d'administration d'un administrateur.
+		if (wp_doing_ajax() || !current_user_can(\Celeris\Admin\Admin::CAPABILITY)) {
+			return;
+		}
+
 		if (self::compiled()['signature'] === self::signature()) {
 			return;
 		}

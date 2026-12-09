@@ -72,9 +72,14 @@ final class Hooks
 		add_action('comment_post', [self::class, 'onCommentPost'], 10, 2);
 
 		// Termes, menus, thème, extensions : tout le site est concerné.
-		foreach (['created_term', 'edited_term', 'delete_term', 'wp_update_nav_menu', 'wp_delete_nav_menu', 'customize_save_after', 'upgrader_process_complete'] as $hook) {
+		foreach (['created_term', 'edited_term', 'delete_term'] as $hook) {
+			add_action($hook, [self::class, 'onTermChanged'], 10, 3);
+		}
+		foreach (['wp_update_nav_menu', 'wp_delete_nav_menu', 'customize_save_after', 'upgrader_process_complete'] as $hook) {
 			add_action($hook, [self::class, 'purgeAll']);
 		}
+		// Vidage complet reporté par Purger::flush() (vidages automatiques rapprochés).
+		add_action(Purger::DEFERRED_HOOK, [Purger::class, 'purgeAll']);
 		foreach (['switch_theme', 'activated_plugin', 'deactivated_plugin'] as $hook) {
 			add_action($hook, [self::class, 'onExtensionsChanged']);
 		}
@@ -178,6 +183,27 @@ final class Hooks
 	 */
 	public static function purgeAll(): void
 	{
+		Purger::queueAll();
+	}
+
+	/**
+	 * Terme créé, modifié ou supprimé : tout le cache est vidé, seulement pour une
+	 * taxonomie affichée sur le site. Un terme créé par un utilisateur qui ne gère pas
+	 * cette taxonomie (étiquette ajoutée par un Contributeur à son brouillon) ne vide
+	 * rien : il n'apparaît nulle part avant la publication d'un contenu, qui vide alors
+	 * ses propres pages.
+	 */
+	public static function onTermChanged(int $termId, int $ttId = 0, string $taxonomy = ''): void
+	{
+		$tax = get_taxonomy($taxonomy);
+		if (!$tax instanceof \WP_Taxonomy || !is_taxonomy_viewable($tax)) {
+			return;
+		}
+
+		if (current_action() === 'created_term' && get_current_user_id() > 0 && !current_user_can($tax->cap->manage_terms)) {
+			return;
+		}
+
 		Purger::queueAll();
 	}
 

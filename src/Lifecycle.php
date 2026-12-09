@@ -73,6 +73,7 @@ final class Lifecycle
 		Filesystem::deleteTree(Config::cacheDir());
 		Config::delete();
 		wp_clear_scheduled_hook(self::CRON_HOOK);
+		wp_clear_scheduled_hook(Purger::DEFERRED_HOOK);
 		BrowserCache::remove();
 		wp_clear_scheduled_hook(Optimizer\WebpCopies::CRON_HOOK);
 		Preload\Preloader::deactivate();

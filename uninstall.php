@@ -31,6 +31,7 @@ delete_option('celeris_webp_skipped');
 delete_option('celeris_webp_finished');
 delete_transient('celeris_cache_setup_notice');
 wp_clear_scheduled_hook('celeris_cache_purge_expired');
+wp_clear_scheduled_hook('celeris_cache_deferred_purge');
 wp_clear_scheduled_hook('celeris_preload_batch');
 wp_clear_scheduled_hook('celeris_db_cleanup');
 delete_option('celeris_db_last_cleanup');

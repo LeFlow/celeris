@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.28.0
+
+9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- Les vidages complets du cache déclenchés automatiquement (étiquettes, blocs réutilisables, commentaires, imports…) sont espacés d'au moins 30 secondes : plusieurs demandes rapprochées n'en font plus qu'un. Avant, un rédacteur pouvait vider tout le cache autant de fois qu'il le voulait, et relancer chaque fois le préchargement de tout le site.
+- Une étiquette ajoutée par un Contributeur à son brouillon ne vide plus le cache ; une catégorie ou une étiquette modifiée par un éditeur ou un administrateur le vide toujours.
+- Les vidages demandés par un administrateur (bouton « Vider le cache », enregistrement des réglages) restent immédiats.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun. Sur un site très actif, moins de vidages complets, donc plus de pages servies depuis le cache.
+
+---
+
 ## 1.27.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

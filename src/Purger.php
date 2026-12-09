@@ -25,6 +25,12 @@ final class Purger
 	/** Option mémorisant la date du dernier vidage complet. */
 	public const LAST_PURGE_OPTION = 'celeris_cache_last_purge';
 
+	/** Tâche planifiée d'un vidage complet reporté (voir flush()). */
+	public const DEFERRED_HOOK = 'celeris_cache_deferred_purge';
+
+	/** Écart minimal entre deux vidages complets déclenchés automatiquement (secondes). */
+	public const MIN_PURGE_INTERVAL = 30;
+
 	private static bool $pendingAll = false;
 
 	private static bool $pendingConfig = false;
@@ -173,7 +179,11 @@ final class Purger
 		}
 
 		if (self::$pendingAll) {
-			self::purgeAll();
+			if (self::shouldDefer()) {
+				self::deferAll();
+			} else {
+				self::purgeAll();
+			}
 		} else {
 			foreach (array_keys(self::$pendingTrees) as $url) {
 				self::purgeTree($url);
@@ -204,6 +214,35 @@ final class Purger
 		self::$pendingConfig = false;
 		self::$pendingUrls   = [];
 		self::$pendingTrees  = [];
+	}
+
+	/**
+	 * Vidage complet à reporter : déclenché automatiquement (contenu, terme, commentaire,
+	 * tâche planifiée…) par un utilisateur qui n'administre pas le site, moins de
+	 * MIN_PURGE_INTERVAL secondes après le précédent, sans changement de configuration.
+	 * Sans cet écart, un Contributeur qui crée des étiquettes à la chaîne (ou des envois
+	 * automatiques répétés) vidait tout le cache et relançait le préchargement à chaque fois.
+	 */
+	private static function shouldDefer(): bool
+	{
+		if (self::$pendingConfig || current_user_can(\Celeris\Admin\Admin::CAPABILITY)) {
+			return false;
+		}
+
+		$last = (int) get_option(self::LAST_PURGE_OPTION, 0);
+
+		return $last > time() - self::MIN_PURGE_INTERVAL;
+	}
+
+	/**
+	 * Programme un seul vidage complet, juste après la fin de l'écart minimal.
+	 */
+	private static function deferAll(): void
+	{
+		if (wp_next_scheduled(self::DEFERRED_HOOK) === false) {
+			$last = (int) get_option(self::LAST_PURGE_OPTION, 0);
+			wp_schedule_single_event(max(time(), $last + self::MIN_PURGE_INTERVAL) + 1, self::DEFERRED_HOOK);
+		}
 	}
 
 	/**
