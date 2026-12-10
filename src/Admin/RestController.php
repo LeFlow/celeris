@@ -285,7 +285,7 @@ final class RestController
 		\Celeris\Recipes\UpdateWatch::recordAnalysis();
 
 		return new \WP_REST_Response([
-			'message' => __('The recipe of the site has been saved. To apply it, disable its switch, save, then check your pages.', 'celeris-cache'),
+			'message' => __('The recipe of the site has been saved. To apply it, enable its switch, save, then check your pages.', 'celeris-cache'),
 			'recipe'  => $recipe,
 		]);
 	}

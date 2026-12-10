@@ -1372,7 +1372,7 @@ final class Page
 		$optional = array_values(array_filter($modules, static fn(array $module): bool => $module['optional']));
 		?>
 		<div class="cel-card">
-			<p class="cel-intro"><?php esc_html_e('For the theme and the plugins of this site, the assistant below finds on the site itself which scripts must run as soon as the page opens, whatever they are, and proposes the recipe of the site. For the external services listed further down, which cannot be detected, each switch optimizes the service: enabled (the default), it is optimized like the rest of the site; if the site uses the service and it does not work as expected, disable the switch: its recipe is then applied, an exception that keeps out of the optimization what the service needs. Save, then check your pages. Enabling a switch again removes exactly what its recipe added; the values you typed are never changed.', 'celeris-cache'); ?></p>
+			<p class="cel-intro"><?php esc_html_e('For the theme and the plugins of this site, the assistant below finds on the site itself which scripts must run as soon as the page opens, whatever they are, and proposes the recipe of the site. For the external services listed further down, which cannot be detected, each switch applies the recipe of the service: disabled (the default), the service is optimized like the rest of the site; if the site uses the service and it does not work as expected, enable the switch: its recipe is then applied, an exception that keeps out of the optimization what the service needs. Save, then check your pages. Disabling a switch again removes exactly what its recipe added; the values you typed are never changed.', 'celeris-cache'); ?></p>
 				<p class="description"><?php esc_html_e('Each switch says what happens when it is enabled and when it is disabled: the line that stands out is its current state. The label next to the name gives what disabling it costs in speed. A change applies once the settings are saved.', 'celeris-cache'); ?></p>
 		</div>
 
@@ -1425,7 +1425,7 @@ final class Page
 
 		<h3 class="cel-subtitle"><?php esc_html_e('Common services', 'celeris-cache'); ?></h3>
 		<div class="cel-card">
-			<p class="description"><?php esc_html_e('External services that cannot be detected: disable a switch only if the site uses the service and it does not work as expected once optimized.', 'celeris-cache'); ?></p>
+			<p class="description"><?php esc_html_e('External services that cannot be detected: enable a switch only if the site uses the service and it does not work as expected once optimized.', 'celeris-cache'); ?></p>
 			<?php foreach ($services as $recipe) : ?>
 				<?php self::recipeRow($recipe); ?>
 			<?php endforeach; ?>
@@ -1477,7 +1477,7 @@ final class Page
 		<h3 class="cel-subtitle"><?php esc_html_e('Kept from the removed recipes', 'celeris-cache'); ?></h3>
 		<div class="cel-card">
 			<p><?php esc_html_e('Celeris no longer ships recipes for themes and plugins: the assistant above finds on the site itself what must run as soon as the page opens. What the recipes applied on this site added is kept as is, so that nothing changes on the site.', 'celeris-cache'); ?></p>
-			<p class="description"><?php esc_html_e('To do once: run the assistant with “Start from scratch” ticked, save its result as the recipe of the site and apply it (switch disabled), save, check your pages, then delete what is kept below.', 'celeris-cache'); ?></p>
+			<p class="description"><?php esc_html_e('To do once: run the assistant with “Start from scratch” ticked, save its result as the recipe of the site and apply it (switch enabled), save, check your pages, then delete what is kept below.', 'celeris-cache'); ?></p>
 			<p class="cel-chips"><span><?php esc_html_e('Removed recipes:', 'celeris-cache'); ?></span>
 				<?php foreach ($kept['recipes'] as $id) : ?>
 					<code><?php echo esc_html((string) $id); ?></code>
@@ -1528,7 +1528,7 @@ final class Page
 				<ol class="cel-assistant-steps">
 					<li><?php esc_html_e('Tick the pages to check: one per kind of page of the site is proposed (home page, article, product, page with a form or a slideshow…). Add others if needed.', 'celeris-cache'); ?></li>
 					<li><?php esc_html_e('Click “Analyze”. Each page is opened in a frame below, twice, without any interaction: without, then with delayed scripts. Elements that disappear or move, and JavaScript errors, are compared.', 'celeris-cache'); ?></li>
-					<li><?php esc_html_e('If differences are found, the assistant tries again, keeping some scripts, until it finds those responsible. Save the result as the recipe of the site, apply it (switch disabled), save the settings and check your pages.', 'celeris-cache'); ?></li>
+					<li><?php esc_html_e('If differences are found, the assistant tries again, keeping some scripts, until it finds those responsible. Save the result as the recipe of the site, apply it (switch enabled), save the settings and check your pages.', 'celeris-cache'); ?></li>
 				</ol>
 				<p class="description"><?php esc_html_e('Nothing changes on the site before you apply the recipe. About one minute per page: keep this tab open. Only the display without interaction is compared: also check menus and forms.', 'celeris-cache'); ?></p>
 				<p class="cel-notice-inline"><span class="dashicons dashicons-shield"></span> <?php esc_html_e('Pages are opened in your browser, in this screen, as a visitor would see them, with all their scripts, including those of third-party services (statistics, advertising) that run only for visitors who are not logged in. Since they run in this administration screen, only use the assistant on a site whose third-party services you trust.', 'celeris-cache'); ?></p>
@@ -1549,7 +1549,7 @@ final class Page
 
 			<p>
 				<label><input type="checkbox" data-assistant-bare> <?php esc_html_e('Start from scratch: ignore the recipes already applied', 'celeris-cache'); ?></label>
-				<span class="description cel-assistant-bare-help"><?php esc_html_e('To check which scripts are really needed, for example to replace broad recipes with a shorter list. Then enable the switches of those recipes again.', 'celeris-cache'); ?></span>
+				<span class="description cel-assistant-bare-help"><?php esc_html_e('To check which scripts are really needed, for example to replace broad recipes with a shorter list. Then disable the switches of those recipes.', 'celeris-cache'); ?></span>
 			</p>
 			<p>
 				<button type="button" class="button button-primary" data-assistant-run><?php esc_html_e('Analyze', 'celeris-cache'); ?></button>
@@ -1593,7 +1593,7 @@ final class Page
 						<p>
 							<?php
 							/* translators: %s: date. */
-							printf(esc_html__('Proposed by the assistant on %s, from the pages listed below. To apply it, disable its switch, save, then check your pages (menus, forms, sliders).', 'celeris-cache'), esc_html(wp_date((string) get_option('date_format') . ' ' . (string) get_option('time_format'), $recipe['date'])));
+							printf(esc_html__('Proposed by the assistant on %s, from the pages listed below. To apply it, enable its switch, save, then check your pages (menus, forms, sliders).', 'celeris-cache'), esc_html(wp_date((string) get_option('date_format') . ' ' . (string) get_option('time_format'), $recipe['date'])));
 							?>
 						</p>
 						<?php if ($recipe['keywords'] === []) : ?>
@@ -1620,7 +1620,7 @@ final class Page
 					<?php if ($recipe['keywords'] !== []) : ?>
 						<div class="cel-field-control">
 							<label class="cel-switch">
-								<input type="checkbox" id="cel-recipe-site" value="<?php echo esc_attr(\Celeris\Recipes\Assistant::RECIPE_ID); ?>" data-setting="recipes_enabled" data-multi data-invert>
+								<input type="checkbox" id="cel-recipe-site" value="<?php echo esc_attr(\Celeris\Recipes\Assistant::RECIPE_ID); ?>" data-setting="recipes_enabled" data-multi>
 								<span class="cel-switch-slider" aria-hidden="true"></span>
 							</label>
 						</div>
@@ -1664,7 +1664,7 @@ final class Page
 					<p class="cel-recipe-warning"><span class="dashicons dashicons-warning" aria-hidden="true"></span>
 						<?php
 						/* translators: 1: installed version, 2: checked version. */
-						printf(esc_html__('Version %1$s is installed, the recipe was checked with %2$s: if you apply it (switch disabled), check your pages, for example with the compatibility assistant above (the analysis must be run with the recipe applied).', 'celeris-cache'), esc_html(\Celeris\Recipes\Recipes::installedVersion($recipe)), esc_html((string) $recipe['verified']['version']));
+						printf(esc_html__('Version %1$s is installed, the recipe was checked with %2$s: if you apply it (switch enabled), check your pages, for example with the compatibility assistant above (the analysis must be run with the recipe applied).', 'celeris-cache'), esc_html(\Celeris\Recipes\Recipes::installedVersion($recipe)), esc_html((string) $recipe['verified']['version']));
 						?>
 					</p>
 				<?php endif; ?>
@@ -1701,7 +1701,7 @@ final class Page
 			</div>
 			<div class="cel-field-control">
 				<label class="cel-switch">
-					<input type="checkbox" id="<?php echo esc_attr($id); ?>" value="<?php echo esc_attr((string) $recipe['id']); ?>" data-setting="recipes_enabled" data-multi data-invert>
+					<input type="checkbox" id="<?php echo esc_attr($id); ?>" value="<?php echo esc_attr((string) $recipe['id']); ?>" data-setting="recipes_enabled" data-multi>
 					<span class="cel-switch-slider" aria-hidden="true"></span>
 				</label>
 			</div>
@@ -1710,18 +1710,19 @@ final class Page
 	}
 
 	/**
-	 * Ce qui se passe interrupteur activé (optimisé, recette non appliquée),
-	 * puis désactivé (recette appliquée). La ligne de l'état actuel de
+	 * Ce qui se passe interrupteur activé (recette appliquée), puis désactivé
+	 * (optimisé, recette non appliquée). La ligne de l'état actuel de
 	 * l'interrupteur est mise en avant (feuille de style, :has).
 	 */
-	private static function recipeStates(string $enabled, string $disabled): void
+	private static function recipeStates(string $optimized, string $applied): void
 	{
+		// Interrupteur activé = recette appliquée (depuis la 1.68.0 ; avant, activé = optimisé).
 		?>
-		<?php if ($enabled !== '') : ?>
-			<p class="cel-recipe-state cel-recipe-on"><strong><?php esc_html_e('Enabled (optimized):', 'celeris-cache'); ?></strong> <?php echo esc_html($enabled); ?></p>
+		<?php if ($applied !== '') : ?>
+			<p class="cel-recipe-state cel-recipe-on"><strong><?php esc_html_e('Enabled (recipe applied):', 'celeris-cache'); ?></strong> <?php echo esc_html($applied); ?></p>
 		<?php endif; ?>
-		<?php if ($disabled !== '') : ?>
-			<p class="cel-recipe-state cel-recipe-off"><strong><?php esc_html_e('Disabled (recipe applied):', 'celeris-cache'); ?></strong> <?php echo esc_html($disabled); ?></p>
+		<?php if ($optimized !== '') : ?>
+			<p class="cel-recipe-state cel-recipe-off"><strong><?php esc_html_e('Disabled (optimized):', 'celeris-cache'); ?></strong> <?php echo esc_html($optimized); ?></p>
 		<?php endif; ?>
 		<?php
 	}
@@ -1732,9 +1733,9 @@ final class Page
 	private static function speedBadge(string $speed): void
 	{
 		$badges = [
-			'faster' => ['cel-speed-faster', __('If disabled: faster display', 'celeris-cache'), __('Disabling it (applying the recipe) makes the page appear earlier.', 'celeris-cache')],
-			'light'  => ['cel-speed-light', __('If disabled: no noticeable cost', 'celeris-cache'), __('Disabling it (applying the recipe) does not noticeably slow the page down.', 'celeris-cache')],
-			'slower' => ['cel-speed-slower', __('If disabled: slightly less fast', 'celeris-cache'), __('Disabling it (applying the recipe) runs scripts while the page loads: a little less speed gain, in exchange for a page that works without waiting.', 'celeris-cache')],
+			'faster' => ['cel-speed-faster', __('If enabled: faster display', 'celeris-cache'), __('Enabling it (applying the recipe) makes the page appear earlier.', 'celeris-cache')],
+			'light'  => ['cel-speed-light', __('If enabled: no noticeable cost', 'celeris-cache'), __('Enabling it (applying the recipe) does not noticeably slow the page down.', 'celeris-cache')],
+			'slower' => ['cel-speed-slower', __('If enabled: slightly less fast', 'celeris-cache'), __('Enabling it (applying the recipe) runs scripts while the page loads: a little less speed gain, in exchange for a page that works without waiting.', 'celeris-cache')],
 		];
 		if (!isset($badges[$speed])) {
 			return;

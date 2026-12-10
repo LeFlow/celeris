@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.68.0
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Interrupteurs des recettes dans le bon sens** (section Compatibilité, recette du site et services) : **activé = recette appliquée**. Après l'assistant de compatibilité, on enregistre la recette du site, puis on **active** son interrupteur pour l'appliquer.
+- **Attention à la lecture de l'écran après la mise à jour** : les interrupteurs des recettes s'affichent à l'inverse d'avant. Rien n'a changé sur le site : une recette qui n'était pas appliquée apparaît maintenant **désactivée**, une recette appliquée apparaît **activée**.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun : aucune recette n'est appliquée ou retirée par la mise à jour.
+
+---
+
 ## 1.67.1
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -138,7 +138,7 @@ final class Admin
 			/* translators: %s: number of scripts. */
 			'verdictFound' => __('%s scripts to keep out of the delay', 'celeris-cache'),
 			'verdictError' => __('analysis impossible', 'celeris-cache'),
-			'nextSteps'    => __('Next: save it as the recipe of the site, then apply it (disable its switch below), save the settings and check your pages without moving the mouse.', 'celeris-cache'),
+			'nextSteps'    => __('Next: save it as the recipe of the site, then apply it (enable its switch below), save the settings and check your pages without moving the mouse.', 'celeris-cache'),
 			/* translators: %s: address. */
 			'foreign'      => __('Address of another site, ignored: %s', 'celeris-cache'),
 			/* translators: 1: page number, 2: number of pages, 3: device, 4: step. */
@@ -173,7 +173,7 @@ final class Admin
 			'nothing'      => __('No script needs to be kept out of the delay on the analyzed pages.', 'celeris-cache'),
 			'proposal'     => __('Proposed recipe of the site: scripts never delayed', 'celeris-cache'),
 			'save'         => __('Save as the recipe of the site', 'celeris-cache'),
-			'confirmDelete' => __('Delete the recipe of the site? If it is applied (switch disabled), the scripts it keeps out of the delay will be delayed again.', 'celeris-cache'),
+			'confirmDelete' => __('Delete the recipe of the site? If it is applied (switch enabled), the scripts it keeps out of the delay will be delayed again.', 'celeris-cache'),
 			'confirmDeleteKept' => __('Delete what is kept from the removed recipes? Do it only once the recipe of the site is applied and your pages are checked: the scripts listed will be delayed again.', 'celeris-cache'),
 			'error'        => __('An error occurred. Please try again.', 'celeris-cache'),
 		];

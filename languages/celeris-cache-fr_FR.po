@@ -1793,8 +1793,8 @@ msgstr "Compatibilité"
 msgid "Assistant and exceptions for services"
 msgstr "Assistant et exceptions des services"
 
-msgid "For the theme and the plugins of this site, the assistant below finds on the site itself which scripts must run as soon as the page opens, whatever they are, and proposes the recipe of the site. For the external services listed further down, which cannot be detected, each switch optimizes the service: enabled (the default), it is optimized like the rest of the site; if the site uses the service and it does not work as expected, disable the switch: its recipe is then applied, an exception that keeps out of the optimization what the service needs. Save, then check your pages. Enabling a switch again removes exactly what its recipe added; the values you typed are never changed."
-msgstr "Pour le thème et les extensions de ce site, l’assistant ci-dessous trouve sur le site lui-même les scripts qui doivent s’exécuter dès l’ouverture de la page, quels qu’ils soient, et propose la recette du site. Pour les services externes listés plus bas, impossibles à détecter, chaque interrupteur optimise le service : activé (par défaut), il est optimisé comme le reste du site ; si le site utilise le service et qu’il ne fonctionne pas comme prévu, désactivez l’interrupteur : sa recette est alors appliquée, une exception qui garde hors de l’optimisation ce dont le service a besoin. Enregistrez, puis vérifiez vos pages. Réactiver un interrupteur retire exactement ce que sa recette avait ajouté ; les valeurs que vous avez saisies ne sont jamais modifiées."
+msgid "For the theme and the plugins of this site, the assistant below finds on the site itself which scripts must run as soon as the page opens, whatever they are, and proposes the recipe of the site. For the external services listed further down, which cannot be detected, each switch applies the recipe of the service: disabled (the default), the service is optimized like the rest of the site; if the site uses the service and it does not work as expected, enable the switch: its recipe is then applied, an exception that keeps out of the optimization what the service needs. Save, then check your pages. Disabling a switch again removes exactly what its recipe added; the values you typed are never changed."
+msgstr "Pour le thème et les extensions de ce site, l’assistant ci-dessous trouve sur le site lui-même les scripts qui doivent s’exécuter dès l’ouverture de la page, quels qu’ils soient, et propose la recette du site. Pour les services externes listés plus bas, impossibles à détecter, chaque interrupteur applique la recette du service : désactivé (par défaut), le service est optimisé comme le reste du site ; si le site utilise le service et qu’il ne fonctionne pas comme prévu, activez l’interrupteur : sa recette est alors appliquée, une exception qui garde hors de l’optimisation ce dont le service a besoin. Enregistrez, puis vérifiez vos pages. Désactiver de nouveau un interrupteur retire exactement ce que sa recette avait ajouté ; les valeurs que vous avez saisies ne sont jamais modifiées."
 
 msgid "Automatic modules"
 msgstr "Modules automatiques"
@@ -1814,8 +1814,8 @@ msgstr "Pas encore de recette pour les plugins et le thème de ce site."
 msgid "Common services"
 msgstr "Services courants"
 
-msgid "External services that cannot be detected: disable a switch only if the site uses the service and it does not work as expected once optimized."
-msgstr "Services externes impossibles à détecter : ne désactivez un interrupteur que si le site utilise le service et qu’il ne fonctionne pas comme prévu une fois optimisé."
+msgid "External services that cannot be detected: enable a switch only if the site uses the service and it does not work as expected once optimized."
+msgstr "Services externes impossibles à détecter : n’activez un interrupteur que si le site utilise le service et qu’il ne fonctionne pas comme prévu une fois optimisé."
 
 msgid "Recipes applied without effect"
 msgstr "Recettes appliquées sans effet"
@@ -2063,14 +2063,14 @@ msgstr "Analyser"
 msgid "Recipe of the site"
 msgstr "Recette du site"
 
-msgid "Proposed by the assistant on %s, from the pages listed below. To apply it, disable its switch, save, then check your pages (menus, forms, sliders)."
-msgstr "Proposée par l'assistant le %s, à partir des pages ci-dessous. Pour l’appliquer, désactivez son interrupteur, enregistrez, puis vérifiez vos pages (menus, formulaires, diaporamas)."
+msgid "Proposed by the assistant on %s, from the pages listed below. To apply it, enable its switch, save, then check your pages (menus, forms, sliders)."
+msgstr "Proposée par l'assistant le %s, à partir des pages ci-dessous. Pour l’appliquer, activez son interrupteur, enregistrez, puis vérifiez vos pages (menus, formulaires, diaporamas)."
 
 msgid "Delete the recipe of the site"
 msgstr "Supprimer la recette du site"
 
-msgid "The recipe of the site has been saved. To apply it, disable its switch, save, then check your pages."
-msgstr "La recette du site est enregistrée. Pour l’appliquer, désactivez son interrupteur, enregistrez, puis vérifiez vos pages."
+msgid "The recipe of the site has been saved. To apply it, enable its switch, save, then check your pages."
+msgstr "La recette du site est enregistrée. Pour l’appliquer, activez son interrupteur, enregistrez, puis vérifiez vos pages."
 
 msgid "The recipe of the site has been deleted."
 msgstr "La recette du site est supprimée."
@@ -2147,8 +2147,8 @@ msgstr "Recette du site proposée : scripts jamais retardés"
 msgid "Save as the recipe of the site"
 msgstr "Enregistrer comme recette du site"
 
-msgid "Delete the recipe of the site? If it is applied (switch disabled), the scripts it keeps out of the delay will be delayed again."
-msgstr "Supprimer la recette du site ? Si elle est appliquée (interrupteur désactivé), les scripts qu’elle garde hors du retardement seront de nouveau retardés."
+msgid "Delete the recipe of the site? If it is applied (switch enabled), the scripts it keeps out of the delay will be delayed again."
+msgstr "Supprimer la recette du site ? Si elle est appliquée (interrupteur activé), les scripts qu’elle garde hors du retardement seront de nouveau retardés."
 
 msgid "Analyze without the enabled recipes (to replace them with the recipe of the site: only the scripts really needed are kept out of the delay; then disable those recipes)"
 msgstr "Analyser sans les recettes activées (pour les remplacer par la recette du site : seuls les scripts vraiment nécessaires restent hors du retardement ; désactiver ensuite ces recettes)"
@@ -2233,8 +2233,8 @@ msgstr "%s scripts à ne pas retarder"
 msgid "analysis impossible"
 msgstr "analyse impossible"
 
-msgid "Next: save it as the recipe of the site, then apply it (disable its switch below), save the settings and check your pages without moving the mouse."
-msgstr "Ensuite : enregistrez-la comme recette du site, puis appliquez-la (désactivez son interrupteur ci-dessous), enregistrez les réglages et vérifiez vos pages sans bouger la souris."
+msgid "Next: save it as the recipe of the site, then apply it (enable its switch below), save the settings and check your pages without moving the mouse."
+msgstr "Ensuite : enregistrez-la comme recette du site, puis appliquez-la (activez son interrupteur ci-dessous), enregistrez les réglages et vérifiez vos pages sans bouger la souris."
 
 msgid "“Delay scripts until the first interaction” is disabled (CSS and JavaScript section): no script is delayed, so this assistant has nothing to find. Enable it first."
 msgstr "« Retarder les scripts jusqu'à la première interaction » est désactivé (section CSS et JavaScript) : aucun script n'est retardé, l'assistant n'a donc rien à trouver. Activez-le d'abord."
@@ -2251,8 +2251,8 @@ msgstr "Cochez les pages à vérifier : une page par type de page du site est pr
 msgid "Click “Analyze”. Each page is opened in a frame below, twice, without any interaction: without, then with delayed scripts. Elements that disappear or move, and JavaScript errors, are compared."
 msgstr "Cliquez sur « Analyser ». Chaque page est ouverte dans un cadre ci-dessous, sans aucun geste : sans puis avec les scripts retardés. Les éléments qui disparaissent ou bougent, et les erreurs JavaScript, sont comparés."
 
-msgid "If differences are found, the assistant tries again, keeping some scripts, until it finds those responsible. Save the result as the recipe of the site, apply it (switch disabled), save the settings and check your pages."
-msgstr "S'il trouve des différences, l'assistant recommence en gardant certains scripts, jusqu'à trouver les responsables. Enregistrez le résultat comme recette du site, appliquez-la (interrupteur désactivé), enregistrez les réglages et vérifiez vos pages."
+msgid "If differences are found, the assistant tries again, keeping some scripts, until it finds those responsible. Save the result as the recipe of the site, apply it (switch enabled), save the settings and check your pages."
+msgstr "S'il trouve des différences, l'assistant recommence en gardant certains scripts, jusqu'à trouver les responsables. Enregistrez le résultat comme recette du site, appliquez-la (interrupteur activé), enregistrez les réglages et vérifiez vos pages."
 
 msgid "Nothing changes on the site before you apply the recipe. About one minute per page: keep this tab open. Only the display without interaction is compared: also check menus and forms."
 msgstr "Rien ne change sur le site avant que vous appliquiez la recette. Environ une minute par page : gardez cet onglet ouvert. Seul l'affichage sans geste est comparé : vérifiez aussi les menus et les formulaires."
@@ -2266,8 +2266,8 @@ msgstr "Autres pages (une adresse par ligne)"
 msgid "Start from scratch: ignore the recipes already applied"
 msgstr "Partir de zéro : ignorer les recettes déjà appliquées"
 
-msgid "To check which scripts are really needed, for example to replace broad recipes with a shorter list. Then enable the switches of those recipes again."
-msgstr "Pour vérifier quels scripts sont vraiment nécessaires, par exemple pour remplacer des recettes larges par une liste plus courte. Réactivez ensuite les interrupteurs de ces recettes."
+msgid "To check which scripts are really needed, for example to replace broad recipes with a shorter list. Then disable the switches of those recipes."
+msgstr "Pour vérifier quels scripts sont vraiment nécessaires, par exemple pour remplacer des recettes larges par une liste plus courte. Désactivez ensuite les interrupteurs de ces recettes."
 
 msgid "Home page"
 msgstr "Accueil"
@@ -2305,8 +2305,8 @@ msgstr "La page s’affiche sans attendre la feuille de style de la bannière de
 msgid "The display waits for the stylesheet of the banner, the last one still blocking it. Nothing is broken: the page just appears later."
 msgstr "L’affichage attend la feuille de la bannière, la dernière qui le bloque encore. Rien n’est cassé : la page apparaît simplement plus tard."
 
-msgid "Version %1$s is installed, the recipe was checked with %2$s: if you apply it (switch disabled), check your pages, for example with the compatibility assistant above (the analysis must be run with the recipe applied)."
-msgstr "La version %1$s est installée, la recette a été vérifiée avec la %2$s : si vous l’appliquez (interrupteur désactivé), vérifiez vos pages, par exemple avec l’assistant de compatibilité ci-dessus (analyse à lancer avec la recette appliquée)."
+msgid "Version %1$s is installed, the recipe was checked with %2$s: if you apply it (switch enabled), check your pages, for example with the compatibility assistant above (the analysis must be run with the recipe applied)."
+msgstr "La version %1$s est installée, la recette a été vérifiée avec la %2$s : si vous l’appliquez (interrupteur activé), vérifiez vos pages, par exemple avec l’assistant de compatibilité ci-dessus (analyse à lancer avec la recette appliquée)."
 
 msgid "Checked on this site by the compatibility assistant on %1$s, with version %2$s."
 msgstr "Contrôlée sur ce site par l’assistant de compatibilité le %1$s, avec la version %2$s."
@@ -2314,29 +2314,29 @@ msgstr "Contrôlée sur ce site par l’assistant de compatibilité le %1$s, ave
 msgid "Technical details"
 msgstr "Détails techniques"
 
-msgid "Enabled (optimized):"
-msgstr "Activé (optimisé) :"
+msgid "Enabled (recipe applied):"
+msgstr "Activé (recette appliquée) :"
 
-msgid "Disabled (recipe applied):"
-msgstr "Désactivé (recette appliquée) :"
+msgid "Disabled (optimized):"
+msgstr "Désactivé (optimisé) :"
 
-msgid "If disabled: faster display"
-msgstr "Si désactivé : affichage plus rapide"
+msgid "If enabled: faster display"
+msgstr "Si activé : affichage plus rapide"
 
-msgid "Disabling it (applying the recipe) makes the page appear earlier."
-msgstr "Le désactiver (appliquer la recette) fait apparaître la page plus tôt."
+msgid "Enabling it (applying the recipe) makes the page appear earlier."
+msgstr "L’activer (appliquer la recette) fait apparaître la page plus tôt."
 
-msgid "If disabled: no noticeable cost"
-msgstr "Si désactivé : sans coût notable"
+msgid "If enabled: no noticeable cost"
+msgstr "Si activé : sans coût notable"
 
-msgid "Disabling it (applying the recipe) does not noticeably slow the page down."
-msgstr "Le désactiver (appliquer la recette) ne ralentit pas la page de façon notable."
+msgid "Enabling it (applying the recipe) does not noticeably slow the page down."
+msgstr "L’activer (appliquer la recette) ne ralentit pas la page de façon notable."
 
-msgid "If disabled: slightly less fast"
-msgstr "Si désactivé : un peu moins rapide"
+msgid "If enabled: slightly less fast"
+msgstr "Si activé : un peu moins rapide"
 
-msgid "Disabling it (applying the recipe) runs scripts while the page loads: a little less speed gain, in exchange for a page that works without waiting."
-msgstr "Le désactiver (appliquer la recette) exécute des scripts pendant le chargement : un peu moins de gain de vitesse, en échange d’une page qui fonctionne sans attendre."
+msgid "Enabling it (applying the recipe) runs scripts while the page loads: a little less speed gain, in exchange for a page that works without waiting."
+msgstr "L’activer (appliquer la recette) exécute des scripts pendant le chargement : un peu moins de gain de vitesse, en échange d’une page qui fonctionne sans attendre."
 
 msgid "The scripts below run as soon as the page opens: the elements found by the assistant (slideshow, animations, map…) display without waiting. They run on every page."
 msgstr "Les scripts ci-dessous s’exécutent dès l’ouverture de la page : les éléments trouvés par l’assistant (diaporama, animations, carte…) s’affichent sans attendre. Ils s’exécutent sur toutes les pages."
@@ -2503,8 +2503,8 @@ msgstr "Conservé des recettes retirées"
 msgid "Celeris no longer ships recipes for themes and plugins: the assistant above finds on the site itself what must run as soon as the page opens. What the recipes applied on this site added is kept as is, so that nothing changes on the site."
 msgstr "Celeris ne livre plus de recettes pour les thèmes et les extensions : l’assistant ci-dessus trouve sur le site lui-même ce qui doit s’exécuter dès l’ouverture de la page. Ce qu’ajoutaient les recettes appliquées sur ce site est conservé tel quel, pour que rien ne change sur le site."
 
-msgid "To do once: run the assistant with “Start from scratch” ticked, save its result as the recipe of the site and apply it (switch disabled), save, check your pages, then delete what is kept below."
-msgstr "À faire une fois : lancer l’assistant avec « Partir de zéro » coché, enregistrer son résultat comme recette du site et l’appliquer (interrupteur désactivé), enregistrer, vérifier vos pages, puis supprimer ce qui est conservé ci-dessous."
+msgid "To do once: run the assistant with “Start from scratch” ticked, save its result as the recipe of the site and apply it (switch enabled), save, check your pages, then delete what is kept below."
+msgstr "À faire une fois : lancer l’assistant avec « Partir de zéro » coché, enregistrer son résultat comme recette du site et l’appliquer (interrupteur activé), enregistrer, vérifier vos pages, puis supprimer ce qui est conservé ci-dessous."
 
 msgid "Removed recipes:"
 msgstr "Recettes retirées :"
