@@ -170,7 +170,8 @@ final class BrowserCache
 
 		// Accueil déjà en erreur avant l'écriture (maintenance, accès filtré par adresse IP, panne) :
 		// une erreur après l'écriture ne dirait rien des règles, le garde-fou ne s'applique pas.
-		$healthyBefore = $block !== '' && !self::breaksSite();
+		$before        = $block !== '' ? self::homeCodes() : [];
+		$healthyBefore = $before !== [] && !self::anyError($before);
 
 		if (!self::writeFile($file, $updated)) {
 			return 'not-writable';
@@ -180,19 +181,31 @@ final class BrowserCache
 		// Après toute écriture du bloc (service par Apache, cache navigateur seul : un hébergeur peut
 		// interdire les directives Header), l'accueil est demandé tout de suite ; en cas d'erreur,
 		// l'ancien .htaccess est remis et le réglage en cause désactivé.
-		if ($healthyBefore && self::breaksSite()) {
+		if ($healthyBefore && self::breaks($before, self::homeCodes())) {
 			if (!self::writeFile($file, $current)) {
 				file_put_contents($file, $current, LOCK_EX);
 			}
+			// Partie en cause : la plus exigeante présente dans le bloc (service par Apache, puis
+			// copies WebP, puis cache navigateur). Seul un réglage actif est désactivé : l'enregistrement
+			// des réglages réécrit aussitôt le bloc sans lui (Admin::onSettingsSaved), et le garde-fou
+			// passe à la partie suivante si le serveur refuse encore. Avant, la présence d'un RewriteCond
+			// (aussi dans les règles WebP) désactivait le service par Apache même inactif : le même bloc
+			// refusé était réécrit à chaque enregistrement.
 			$settings = Settings::get();
-			$serving  = str_contains($block, 'RewriteCond');
-			if ($serving) {
+			if (str_contains($block, 'CELERIS_HTTPS')) {
 				$settings['apache_direct'] = false;
+				$reason                    = 'apache';
+			} elseif (str_contains($block, 'T=image/webp')) {
+				$settings['image_webp_existing'] = false;
+				$reason                          = 'webp';
 			} else {
 				$settings['browser_cache'] = false;
+				$reason                    = 'browser';
 			}
+			$previous = get_transient(self::REVERTED_TRANSIENT);
+			$reasons  = array_values(array_unique(array_merge(is_string($previous) && $previous !== '' ? explode(',', $previous) : [], [$reason])));
+			set_transient(self::REVERTED_TRANSIENT, implode(',', $reasons), DAY_IN_SECONDS);
 			update_option(Settings::OPTION, $settings);
-			set_transient(self::REVERTED_TRANSIENT, $serving ? 'apache' : 'browser', DAY_IN_SECONDS);
 
 			return 'reverted';
 		}
@@ -249,6 +262,16 @@ final class BrowserCache
 	 */
 	private static function writeFile(string $file, string $content): bool
 	{
+		// Lien symbolique (configuration partagée d'un déploiement) : sa cible est modifiée,
+		// le lien n'est pas remplacé par un fichier ordinaire.
+		if (is_link($file)) {
+			$target = realpath($file);
+			if ($target === false) {
+				return false;
+			}
+			$file = $target;
+		}
+
 		$tmp = $file . '.celeris-' . bin2hex(random_bytes(8)) . '.tmp';
 
 		if (@file_put_contents($tmp, $content, LOCK_EX) !== strlen($content)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
@@ -261,6 +284,9 @@ final class BrowserCache
 			if ($mode !== false) {
 				@chmod($tmp, $mode & 0777); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}
+		} else {
+			// Nouveau fichier : jamais modifiable par tous (directives lues par Apache).
+			@chmod($tmp, Engine\PageCache::filePerms() & ~0022); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		}
 
 		if (@rename($tmp, $file)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
@@ -276,21 +302,58 @@ final class BrowserCache
 	public const REVERTED_TRANSIENT = 'celeris_htaccess_reverted';
 
 	/**
-	 * Le site ne répond plus normalement après l'écriture des règles : erreur 500 (directive
-	 * refusée) ou 403 (réécriture interdite, faute de FollowSymLinks). L'accueil est demandé
-	 * tel qu'un visiteur le demande (sans paramètre), pour passer par les règles de service,
-	 * puis avec un paramètre (page générée par WordPress).
+	 * Codes de réponse de l'accueil, demandé tel qu'un visiteur le demande (sans paramètre),
+	 * pour passer par les règles de service, puis avec un paramètre (page générée par
+	 * WordPress). 0 : site injoignable depuis lui-même.
+	 *
+	 * @return list<int>
 	 */
-	private static function breaksSite(): bool
+	private static function homeCodes(): array
 	{
+		$codes = [];
 		foreach ([home_url('/'), add_query_arg('celeris-htaccess-check', (string) time(), home_url('/'))] as $url) {
 			$response = wp_remote_get(
 				$url,
 				['timeout' => 15, 'redirection' => 0, 'sslverify' => Urls::verifyLocalSsl(), 'cookies' => [], 'headers' => ['Cache-Control' => 'no-cache']]
 			);
-			$code = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
-			// 503 : maintenance ou surcharge, jamais une règle refusée (500).
+			$codes[] = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
+		}
+
+		return $codes;
+	}
+
+	/**
+	 * Erreur due à une règle : 500 (directive refusée) ou 403 (réécriture interdite).
+	 * 503 : maintenance ou surcharge, jamais une règle refusée.
+	 *
+	 * @param list<int> $codes
+	 */
+	private static function anyError(array $codes): bool
+	{
+		foreach ($codes as $code) {
 			if (($code >= 500 && $code !== 503) || $code === 403) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Les règles écrites ont cassé l'accueil : erreur ci-dessus, ou accueil qui répondait 200 et
+	 * répond 404 (réécriture vers une copie introuvable, chemin mal interprété par le serveur).
+	 *
+	 * @param list<int> $before Codes avant l'écriture.
+	 * @param list<int> $after  Codes après l'écriture, dans le même ordre.
+	 */
+	private static function breaks(array $before, array $after): bool
+	{
+		if (self::anyError($after)) {
+			return true;
+		}
+
+		foreach ($after as $i => $code) {
+			if ($code === 404 && ($before[$i] ?? 0) === 200) {
 				return true;
 			}
 		}
@@ -362,7 +425,12 @@ final class BrowserCache
 	 */
 	public static function nginxRules(): string
 	{
-		$lines = ['# BEGIN Celeris : cache navigateur des fichiers statiques et images WebP'];
+		$lines = [
+			'# BEGIN Celeris : cache navigateur des fichiers statiques et images WebP',
+			'# À placer APRÈS les règles qui interdisent l\'accès à des dossiers (deny, internal) :',
+			'# nginx retient la première location par expression qui correspond, une location',
+			'# ci-dessous placée avant elles servirait les fichiers de ces dossiers.',
+		];
 
 		// Avant les autres règles des images : nginx retient la première expression qui correspond.
 		if (Optimizer\WebpCopies::rulesWanted()) {

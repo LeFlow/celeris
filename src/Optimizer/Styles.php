@@ -27,6 +27,9 @@ defined('ABSPATH') || exit;
  */
 final class Styles
 {
+	/** Attribut de balise : une valeur entre guillemets est lue d'un bloc, un « > » qu'elle contient ne ferme pas la balise. */
+	private const ATTRS = '(?:[^>"\']|"[^"]*"|\'[^\']*\')';
+
 	/**
 	 * Jeton aléatoire de la requête, placé dans les marqueurs posés par Celeris sur les balises
 	 * à remplacer. Les remplacements se font par expression régulière sur le HTML : un texte
@@ -111,7 +114,7 @@ final class Styles
 
 		// Copie normale pour les navigateurs sans JavaScript.
 		return (string) preg_replace_callback(
-			'#<link\b[^>]*\sdata-celeris-async="' . self::token() . ':([^"]*)"[^>]*>#i',
+			'#<link\b' . self::ATTRS . '*?\sdata-celeris-async="' . self::token() . ':([^"]*)"' . self::ATTRS . '*>#i',
 			static function (array $match): string {
 				$tag  = (string) preg_replace('#\sdata-celeris-async="[^"]*"#i', '', $match[0]);
 				$href = preg_match('#\shref=(["\'])(.*?)\1#i', $tag, $found) === 1 ? $found[2] : '';
@@ -220,7 +223,7 @@ final class Styles
 			// Feuille complète demandée seulement à la première interaction (réglage), sinon à la fin du chargement.
 			$deferFull = !empty($settings['rucss_defer_full']);
 			$html      = (string) preg_replace_callback(
-				'#<link\b[^>]*\sdata-celeris-used="' . self::token() . '-(\d+)"[^>]*>#i',
+				'#<link\b' . self::ATTRS . '*?\sdata-celeris-used="' . self::token() . '-(\d+)"' . self::ATTRS . '*>#i',
 				static function (array $match) use ($reduced, $deferFull): string {
 					$item = $reduced[$match[1]] ?? null;
 					if ($item === null) {
@@ -253,7 +256,7 @@ final class Styles
 
 		// Remplacement des balises marquées : le bloc <style> prend la place exacte du <link>, l'ordre des règles est conservé.
 		return (string) preg_replace_callback(
-			'#<link\b[^>]*\sdata-celeris-inline="' . self::token() . '-(\d+)"[^>]*>#i',
+			'#<link\b' . self::ATTRS . '*?\sdata-celeris-inline="' . self::token() . '-(\d+)"' . self::ATTRS . '*>#i',
 			static function (array $match) use ($inline): string {
 				$item = $inline[$match[1]] ?? null;
 				if ($item === null) {

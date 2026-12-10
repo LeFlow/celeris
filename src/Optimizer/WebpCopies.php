@@ -434,7 +434,11 @@ final class WebpCopies
 	}
 
 	/**
-	 * Règles nginx, à placer dans server { } avant les autres règles des images.
+	 * Règles nginx, à placer dans server { } après les interdictions d'accès (deny, internal)
+	 * et avant les autres règles des images.
+	 *
+	 * Location limitée aux dossiers convertis (racine d'uploads, année/mois) : un sous-dossier
+	 * protégé d'uploads (fichiers privés d'une boutique…) n'est jamais concerné.
 	 *
 	 * @return list<string>
 	 */
@@ -446,7 +450,8 @@ final class WebpCopies
 			'# nginx servait toujours le JPEG.',
 			'set $celeris_webp "";',
 			'if ($http_accept ~* "image/webp") { set $celeris_webp "' . self::SUFFIX . '"; }',
-			'location ~* ^' . str_replace(['"', ';', '{', '}', ' '], '', preg_quote(self::uploadsPath(), '')) . '.+\.jpe?g$ {',
+			// Expression entre guillemets : ses accolades ({4}) ouvriraient sinon un bloc.
+			'location ~* "^' . str_replace(['"', ';', '{', '}', ' '], '', preg_quote(self::uploadsPath(), '')) . '(?:[0-9]{4}/[0-9]{2}/)?[^/]+\.jpe?g$" {',
 			"\t# Vary: Accept indispensable : un cache intermédiaire ne doit pas servir le WebP à tous.",
 			"\t# Cet add_header masque, pour ces seules images, ceux des blocs server et http : y",
 			"\t# recopier au besoin les en-têtes de sécurité (HSTS…).",

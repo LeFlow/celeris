@@ -82,7 +82,7 @@ final class Filesystem
 	{
 		$dir = rtrim($dir, '/\\');
 		if (is_dir($dir) && !is_file($dir . '/index.php') && self::isManagedPath($dir . '/')) {
-			@file_put_contents($dir . '/index.php', "<?php\n// Silence.\n"); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			Engine\PageCache::writeSilence($dir . '/index.php');
 		}
 	}
 

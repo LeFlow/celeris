@@ -66,6 +66,12 @@ final class ApacheServe
 		$cacheDir  = untrailingslashit(str_replace('\\', '/', Config::cacheDir()));
 		$cacheUrl  = Nginx::cacheUrlPath();
 		$file      = '%{HTTP_HOST}%{REQUEST_URI}index%{ENV:CELERIS_HTTPS}%{ENV:CELERIS_MOBILE}.html';
+		// « % » ou « $ » dans un chemin (dossier « mon%20site », « $1 ») : mod_rewrite les lirait
+		// comme des références (%1, $1) et réécrirait vers un autre fichier, toutes les pages en
+		// cache répondant 404. Pas de règles de service : les pages restent servies par PHP.
+		if (strpbrk($cacheDir . $cacheUrl, '%$') !== false) {
+			return [];
+		}
 		$cookies   = self::cookiePattern((string) ($config['rejected_cookies_regex'] ?? ''));
 		$conditions = [
 			"\tRewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$",

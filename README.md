@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.68.0
+- **Version :** 1.69.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,17 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.69.0
+
+- Audit de sécurité indépendant de la 1.68.0 (quatre relectures séparées : moteur, administration, règles serveur, optimisations), constats vérifiés puis corrigés :
+- Variantes d'adresse des archives : la règle `non-canonical` (adresse nettoyée par WordPress, même contenu) s'applique aussi aux catégories, étiquettes, taxonomies et auteurs, comparés à `get_term_link()` / `get_author_posts_url()`, numéro de page retiré (`PageCache::canonicalUrl()`). Avant, `/category/x-/`, `/category/x~~/`… avaient chacune leur copie : disque rempli par un visiteur, contenu retiré encore lisible, exclusions contournées. Vérifié sur le site de test : variantes en `MISS non-canonical`, archive et page d'auteur réelles en cache.
+- nginx : bloc du cache navigateur précédé d'une consigne (après les règles `deny`/`internal` : nginx retient la première location par expression qui correspond, et un bloc placé avant servait les fichiers d'un dossier interdit) ; location WebP limitée à la racine d'uploads et aux dossiers année/mois, expression entre guillemets ; règle des fichiers de travail du cache étendue aux noms en `.php` de la 1.67.0. Vérifié sur une instance nginx 1.30 isolée : WebP servi pour `uploads/2026/12/`, JPEG pour un autre sous-dossier, 403 pour un dossier interdit déclaré avant et pour un fichier de travail.
+- Service par Apache : aucune règle si le chemin du cache contient `%` ou `$` (lus par mod_rewrite comme des références `%1`/`$1` : réécriture vers un autre fichier, toutes les pages en 404).
+- Garde-fou du `.htaccess` : codes de l'accueil relevés avant et après l'écriture ; un passage de 200 à 404 compte comme une panne. Réglage désactivé selon la partie présente (service par Apache, sinon images WebP, sinon cache navigateur) : avant, tout `RewriteCond` (aussi dans les règles WebP) désactivait le service par Apache même inactif, et le même bloc refusé était réécrit à chaque enregistrement. Messages par réglage (transitoire en liste). Logique vérifiée par essai des cas ; non essayé sur un hébergeur qui refuse des directives.
+- Désinstallation : copies WebP supprimées (`WebpCopies::deleteAll()`).
+- Insertions dans l'en-tête (chargeur du retardement, fonds, polices d'icônes, rendu différé, préchargement des fonds LCP) avant la vraie balise `</head>`, hors scripts, styles et commentaires (`Optimizer\Html::headEnd()`) : un `</head>` écrit dans un JSON-LD ne coupe plus le script. Remplacement des balises marquées (feuilles intégrées, chargées plus tard, CSS utile ; iframes YouTube ; scripts en ligne différés) avec des valeurs d'attributs lues entre guillemets : un `>` dans un attribut ne coupe plus la balise. Vérifié par essais isolés et sur les deux sites locaux (chargeur dans l'en-tête, feuilles intégrées, aucun marqueur restant).
+- Fichiers `index.php` des dossiers et `.htaccess` nouveau créés sans écriture pour le groupe et les autres (`PageCache::writeSilence()`) ; `.htaccess` en lien symbolique : la cible est modifiée.
 
 ### 1.68.0
 

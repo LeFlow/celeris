@@ -19,7 +19,7 @@ defined('ABSPATH') || exit;
 final class YouTube
 {
 	/** Iframe YouTube (www.youtube.com ou youtube-nocookie.com) et son identifiant de vidéo. */
-	private const IFRAME_REGEX = '#<iframe\b[^>]*?\bsrc=(["\'])((?:https?:)?//(?:www\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{11})[^"\']*)\1[^>]*>\s*</iframe>#i';
+	private const IFRAME_REGEX = '#<iframe\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\bsrc=(["\'])((?:https?:)?//(?:www\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{11})[^"\']*)\1(?:[^>"\']|"[^"]*"|\'[^\']*\')*>\s*</iframe>#i';
 
 	/**
 	 * @param array<string, mixed> $settings

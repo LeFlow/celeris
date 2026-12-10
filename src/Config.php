@@ -283,7 +283,7 @@ final class Config
 
 		// Empêche le listage du dossier sur les serveurs qui l'autorisent.
 		if (!is_file($dir . 'index.php')) {
-			file_put_contents($dir . 'index.php', "<?php\n// Silence.\n");
+			Engine\PageCache::writeSilence($dir . 'index.php');
 		}
 
 		$content = "<?php\n"

@@ -84,6 +84,32 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.69.0
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Corrections d'un audit de sécurité indépendant : aucun réglage à changer.
+
+### Ce qui change
+
+- **Variantes d'adresse des archives** (`/category/nom-/`, `/category/nom~~/`…) : WordPress affiche la même archive, mais Celeris n'en garde plus de copie, comme pour les articles et les pages. Un visiteur ne peut plus remplir le disque, ni lire sur une variante un article déjà retiré.
+- **nginx, blocs « cache navigateur » et « images WebP »** : consigne de placement après les règles qui interdisent l'accès à un dossier, et règle WebP limitée aux dossiers que Celeris convertit. Sous nginx, **recopier les deux blocs** (écran Outils) : Celeris signale que les règles en place sont anciennes.
+- **Apache, « Servir les pages par Apache »** : refusé si le chemin du site contient `%` ou `$` (pages servies par PHP, comme avant), et le garde-fou revient aussi en arrière si l'accueil passe de « trouvé » à « introuvable ».
+- **Garde-fou du `.htaccess`** : si l'hébergeur refuse les règles, il désactive le réglage en cause (service par Apache, puis images WebP, puis cache navigateur) au lieu de toujours viser le service par Apache.
+- **Désinstallation** : les copies WebP des images sont supprimées.
+- Petites protections du HTML : les scripts et styles ajoutés par Celeris vont avant la vraie fin de l'en-tête de la page, et une valeur d'attribut contenant `>` ne coupe plus une balise remplacée.
+- Fichiers `index.php` des dossiers et `.htaccess` créés avec des droits fixés ; un `.htaccess` en lien symbolique reste un lien.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.68.0
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

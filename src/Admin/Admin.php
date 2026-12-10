@@ -512,12 +512,17 @@ final class Admin
 		}
 
 		$reverted = get_transient(\Celeris\BrowserCache::REVERTED_TRANSIENT);
-		if ($reverted === 'browser') {
+		$reverted = is_string($reverted) && $reverted !== '' ? explode(',', $reverted) : [];
+		if (in_array('browser', $reverted, true)) {
 			self::notice('error', __('Celeris: this server refused the browser cache rules (error 500). The previous .htaccess file has been restored at once and the option has been disabled.', 'celeris-cache'));
-		} elseif ($reverted) {
+		}
+		if (in_array('webp', $reverted, true)) {
+			self::notice('error', __('Celeris: this server refused the rules that send the WebP copies of the images (error). The previous .htaccess file has been restored at once and the option “Existing images in WebP” has been disabled.', 'celeris-cache'));
+		}
+		if (in_array('apache', $reverted, true)) {
 			self::notice(
 				'error',
-				__('Celeris: this server refused the rules that serve cached pages with Apache (error 500). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before.', 'celeris-cache')
+				__('Celeris: this server refused the rules that serve cached pages with Apache (error 500, or pages not found). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before.', 'celeris-cache')
 			);
 		}
 

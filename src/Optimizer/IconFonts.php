@@ -89,10 +89,7 @@ final class IconFonts
 			}
 		}
 		if ($override !== '') {
-			$head = stripos($html, '</head>');
-			if ($head !== false) {
-				$html = substr_replace($html, '<style id="celeris-icon-fonts">' . $override . '</style>', $head, 0);
-			}
+			$html = Html::beforeHeadEnd($html, '<style id="celeris-icon-fonts">' . $override . '</style>') ?? $html;
 		}
 
 		return $html;

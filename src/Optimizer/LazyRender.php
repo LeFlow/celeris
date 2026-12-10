@@ -112,11 +112,11 @@ final class LazyRender
 
 		$html = $processor->get_updated_html();
 		$css  = '<style id="celeris-lazy-render">[' . self::ATTRIBUTE . '="lazy"]{content-visibility:auto;contain-intrinsic-size:auto 600px}</style>';
-		$head = stripos($html, '</head>');
-		if ($head === false) {
+		$withCss = Html::beforeHeadEnd($html, $css);
+		if ($withCss === null) {
 			return $html;
 		}
-		$html = substr_replace($html, $css, $head, 0);
+		$html = $withCss;
 
 		$body = strripos($html, '</body>');
 

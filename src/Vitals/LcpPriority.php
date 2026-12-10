@@ -184,7 +184,7 @@ final class LcpPriority
 	 */
 	public static function preloadBackgrounds(string $html, array $sources): string
 	{
-		$head = stripos($html, '</head>');
+		$head = \Celeris\Optimizer\Html::headEnd($html);
 		if ($sources === [] || $head === false) {
 			return $html;
 		}

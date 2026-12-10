@@ -512,6 +512,26 @@ final class PageCache
 	}
 
 	/**
+	 * Adresse réelle du contenu ou de l'archive affichés (null si elle est inconnue) :
+	 * sert à reconnaître une variante de cette adresse.
+	 */
+	private function canonicalUrl(): ?string
+	{
+		if (function_exists('is_singular') && is_singular()) {
+			$url = function_exists('wp_get_canonical_url') ? wp_get_canonical_url() : false;
+		} elseif (function_exists('is_category') && (is_category() || is_tag() || is_tax())) {
+			$term = get_queried_object();
+			$url  = $term instanceof \WP_Term ? get_term_link($term) : false;
+		} elseif (function_exists('is_author') && is_author()) {
+			$url = get_author_posts_url((int) get_queried_object_id());
+		} else {
+			$url = false;
+		}
+
+		return is_string($url) && $url !== '' ? $url : null;
+	}
+
+	/**
 	 * Deux chemins désignent les mêmes noms une fois nettoyés comme WordPress nettoie un nom
 	 * demandé (casse, ponctuation, tirets en trop) : segment par segment.
 	 */
@@ -779,10 +799,15 @@ final class PageCache
 		// sa propre copie, que le vidage de l'adresse réelle ne retirerait pas (contenu retiré encore
 		// lisible, disque rempli par un visiteur). Une adresse réelle choisie par le site (autre page)
 		// n'est pas une variante : la page reste mise en cache.
-		if (function_exists('is_singular') && is_singular() && function_exists('wp_get_canonical_url')) {
-			$canonical = wp_get_canonical_url();
+		// Même règle pour les archives (catégories, étiquettes, taxonomies, auteurs), comparées à
+		// l'adresse du terme ou de l'auteur, numéro de page retiré (« /category/x-/page/2/ »).
+		$canonical = $this->canonicalUrl();
+		if ($canonical !== null) {
 			$requested = $this->request->path();
-			if (is_string($canonical) && $requested !== null) {
+			if ($requested !== null && !(function_exists('is_singular') && is_singular())) {
+				$requested = (string) preg_replace('#/page/\d+/?$#', '/', $requested);
+			}
+			if ($requested !== null) {
 				$canonicalPath = rawurldecode((string) wp_parse_url($canonical, PHP_URL_PATH));
 				if (rtrim($canonicalPath, '/') !== rtrim($requested, '/') && self::sameSlugs($canonicalPath, $requested)) {
 					return 'non-canonical';
@@ -1361,11 +1386,22 @@ final class PageCache
 			// Dossier du cache : jamais listé par un serveur qui affiche le contenu des dossiers
 			// (adresses en cache, fichiers de travail .headers.php, .nonces.php, .noindex.html.php).
 			if (str_contains(str_replace('\\', '/', $created), '/cache/celeris/') && !is_file($created . '/index.php')) {
-				@file_put_contents($created . '/index.php', "<?php\n// Silence.\n"); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				self::writeSilence($created . '/index.php');
 			}
 		}
 
 		return true;
+	}
+
+	/**
+	 * Fichier index.php vide (dossier non listable), droits fixés : avec un masque de PHP à 0000,
+	 * il serait sinon modifiable par tous (code PHP exécuté par le serveur).
+	 */
+	public static function writeSilence(string $file): void
+	{
+		if (@file_put_contents($file, "<?php\n// Silence.\n") !== false) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			@chmod($file, self::filePerms() & ~0022); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
 	}
 
 	/**

@@ -1217,7 +1217,7 @@ final class Page
 					</div>
 				</li>
 				<li>
-					<?php esc_html_e('Browser cache of static files (if enabled in the Cache section): add this block inside the server { } block too.', 'celeris-cache'); ?>
+					<?php esc_html_e('Browser cache of static files (if enabled in the Cache section): add this block inside the server { } block too, after any rule that denies access to a folder (deny, internal): otherwise its files would be served.', 'celeris-cache'); ?>
 					<div class="cel-code">
 						<pre data-copy-source="nginx-browser-cache"><?php echo esc_html(BrowserCache::nginxRules()); ?></pre>
 						<button type="button" class="button button-small" data-action="copy" data-copy="nginx-browser-cache"><span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'celeris-cache'); ?></button>

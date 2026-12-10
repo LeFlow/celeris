@@ -241,11 +241,11 @@ final class Backgrounds
 			. 'addEventListener("beforeprint",all)})();'
 			. '</script>';
 
-		$position = stripos($html, '</head>');
-		if ($position === false) {
+		$withHead = Html::beforeHeadEnd($html, $head);
+		if ($withHead === null) {
 			return $html;
 		}
-		$html = substr_replace($html, $head, $position, 0);
+		$html = $withHead;
 
 		$position = strripos($html, '</body>');
 

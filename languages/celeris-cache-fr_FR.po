@@ -1659,8 +1659,8 @@ msgstr "Règles à copier au début du fichier .htaccess"
 msgid "Block to add in the server { } block of the nginx configuration"
 msgstr "Bloc à ajouter dans le bloc server { } de la configuration nginx"
 
-msgid "Browser cache of static files (if enabled in the Cache section): add this block inside the server { } block too."
-msgstr "Cache navigateur des fichiers statiques (s’il est activé dans la section Cache) : ajoutez aussi ce bloc dans le bloc server { }."
+msgid "Browser cache of static files (if enabled in the Cache section): add this block inside the server { } block too, after any rule that denies access to a folder (deny, internal): otherwise its files would be served."
+msgstr "Cache navigateur des fichiers statiques (s’il est activé dans la section Cache) : ajoutez aussi ce bloc dans le bloc server { }, après toute règle qui interdit l’accès à un dossier (deny, internal) : sinon les fichiers de ce dossier seraient servis."
 
 msgid "Browser caching (always applied by WP Rocket)"
 msgstr "Cache navigateur (toujours appliqué par WP Rocket)"
@@ -2575,8 +2575,8 @@ msgstr "Apache envoie lui-même la copie en cache d’une page, sans démarrer P
 msgid "Cached pages are served by PHP (file advanced-cache.php), as usual: slightly slower server response."
 msgstr "Les pages en cache sont servies par PHP (fichier advanced-cache.php), comme d’habitude : réponse du serveur un peu plus lente."
 
-msgid "Celeris: this server refused the rules that serve cached pages with Apache (error 500). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before."
-msgstr "Celeris : ce serveur a refusé les règles qui servent les pages en cache par Apache (erreur 500). L’ancien fichier .htaccess a été remis aussitôt et le réglage désactivé ; les pages en cache sont servies par PHP, comme avant."
+msgid "Celeris: this server refused the rules that serve cached pages with Apache (error 500, or pages not found). The previous .htaccess file has been restored at once and the option has been disabled; cached pages are served by PHP as before."
+msgstr "Celeris : ce serveur a refusé les règles qui servent les pages en cache par Apache (erreur 500, ou pages introuvables). L’ancien fichier .htaccess a été remis aussitôt et le réglage désactivé ; les pages en cache sont servies par PHP, comme avant."
 
 # Diagnostic : chemin de réponse et environnement serveur
 
@@ -3089,3 +3089,6 @@ msgstr "En-têtes de sécurité absents des pages servies par Apache ou nginx"
 
 msgid "Some pages send security headers from PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), which Apache or nginx cannot send. Enable “Keep security headers with Apache or nginx” (Cache section), or declare these headers in the server configuration."
 msgstr "Des pages envoient des en-têtes de sécurité depuis PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), qu’Apache ou nginx ne peuvent pas renvoyer. Activez « Garder les en-têtes de sécurité avec Apache ou nginx » (section Cache), ou déclarez ces en-têtes dans la configuration du serveur."
+
+msgid "Celeris: this server refused the rules that send the WebP copies of the images (error). The previous .htaccess file has been restored at once and the option “Existing images in WebP” has been disabled."
+msgstr "Celeris : ce serveur a refusé les règles qui envoient les copies WebP des images (erreur). L’ancien fichier .htaccess a été remis aussitôt et le réglage « Images existantes en WebP » désactivé."

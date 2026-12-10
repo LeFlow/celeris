@@ -83,3 +83,8 @@ foreach (['celeris_probe_', 'celeris_rucss_js_', 'celeris_gf_', 'celeris_gff_'] 
 		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($celerisKind . $celerisPrefix) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 }
+
+// Copies WebP des images (« image.jpg.webp ») : sans Celeris pour les tenir à jour, une règle
+// serveur restée en place servirait l'ancienne version d'une image remplacée sous le même nom.
+require_once __DIR__ . '/src/Optimizer/WebpCopies.php';
+\Celeris\Optimizer\WebpCopies::deleteAll();

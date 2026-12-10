@@ -474,7 +474,7 @@ final class Scripts
 		// Commentaires et zones de texte reconnus en premier et laissés tels quels : un « <script »
 		// écrit dedans n'est jamais pris pour une balise (il absorberait la suite de la page).
 		return (string) preg_replace_callback(
-			'#<!--.*?(?:-->|\z)|<textarea\b.*?(?:</textarea\s*>|\z)|<script\b([^>]*)>(.*?)</script>#is',
+			'#<!--.*?(?:-->|\z)|<textarea\b.*?(?:</textarea\s*>|\z)|<script\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>(.*?)</script>#is',
 			static function (array $match) use ($jqueryDelayed): string {
 				if (!isset($match[2])) {
 					return $match[0];
@@ -583,9 +583,7 @@ final class Scripts
 			$loader
 		);
 
-		$position = stripos($html, '</head>');
-
-		return $position === false ? $tag . $html : substr_replace($html, $tag, $position, 0);
+		return Html::beforeHeadEnd($html, $tag) ?? $tag . $html;
 	}
 
 	/**
