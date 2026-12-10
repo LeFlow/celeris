@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.3
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Suite de l'audit de sécurité de la 1.68.0 (constat F-04). Ne concerne que la mesure des Core Web Vitals chez les visiteurs (désactivée par défaut).
+
+### Ce qui change
+
+- **Une même page compte une seule fois**, quelle que soit la forme de son adresse (`/page/`, `/page`, `//page/`) : le quota de 500 mesures par page et par jour ne se contourne plus, et le rapport ne sépare plus ces formes. Les mesures déjà enregistrées sont regroupées à la mise à jour.
+- **60 mesures au plus par adresse IP et par tranche de 10 minutes** : un seul poste ne peut plus remplir le quota du jour (5 000 mesures), ni imposer à une page son image principale. L'adresse IP n'est pas enregistrée : seule une empreinte irréversible sert de compteur, effacée au bout de 10 minutes. Le texte proposé pour la politique de confidentialité le mentionne : **le mettre à jour** dans la politique du site si elle reprend ce texte.
+- Derrière un proxy qui ne transmet pas l'adresse des visiteurs, toutes les visites semblent venir d'une même adresse : 60 mesures par 10 minutes font environ 8 600 par jour, plus que le quota du jour, la limite ne coupe donc qu'un pic. Réglable par le filtre `celeris_vitals_address_limit` (0 : sans limite).
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur GTmetrix ou Lighthouse. Rapport des Core Web Vitals : pages regroupées sous une seule ligne quand des formes différentes de leur adresse avaient été mesurées.
+
+---
+
 ## 1.70.2
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

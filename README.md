@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.2
+- **Version :** 1.70.3
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,10 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.3
+
+- Audit de sécurité de la 1.68.0, suite (F-04 : mesures des visiteurs falsifiables). Marque de page `Store::pathHash()` : chemin normalisé (`Request::normalizePath()`, caractères décodés, barres doublées retirées) sans barre finale, utilisée pour le quota par page, l'enregistrement et les images LCP ; chemin enregistré sans barres doublées ; schéma 2 de la table, marques des mesures existantes recalculées (`MD5(TRIM(TRAILING '/' FROM path))`). Limite par adresse IP (`Beacon::withinAddressLimit()`, 60 mesures par 10 minutes, filtre `celeris_vitals_address_limit`) : compteur transitoire nommé par une empreinte HMAC de l'adresse (clé du site), jamais l'adresse elle-même ; transitoires retirés à la désinstallation. Revient sur l'examen de la 1.66.0 (« une limite par adresse IP couperait les vraies mesures derrière un proxy ») : 60 par 10 minutes dépassent le quota du jour, seule une pointe est coupée. Texte de la politique de confidentialité complété. Vérifié sur le site de test : 5 formes de l'accueil avec une limite de 3 → 3 mesures, une seule marque ; 8 envois d'une même adresse avec une limite de 5 → 5 mesures, une autre adresse acceptée ensuite ; mesures et compteurs d'essai supprimés ; schéma passé de 1 à 2.
 
 ### 1.70.2
 
@@ -1053,7 +1057,7 @@ Durcissements issus des constats informatifs de l'audit du 9 décembre 2026 :
 ### 1.2.0
 
 - Jetons de sécurité : Celeris repère les jetons (nonces) créés pour les visiteurs anonymes et réellement écrits dans la page (formulaires, API REST, panier…). Ces pages sont régénérées au plus tard toutes les 10 h, même si la durée de vie réglée est plus longue ou illimitée ; les autres gardent la durée réglée, qui peut donc être allongée sans risque. Le diagnostic indique les jetons trouvés.
-- Core Web Vitals (section dédiée, désactivée par défaut) : un petit script mesure le LCP, l'INP et le CLS des visiteurs non connectés et les envoie au site lui-même (ni cookie, ni adresse IP, ni identifiant, aucun service externe ; 5 000 mesures par jour au plus, conservées 28 jours). Le tableau de bord affiche le 75e centile, comme Google, par appareil et pour les pages les plus visitées. Texte proposé pour la politique de confidentialité.
+- Core Web Vitals (section dédiée, désactivée par défaut) : un petit script mesure le LCP, l'INP et le CLS des visiteurs non connectés et les envoie au site lui-même (ni cookie, ni adresse IP enregistrée, ni identifiant, aucun service externe ; 5 000 mesures par jour au plus, 500 par page, 60 par adresse IP et par 10 minutes, compteur nommé par une empreinte de l'adresse ; conservées 28 jours). Le tableau de bord affiche le 75e centile, comme Google, par appareil et pour les pages les plus visitées. Texte proposé pour la politique de confidentialité.
 - Priorité à l'image principale : l'image observée comme élément LCP dans au moins la moitié des visites d'une page (5 minimum) est chargée en premier : `fetchpriority="high"` sans chargement différé pour une balise image, préchargement depuis le `<head>` pour une image de fond (sauf si le thème la précharge déjà).
 
 ### 1.1.0

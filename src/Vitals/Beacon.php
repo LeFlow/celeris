@@ -128,11 +128,37 @@ final class Beacon
 		$sample = is_array($data) ? self::sample($data) : null;
 
 		$key = is_array($data) && is_string($data['k'] ?? null) ? $data['k'] : '';
-		if ($sample !== null && (($key !== '' && hash_equals(self::pathKey($sample['path']), $key)) || self::knownPath($sample['path']))) {
+		if ($sample !== null && (($key !== '' && hash_equals(self::pathKey($sample['path']), $key)) || self::knownPath($sample['path'])) && self::withinAddressLimit()) {
 			Store::add($sample);
 		}
 
 		return new \WP_REST_Response(null, 204);
+	}
+
+	/**
+	 * Limite des mesures reçues d'une même adresse IP (60 par tranche de 10 minutes par défaut) :
+	 * un seul poste ne peut plus remplir le quota du jour, ni imposer l'image principale d'une page.
+	 * L'adresse n'est jamais enregistrée : seule son empreinte (clé secrète du site) sert de nom à un
+	 * compteur temporaire, effacé au bout de 10 minutes. Derrière un proxy qui ne transmet pas
+	 * l'adresse des visiteurs, toutes les visites semblent venir de la même adresse : filtre
+	 * « celeris_vitals_address_limit » (0 : sans limite).
+	 */
+	private static function withinAddressLimit(): bool
+	{
+		$limit   = (int) apply_filters('celeris_vitals_address_limit', 60);
+		$address = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- jamais affichée ni enregistrée, seulement son empreinte.
+		if ($limit <= 0 || $address === '') {
+			return true;
+		}
+
+		$key   = 'celeris_vb_' . substr(hash_hmac('sha256', $address, wp_salt('nonce')), 0, 24);
+		$count = (int) get_transient($key);
+		if ($count >= $limit) {
+			return false;
+		}
+		set_transient($key, $count + 1, 10 * MINUTE_IN_SECONDS);
+
+		return true;
 	}
 
 	/**
@@ -195,6 +221,13 @@ final class Beacon
 		if ($lcp === null || $lcp === 0) {
 			return null;
 		}
+
+		// Forme normalisée (barres doublées retirées) : les variantes d'un chemin comptent ensemble.
+		$normalized = \Celeris\Engine\Request::normalizePath($path);
+		if ($normalized === null) {
+			return null;
+		}
+		$path = (string) preg_replace('#/{2,}#', '/', $path);
 
 		return [
 			'path'    => $path,
@@ -341,7 +374,7 @@ final class Beacon
 
 		wp_add_privacy_policy_content(
 			'Celeris Cache',
-			'<p>' . esc_html__('To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party. Measurements are deleted after 28 days.', 'celeris-cache') . '</p>'
+			'<p>' . esc_html__('To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party: to limit abuse, only an irreversible fingerprint of the IP address is kept for 10 minutes, to count the measurements sent. Measurements are deleted after 28 days.', 'celeris-cache') . '</p>'
 		);
 	}
 }

@@ -34,7 +34,7 @@ final class Store
 
 	private const SCHEMA_OPTION = 'celeris_vitals_schema';
 
-	private const SCHEMA_VERSION = '1';
+	private const SCHEMA_VERSION = '2';
 
 	/** Ancien compteur quotidien (jusqu'à 1.21.1), seulement supprimé. */
 	private const QUOTA_OPTION = 'celeris_vitals_quota';
@@ -92,7 +92,25 @@ final class Store
 			) {$charset};"
 		);
 
+		// Version 1 : marque de page calculée sur le chemin brut (« /page/ » et « /page » comptées à part).
+		if (get_option(self::SCHEMA_OPTION) === '1') {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
+			$wpdb->query("UPDATE {$table} SET path_hash = MD5(TRIM(TRAILING '/' FROM path))");
+		}
+
 		update_option(self::SCHEMA_OPTION, self::SCHEMA_VERSION, false);
+	}
+
+	/**
+	 * Marque d'une page : chemin normalisé (barres doublées, caractères encodés), sans barre
+	 * finale. Toutes les formes d'une même adresse comptent ensemble, quota du jour compris :
+	 * « /page », « /page/ » ou « //page// » ne permettent plus d'envoyer 500 mesures chacune.
+	 */
+	public static function pathHash(string $path): string
+	{
+		$normalized = \Celeris\Engine\Request::normalizePath($path);
+
+		return md5(rtrim($normalized ?? $path, '/'));
 	}
 
 	/**
@@ -121,7 +139,7 @@ final class Store
 		 *
 		 * @param int $limit
 		 */
-		if (self::countPathDay(md5($sample['path']), $today) >= (int) apply_filters('celeris_vitals_path_daily_limit', self::PATH_DAILY_LIMIT)) {
+		if (self::countPathDay(self::pathHash($sample['path']), $today) >= (int) apply_filters('celeris_vitals_path_daily_limit', self::PATH_DAILY_LIMIT)) {
 			return false;
 		}
 
@@ -129,7 +147,7 @@ final class Store
 			self::table(),
 			[
 				'day'       => $today,
-				'path_hash' => md5($sample['path']),
+				'path_hash' => self::pathHash($sample['path']),
 				'path'      => $sample['path'],
 				'device'    => $sample['device'],
 				'lcp'       => $sample['lcp'],
@@ -305,7 +323,7 @@ final class Store
 			return [];
 		}
 
-		$hash = md5($path);
+		$hash = self::pathHash($path);
 
 		return self::lcpSourcesFor([$hash])[$hash] ?? [];
 	}
