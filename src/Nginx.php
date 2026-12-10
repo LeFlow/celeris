@@ -98,10 +98,18 @@ final class Nginx
 					'if ($celeris_bypass) { set $celeris_file "/celeris-cache-bypass"; }',
 					'# Pages servies par nginx, comme par PHP : jamais gardées sans revalidation',
 					'# (« expires epoch » envoie Cache-Control: no-cache). Sans add_header : un add_header ici',
-					'# masquerait ceux du bloc http (HSTS, CSP… posés par l\'hébergeur).',
-					'set $celeris_expires off;',
-					'if (-f $document_root$celeris_file) { set $celeris_expires epoch; }',
-					'expires $celeris_expires;',
+					'# masquerait ceux du bloc http (HSTS, CSP… posés par l\'hébergeur). Directive « expires »',
+					'# dans location / (extrait suivant) : le bloc du cache navigateur a la sienne dans server { }.',
+					'set $celeris_page_expires off;',
+				],
+				// Fichiers statiques servis par location / : sa directive « expires » remplace celle du
+				// bloc du cache navigateur, elle reprend donc ses durées.
+				BrowserCache::isEnabled() ? BrowserCache::nginxTypeLines('$celeris_page_expires') : [],
+				[
+					'if (-f $document_root$celeris_file) { set $celeris_page_expires epoch; }',
+				],
+				self::varyLines($config),
+				[
 					'# Facultatif : envoie la version .gz pré-compressée. À décommenter seulement si',
 					'# « nginx -V » mentionne --with-http_gzip_static_module (sinon nginx refuse de démarrer).',
 					'# gzip_static on;',
@@ -124,19 +132,48 @@ final class Nginx
 			return ['set $celeris_mobile "";'];
 		}
 
+		// Même règle que Engine\Request::isMobile() : l'en-tête Sec-CH-UA-Mobile, s'il a une valeur,
+		// décide seul (« ?1 » mobile, toute autre valeur ordinateur), comme dans les règles Apache.
 		return [
 			'set $celeris_mobile "";',
 			'if ($http_user_agent ~ "(Mobile|Android|Silk/|Kindle|BlackBerry|Opera Mini|Opera Mobi)") { set $celeris_mobile "-mobile"; }',
+			'if ($http_sec_ch_ua_mobile != "") { set $celeris_mobile ""; }',
 			'if ($http_sec_ch_ua_mobile = "?1") { set $celeris_mobile "-mobile"; }',
-			'if ($http_sec_ch_ua_mobile = "?0") { set $celeris_mobile ""; }',
 		];
 	}
 
 	/**
-	 * Directive try_files à utiliser dans location / { }.
+	 * Version mobile séparée : PHP et Apache annoncent « Vary: User-Agent, Sec-CH-UA-Mobile »
+	 * pour qu'un proxy ou un CDN garde une copie par appareil. Sous nginx, seul add_header peut
+	 * l'envoyer, et un add_header dans server { } masque ceux du bloc http (HSTS…) quand server { }
+	 * n'en a aucun : la ligne reste à activer par l'administrateur. La variable n'est remplie que
+	 * pour une page servie depuis le cache (valeur vide : aucun en-tête ajouté).
+	 *
+	 * @param array<string, mixed> $config
+	 * @return list<string>
+	 */
+	private static function varyLines(array $config): array
+	{
+		if (empty($config['mobile_separate'])) {
+			return [];
+		}
+
+		return [
+			'# Version mobile séparée, avec un proxy ou un CDN devant le site : pour qu\'il garde une copie',
+			'# par appareil, décommenter la ligne « add_header » ci-dessous. Si server { } ne contient aucun',
+			'# autre add_header, y recopier aussi ceux du bloc http (HSTS, CSP…) : nginx ne les hérite plus.',
+			'set $celeris_vary "";',
+			'if (-f $document_root$celeris_file) { set $celeris_vary "User-Agent, Sec-CH-UA-Mobile"; }',
+			'# add_header Vary $celeris_vary;',
+		];
+	}
+
+	/**
+	 * Directives à utiliser dans location / { } : try_files et durée de cache des pages servies.
 	 */
 	public static function locationSnippet(): string
 	{
-		return 'try_files $celeris_file $uri $uri/ ' . untrailingslashit(Config::homePath()) . '/index.php?$args;';
+		return 'try_files $celeris_file $uri $uri/ ' . untrailingslashit(Config::homePath()) . '/index.php?$args;' . "\n"
+			. 'expires $celeris_page_expires;';
 	}
 }

@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.7
+- **Version :** 1.70.8
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -82,7 +82,7 @@ Le nettoyage de la base **supprime définitivement** : faire une sauvegarde avan
 Sans configuration particulière, les pages en cache sont servies par PHP (déjà très rapide). Pour qu'nginx les serve directement, **Celeris › Outils** fournit deux extraits à copier, propres au site (chemins, cookies exclus) :
 
 1. un bloc à ajouter dans `server { }` ;
-2. la directive `try_files` à utiliser dans `location / { }` ;
+2. les deux lignes à utiliser dans `location / { }` (`try_files`, et `expires` pour la durée de cache des pages servies, à la place de toute autre directive `expires` de cette location) ;
 3. le bloc du cache navigateur des fichiers statiques (directive `expires`, qui conserve les en-têtes définis au niveau du serveur, contrairement à `add_header`).
 
 Tester avec `nginx -t`, recharger nginx, puis vérifier une page avec la section **Diagnostic**. Les extraits dépendent des cookies exclus : les mettre à jour sur le serveur après avoir modifié ce réglage.
@@ -315,6 +315,13 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.8
+
+- Correction de la 1.70.7 sous nginx : l'extrait des pages et le bloc du cache navigateur avaient chacun un `expires` dans `server { }` (nginx refusait la configuration). L'extrait des pages calcule `$celeris_page_expires` (durées du cache navigateur reprises par `BrowserCache::nginxTypeLines()` si actif, `epoch` pour une copie servie) et `Nginx::locationSnippet()` ajoute `expires $celeris_page_expires;` dans `location /`. Vérifié avec nginx 1.30.4 (et `nginx -t` en 1.22.0), les deux blocs dans un ordre puis dans l'autre, et le bloc du cache navigateur seul : pages `no-cache`, CSS un an, dossiers `deny all` en 403. Message « règles nginx à recopier » (partie pages) pour les sites mis à jour sous nginx avec « Servir les pages par nginx » (`celeris_nginx_legacy_pages`).
+- Audit externe, CC-08 : règle mobile de nginx alignée sur `Request::isMobile()` (un `Sec-CH-UA-Mobile` non vide décide seul). `Vary: User-Agent, Sec-CH-UA-Mobile` proposé en commentaire (`add_header Vary $celeris_vary;`, variable remplie seulement pour une copie servie) : actif, il masque les `add_header` du bloc `http`. Vérifié : valeur atypique → version ordinateur ; `?1` → mobile ; ligne activée → `Vary` sur les pages servies seulement.
+- Audit externe, CC-05 (WebP nginx) : `NginxServe::checkWebp()` relève sur l'accueil `NginxServe::IMAGE_HEADERS` (HSTS, `X-Content-Type-Options`, `Cross-Origin-Resource-Policy`), les enregistre (`celeris_nginx_image_headers`, valeurs sans `"`, `\`, `$`, accolade ni caractère de contrôle) et signale ceux absents de l'image ; `WebpCopies::nginxRules()` les reprend en `add_header … always`. Vérifié sur nginx : images JPEG et WebP avec HSTS et `nosniff`.
+- Audit externe, CC-10 : compteur par adresse des mesures Core Web Vitals augmenté en une opération (`wp_cache_incr` avec cache d'objets, sinon `INSERT … ON DUPLICATE KEY UPDATE` conditionnel dans les options, tranche de 10 minutes dans le nom, nettoyage horaire) ; quotas par jour et par page comptés sous `GET_LOCK` de MySQL. Vérifié : 12 processus simultanés, limite 5 → 5 mesures (12 avant) ; mesures ordinaires reçues (204, enregistrées). Non testé : le chemin du cache d'objets persistant.
 
 ### 1.70.7
 

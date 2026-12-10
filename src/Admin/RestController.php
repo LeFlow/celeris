@@ -235,6 +235,7 @@ final class RestController
 		// 1.58.0 à 1.65.x (invisible de l'extérieur) est levé.
 		delete_option(\Celeris\NginxServe::LEGACY_WEBP_OPTION);
 		delete_option(\Celeris\NginxServe::LEGACY_BROWSER_OPTION);
+		delete_option(\Celeris\NginxServe::LEGACY_PAGES_OPTION);
 		$checks = [\Celeris\NginxServe::check()];
 		$webp   = \Celeris\NginxServe::checkWebp();
 		if ($webp !== null) {

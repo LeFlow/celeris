@@ -128,42 +128,59 @@ final class Store
 		global $wpdb;
 
 		$today = gmdate('Y-m-d');
-		$count = self::countDay($today);
+		$hash  = self::pathHash($sample['path']);
 
 		/**
 		 * Nombre maximal de mesures enregistrées par jour.
 		 *
 		 * @param int $limit
 		 */
-		if ($count >= (int) apply_filters('celeris_vitals_daily_limit', self::DAILY_LIMIT)) {
-			return false;
-		}
+		$dayLimit = (int) apply_filters('celeris_vitals_daily_limit', self::DAILY_LIMIT);
 
 		/**
 		 * Nombre maximal de mesures enregistrées par jour pour une même page.
 		 *
 		 * @param int $limit
 		 */
-		if (self::countPathDay(self::pathHash($sample['path']), $today) >= (int) apply_filters('celeris_vitals_path_daily_limit', self::PATH_DAILY_LIMIT)) {
+		$pathLimit = (int) apply_filters('celeris_vitals_path_daily_limit', self::PATH_DAILY_LIMIT);
+
+		// Lecture rapide : quota déjà atteint, aucune écriture tentée.
+		if (self::countDay($today) >= $dayLimit || self::countPathDay($hash, $today) >= $pathLimit) {
 			return false;
 		}
 
-		$ok = $wpdb->insert(
-			self::table(),
-			[
-				'day'       => $today,
-				'path_hash' => self::pathHash($sample['path']),
-				'path'      => $sample['path'],
-				'device'    => $sample['device'],
-				'lcp'       => $sample['lcp'],
-				'inp'       => $sample['inp'],
-				'cls'       => $sample['cls'],
-				'lcp_src'   => $sample['lcp_src'],
-			],
-			['%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s']
-		);
+		// Comptage et ajout sous un verrou nommé de MySQL : des envois simultanés ne dépassent plus
+		// les quotas (compter puis insérer laissait passer tous ceux qui avaient lu le même nombre).
+		// Verrou non obtenu en 2 secondes : mesure abandonnée. Base sans verrou nommé : sans verrou.
+		$lock   = 'celeris_vitals_' . md5(DB_NAME . '|' . $wpdb->prefix);
+		$locked = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 2)', $lock));
+		if ($locked === '0') {
+			return false;
+		}
 
-		return $ok !== false;
+		$ok = false;
+		if (self::countDay($today) < $dayLimit && self::countPathDay($hash, $today) < $pathLimit) {
+			$ok = $wpdb->insert(
+				self::table(),
+				[
+					'day'       => $today,
+					'path_hash' => $hash,
+					'path'      => $sample['path'],
+					'device'    => $sample['device'],
+					'lcp'       => $sample['lcp'],
+					'inp'       => $sample['inp'],
+					'cls'       => $sample['cls'],
+					'lcp_src'   => $sample['lcp_src'],
+				],
+				['%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s']
+			) !== false;
+		}
+
+		if ($locked === '1') {
+			$wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+		}
+
+		return $ok;
 	}
 
 	/**

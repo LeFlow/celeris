@@ -1210,7 +1210,7 @@ final class Page
 					</div>
 				</li>
 				<li>
-					<?php esc_html_e('In location / { }, replace the try_files directive with:', 'celeris-cache'); ?>
+					<?php esc_html_e('In location / { }, replace the try_files directive with these two lines (and remove any other expires directive from this location):', 'celeris-cache'); ?>
 					<div class="cel-code">
 						<pre data-copy-source="nginx-location"><?php echo esc_html(Nginx::locationSnippet()); ?></pre>
 						<button type="button" class="button button-small" data-action="copy" data-copy="nginx-location"><span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'celeris-cache'); ?></button>
@@ -1870,7 +1870,7 @@ final class Page
 							<pre data-copy-source="cache-nginx-server"><?php echo esc_html(Nginx::serverSnippet()); ?></pre>
 							<button type="button" class="button button-small" data-action="copy" data-copy="cache-nginx-server"><span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'celeris-cache'); ?></button>
 						</div>
-						<p><?php esc_html_e('In location / { }, replace the try_files directive with:', 'celeris-cache'); ?></p>
+						<p><?php esc_html_e('In location / { }, replace the try_files directive with these two lines (and remove any other expires directive from this location):', 'celeris-cache'); ?></p>
 						<div class="cel-code">
 							<pre data-copy-source="cache-nginx-location"><?php echo esc_html(Nginx::locationSnippet()); ?></pre>
 							<button type="button" class="button button-small" data-action="copy" data-copy="cache-nginx-location"><span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'celeris-cache'); ?></button>

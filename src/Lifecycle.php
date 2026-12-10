@@ -241,6 +241,10 @@ final class Lifecycle
 			if ($previous !== '' && version_compare($previous, '1.70.7', '<') && BrowserCache::isEnabled() && !empty($GLOBALS['is_nginx'])) {
 				update_option(NginxServe::LEGACY_BROWSER_OPTION, 1, false);
 			}
+			// Extraits nginx des pages d'avant la 1.70.8 (« expires » dans server { }) : à recopier.
+			if ($previous !== '' && version_compare($previous, '1.70.8', '<') && NginxServe::isEnabled() && !empty($GLOBALS['is_nginx'])) {
+				update_option(NginxServe::LEGACY_PAGES_OPTION, 1, false);
+			}
 			// Vidage complet : le préchargement repart si le réglage « Relancer automatiquement » est actif.
 			Purger::queueAll();
 		}

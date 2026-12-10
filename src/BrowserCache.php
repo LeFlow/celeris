@@ -458,6 +458,21 @@ final class BrowserCache
 	}
 
 	/**
+	 * Lignes nginx qui donnent à une variable la durée du cache navigateur selon l'extension.
+	 *
+	 * @return list<string>
+	 */
+	public static function nginxTypeLines(string $variable): array
+	{
+		$lines = [];
+		foreach (self::TYPES as [$extensions, $age]) {
+			$lines[] = 'if ($uri ~* "\.(' . implode('|', $extensions) . ')$") { set ' . $variable . ' ' . $age . 's; }';
+		}
+
+		return $lines;
+	}
+
+	/**
 	 * Bloc nginx, à placer dans server { }.
 	 *
 	 * « expires » plutôt que « add_header » : un add_header ferait perdre les
@@ -483,11 +498,10 @@ final class BrowserCache
 			$lines[] = '# Durée du cache navigateur selon l\'extension, sans location : les règles d\'accès du site';
 			$lines[] = '# (deny, internal) restent appliquées. Une location du site qui a sa propre directive';
 			$lines[] = '# « expires » garde la sienne ; une directive « expires » déjà présente dans ce bloc server';
-			$lines[] = '# est à retirer (nginx refuse deux « expires » au même niveau).';
+			$lines[] = '# est à retirer (nginx refuse deux « expires » au même niveau). Les pages servies par nginx';
+			$lines[] = '# (règles des pages de Celeris) ont leur « expires » dans location / depuis la 1.70.8.';
 			$lines[] = 'set $celeris_expires off;';
-			foreach (self::TYPES as [$extensions, $age]) {
-				$lines[] = 'if ($uri ~* "\.(' . implode('|', $extensions) . ')$") { set $celeris_expires ' . $age . 's; }';
-			}
+			$lines   = array_merge($lines, self::nginxTypeLines('$celeris_expires'));
 			$lines[] = 'expires $celeris_expires;';
 		}
 

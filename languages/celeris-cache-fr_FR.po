@@ -435,8 +435,8 @@ msgstr "Sans ces règles, les pages en cache sont servies par PHP, ce qui est d�
 msgid "Add this block inside the server { } block of the site:"
 msgstr "Ajoutez ce bloc dans le bloc server { } du site :"
 
-msgid "In location / { }, replace the try_files directive with:"
-msgstr "Dans location / { }, remplacez la directive try_files par :"
+msgid "In location / { }, replace the try_files directive with these two lines (and remove any other expires directive from this location):"
+msgstr "Dans location / { }, remplacez la directive try_files par ces deux lignes (et retirez toute autre directive expires de cette location) :"
 
 msgid "Test the configuration (nginx -t), reload nginx, then check a page in the Diagnostic section."
 msgstr "Testez la configuration (nginx -t), rechargez nginx, puis vérifiez une page dans la section Diagnostic."
@@ -3061,6 +3061,10 @@ msgstr "Appliquées : une image JPEG qui a une copie WebP est envoyée en WebP a
 
 msgid "Missing or older than version 1.58.0: a JPEG image with a WebP copy is still sent as JPEG to browsers that accept WebP. Replace the block of the browser cache and WebP images (Cache section) in the nginx configuration, then reload nginx."
 msgstr "Absentes ou antérieures à la version 1.58.0 : une image JPEG qui a une copie WebP est toujours envoyée en JPEG aux navigateurs qui acceptent le WebP. Remplacez le bloc du cache navigateur et des images WebP (section Cache) dans la configuration nginx, puis rechargez nginx."
+
+#. translators: %s: header names.
+msgid "Applied, but WebP images do not receive these security headers sent with the pages: %s. The block of the browser cache and WebP images (Cache section) now repeats them: replace it in the nginx configuration, then reload nginx."
+msgstr "Appliquées, mais les images WebP ne reçoivent pas ces en-têtes de sécurité envoyés avec les pages : %s. Le bloc du cache navigateur et des images WebP (section Cache) les reprend désormais : remplacez-le dans la configuration nginx, puis rechargez nginx."
 
 msgid "nginx rules of WebP images"
 msgstr "Règles nginx des images WebP"

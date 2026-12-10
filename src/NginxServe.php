@@ -153,6 +153,14 @@ final class NginxServe
 	 */
 	public const LEGACY_BROWSER_OPTION = 'celeris_nginx_legacy_browser';
 
+	/**
+	 * Mise à jour depuis une version antérieure à 1.70.8 : l'extrait des pages plaçait son
+	 * « expires » dans server { }, comme le bloc du cache navigateur de la 1.70.7 (nginx refuse
+	 * les deux ensemble) ; sa règle mobile différait de PHP pour un en-tête Sec-CH-UA-Mobile
+	 * atypique. Signalé jusqu'au prochain contrôle demandé.
+	 */
+	public const LEGACY_PAGES_OPTION = 'celeris_nginx_legacy_pages';
+
 	/** Contrôle automatique fait il y a moins de 6 heures. */
 	private const AUDIT_TRANSIENT = 'celeris_nginx_audit';
 
@@ -177,6 +185,9 @@ final class NginxServe
 		}
 		if (get_option(self::LEGACY_BROWSER_OPTION)) {
 			$outdated[] = 'browser';
+		}
+		if (get_option(self::LEGACY_PAGES_OPTION)) {
+			$outdated[] = 'pages';
 		}
 
 		return array_values(array_intersect($wanted, array_unique($outdated)));
@@ -262,11 +273,87 @@ final class NginxServe
 		}
 
 		$webp = str_contains(strtolower((string) wp_remote_retrieve_header($response, 'content-type')), 'image/webp');
-		self::markOutdated('webp', !$webp);
+		if (!$webp) {
+			self::markOutdated('webp', true);
 
-		return $webp
+			return ['state' => 'warn', 'label' => $label, 'detail' => __('Missing or older than version 1.58.0: a JPEG image with a WebP copy is still sent as JPEG to browsers that accept WebP. Replace the block of the browser cache and WebP images (Cache section) in the nginx configuration, then reload nginx.', 'celeris-cache')];
+		}
+
+		// En-têtes de sécurité de l'accueil que les images doivent garder : le add_header du bloc
+		// WebP masque ceux des blocs server et http. Ils sont repris dans le bloc (option).
+		$missing = self::recordImageHeaders($response);
+		self::markOutdated('webp', $missing !== []);
+
+		return $missing === []
 			? ['state' => 'ok', 'label' => $label, 'detail' => __('Applied: a JPEG image with a WebP copy is sent in WebP to browsers that accept it.', 'celeris-cache')]
-			: ['state' => 'warn', 'label' => $label, 'detail' => __('Missing or older than version 1.58.0: a JPEG image with a WebP copy is still sent as JPEG to browsers that accept WebP. Replace the block of the browser cache and WebP images (Cache section) in the nginx configuration, then reload nginx.', 'celeris-cache')];
+			/* translators: %s: header names. */
+			: ['state' => 'warn', 'label' => $label, 'detail' => sprintf(__('Applied, but WebP images do not receive these security headers sent with the pages: %s. The block of the browser cache and WebP images (Cache section) now repeats them: replace it in the nginx configuration, then reload nginx.', 'celeris-cache'), implode(', ', $missing))];
+	}
+
+	/** En-têtes de sécurité utiles aux images, repris dans le bloc WebP de nginx (dernier contrôle). */
+	public const IMAGE_HEADERS_OPTION = 'celeris_nginx_image_headers';
+
+	/** En-têtes de sécurité qui concernent aussi une image. */
+	public const IMAGE_HEADERS = ['strict-transport-security', 'x-content-type-options', 'cross-origin-resource-policy'];
+
+	/**
+	 * Valeur d'en-tête qu'on peut écrire entre guillemets dans la configuration nginx : ni
+	 * guillemet, ni barre oblique inverse, ni « $ » (variable), ni accolade ou caractère de
+	 * contrôle. Le point-virgule est permis entre guillemets (HSTS : « max-age=…; includeSubDomains »).
+	 */
+	public static function nginxSafeValue(string $value): bool
+	{
+		return $value !== '' && strlen($value) <= 1024 && strpbrk($value, "\"\\\${}") === false && !preg_match('/[\x00-\x1f\x7f]/', $value);
+	}
+
+	/**
+	 * Relève, sur l'accueil, ceux des IMAGE_HEADERS qu'on peut écrire dans la configuration
+	 * nginx, les enregistre pour le bloc WebP et renvoie ceux absents de l'image ou différents.
+	 *
+	 * @param array<string, mixed>|\WP_Error $image Réponse de l'image WebP.
+	 * @return list<string>
+	 */
+	private static function recordImageHeaders($image): array
+	{
+		$home = wp_remote_get(home_url('/'), [
+			'timeout'     => 10,
+			'redirection' => 0,
+			'sslverify'   => Urls::verifyLocalSsl(),
+			'cookies'     => [],
+		]);
+		if (is_wp_error($home) || (int) wp_remote_retrieve_response_code($home) !== 200) {
+			return [];
+		}
+
+		$wanted = [];
+		foreach (self::IMAGE_HEADERS as $name) {
+			$value = self::lastHeader($home, $name);
+			if (self::nginxSafeValue($value)) {
+				$wanted[$name] = $value;
+			}
+		}
+		if ($wanted !== get_option(self::IMAGE_HEADERS_OPTION, [])) {
+			update_option(self::IMAGE_HEADERS_OPTION, $wanted, false);
+		}
+
+		$missing = [];
+		foreach ($wanted as $name => $value) {
+			if (self::lastHeader($image, $name) !== $value) {
+				$missing[] = $name;
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * @param array<string, mixed>|\WP_Error $response
+	 */
+	private static function lastHeader($response, string $name): string
+	{
+		$value = wp_remote_retrieve_header($response, $name);
+
+		return trim(is_array($value) ? (string) end($value) : (string) $value);
 	}
 
 	/**

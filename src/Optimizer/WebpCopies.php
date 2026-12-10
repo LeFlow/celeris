@@ -453,10 +453,17 @@ final class WebpCopies
 			// Expression entre guillemets : ses accolades ({4}) ouvriraient sinon un bloc.
 			'location ~* "^' . str_replace(['"', ';', '{', '}', ' '], '', preg_quote(self::uploadsPath(), '')) . '(?:[0-9]{4}/[0-9]{2}/)?[^/]+\.jpe?g$" {',
 			"\t# Vary: Accept indispensable : un cache intermédiaire ne doit pas servir le WebP à tous.",
-			"\t# Cet add_header masque, pour ces seules images, ceux des blocs server et http : y",
-			"\t# recopier au besoin les en-têtes de sécurité (HSTS…).",
+			"\t# Cet add_header masque, pour ces seules images, ceux des blocs server et http : les",
+			"\t# en-têtes de sécurité relevés sur les pages par le contrôle des règles sont repris ici.",
 			"\tadd_header Vary Accept;",
 		];
+		$headers = get_option(\Celeris\NginxServe::IMAGE_HEADERS_OPTION, []);
+		foreach (is_array($headers) ? $headers : [] as $name => $value) {
+			// Valeurs filtrées par le contrôle, filtrées de nouveau ici (option modifiable ailleurs).
+			if (in_array($name, \Celeris\NginxServe::IMAGE_HEADERS, true) && is_string($value) && \Celeris\NginxServe::nginxSafeValue($value)) {
+				$lines[] = "\tadd_header " . implode('-', array_map('ucfirst', explode('-', $name))) . ' "' . $value . '" always;';
+			}
+		}
 		if ($maxAge > 0) {
 			$lines[] = "\texpires " . $maxAge . 's;';
 		}

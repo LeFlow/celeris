@@ -157,14 +157,57 @@ final class Beacon
 			$address = bin2hex(substr($packed, 0, 8)) . '::/64';
 		}
 
-		$key   = 'celeris_vb_' . substr(hash_hmac('sha256', $address, wp_salt('nonce')), 0, 24);
-		$count = (int) get_transient($key);
-		if ($count >= $limit) {
-			return false;
-		}
-		set_transient($key, $count + 1, 10 * MINUTE_IN_SECONDS);
+		$hash = substr(hash_hmac('sha256', $address, wp_salt('nonce')), 0, 24);
 
-		return true;
+		// Compteur augmenté en une seule opération (cache d'objets ou base) : des envois simultanés
+		// ne lisent plus tous la même valeur, la limite tient. Tranche de 10 minutes dans le nom.
+		if (wp_using_ext_object_cache()) {
+			$key = 'vb_' . $hash . '_' . self::addressWindow();
+			wp_cache_add($key, 0, 'celeris_vitals', 10 * MINUTE_IN_SECONDS);
+			$count = wp_cache_incr($key, 1, 'celeris_vitals');
+
+			return $count !== false && $count <= $limit;
+		}
+
+		global $wpdb;
+		// 1 : ligne créée, 2 : compteur augmenté, 0 : limite atteinte (valeur inchangée).
+		$changed = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'off')"
+				. ' ON DUPLICATE KEY UPDATE option_value = IF(CAST(option_value AS UNSIGNED) < %d, CAST(option_value AS UNSIGNED) + 1, option_value)',
+				self::ADDRESS_PREFIX . self::addressWindow() . '_' . $hash,
+				$limit
+			)
+		);
+
+		return is_int($changed) && $changed > 0;
+	}
+
+	/** Compteurs par adresse dans la table des options : préfixe, tranche (10 chiffres), empreinte. */
+	public const ADDRESS_PREFIX = 'celeris_vb_';
+
+	/** Tranche de 10 minutes en cours, sur 10 chiffres : les noms se comparent dans l'ordre. */
+	private static function addressWindow(?int $time = null): string
+	{
+		return sprintf('%010d', intdiv($time ?? time(), 10 * MINUTE_IN_SECONDS));
+	}
+
+	/**
+	 * Compteurs par adresse des tranches terminées (tâche horaire). Les transitoires des versions
+	 * antérieures à 1.70.8 expirent seuls.
+	 */
+	public static function cleanupAddressCounters(): void
+	{
+		global $wpdb;
+
+		$prefix = $wpdb->esc_like(self::ADDRESS_PREFIX) . '%';
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_name < %s",
+				$prefix,
+				self::ADDRESS_PREFIX . self::addressWindow()
+			)
+		);
 	}
 
 	/**

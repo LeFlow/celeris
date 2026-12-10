@@ -29,6 +29,8 @@ delete_option('celeris_keys_rotated');
 delete_option('celeris_nginx_outdated');
 delete_option('celeris_nginx_legacy_webp');
 delete_option('celeris_nginx_legacy_browser');
+delete_option('celeris_nginx_image_headers');
+delete_option('celeris_nginx_legacy_pages');
 delete_transient('celeris_nginx_audit');
 delete_option('celeris_preload_duration');
 delete_transient('celeris_htaccess_reverted');
@@ -85,6 +87,8 @@ foreach (['celeris_probe_', 'celeris_vb_', 'celeris_sec_headers_', 'celeris_rucs
 		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($celerisKind . $celerisPrefix) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 }
+// Compteurs des mesures par adresse (1.70.8) : options à nom variable.
+$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('celeris_vb_') . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 // Copies WebP des images (« image.jpg.webp ») : sans Celeris pour les tenir à jour, une règle
 // serveur restée en place servirait l'ancienne version d'une image remplacée sous le même nom.

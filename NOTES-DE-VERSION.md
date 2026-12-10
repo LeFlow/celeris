@@ -84,6 +84,29 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.8
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Suite et fin des corrections de l'audit de sécurité externe de la 1.70.4 (points restants), plus une correction de la 1.70.7 sous nginx.
+
+### Ce qui change
+
+- **nginx : les extraits des pages et le bloc du cache navigateur fonctionnent de nouveau ensemble.** Depuis la 1.70.7, les deux plaçaient une directive `expires` dans `server { }` : avec les deux installés, nginx refusait la configuration (`"expires" directive is duplicate`). L'extrait des pages met désormais sa durée dans `location / { }`, sur la ligne qui suit `try_files`, avec les mêmes durées que le cache navigateur pour les fichiers statiques servis par cette location. **Sous nginx, avec « Servir les pages par nginx », recopier les deux extraits des pages** (le bloc `server` et les deux lignes de `location /`) : Celeris l'indique par un message jusqu'au prochain contrôle des règles nginx. Apache n'est pas concerné.
+- **nginx, version mobile séparée : même choix que PHP et Apache.** Avec un en-tête `Sec-CH-UA-Mobile` de valeur inhabituelle, nginx se fiait au navigateur annoncé, alors que PHP et Apache servaient la version ordinateur. Les trois suivent maintenant la même règle. L'extrait propose aussi, en commentaire, la ligne qui envoie `Vary: User-Agent, Sec-CH-UA-Mobile` pour un proxy ou un CDN placé devant le site. Elle n'est pas active : sous nginx, elle ferait perdre les en-têtes du bloc `http` (HSTS…) si le bloc `server` n'a pas les siens.
+- **nginx, images WebP : les en-têtes de sécurité sont gardés.** Le bloc WebP ajoute `Vary: Accept`, ce qui retirait à ces images les en-têtes posés ailleurs (HSTS…). Le contrôle des règles nginx relève maintenant sur l'accueil `Strict-Transport-Security`, `X-Content-Type-Options` et `Cross-Origin-Resource-Policy`, et le bloc les reprend. Si les images ne les reçoivent pas, le contrôle le signale : recopier alors le bloc.
+- **Mesures Core Web Vitals : plafonds respectés même avec des envois simultanés.** Les limites (par adresse, par page et par jour) se lisaient puis s'écrivaient : plusieurs envois au même instant pouvaient les dépasser. Elles sont maintenant comptées en une seule opération. Essai avec 12 envois simultanés de 3 mesures pour une limite de 5 : avant, 12 mesures enregistrées et 36 acceptées par adresse ; après, 5 et 5.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun. Sous Apache (cas du site de production), seule la limite des mesures Core Web Vitals change.
+
+---
+
 ## 1.70.7
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
