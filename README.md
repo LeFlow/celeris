@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.67.0
+- **Version :** 1.67.1
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.67.1
+
+- Mise à jour en attente : Celeris installe une nouvelle version au chargement d'une page de l'administration (`admin_init`). Une page de réglages ouverte avant la mise à jour envoie ses actions par l'API, qui ne passe pas par `admin_init` : le drop-in restait celui de l'ancienne version, et « Vérifier les règles nginx » concluait à tort « Le cache est désactivé ou pas installé ». Les contrôles des règles nginx et du cache navigateur, et l'état de l'installation (`/status`), terminent d'abord la mise à jour en attente (`Lifecycle::maybeUpgrade()`, réservé aux administrateurs comme les autres routes). Vérifié sur le site de test : code passé en 1.67.1 sans recharger l'administration, contrôle nginx demandé par l'API → mise à jour faite, drop-in à jour, règles « Appliquées ».
+- Réglages non enregistrés : « Vérifier les règles nginx » et « Vérifier à nouveau » (cache navigateur) contrôlent les réglages enregistrés (fichier témoin de l'interrupteur, cookies exclus…). Avec des changements pas encore enregistrés, ils affichent « Des réglages ont été modifiés sans être enregistrés : enregistrez-les d'abord » au lieu d'un résultat qui contredit l'écran (interrupteur affiché activé, contrôle « Interrupteur désactivé »). Non vérifié dans un navigateur (syntaxe du script contrôlée).
 
 ### 1.67.0
 

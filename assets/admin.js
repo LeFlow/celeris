@@ -1007,15 +1007,26 @@
 		},
 
 		'browser-cache-check': async (button) => {
+			if (isDirty()) {
+				toast(t.checkUnsaved, 'warning');
+				return;
+			}
 			await busy(button, () => loadBrowserCache(true));
 		},
 
-		'nginx-check': (button) => busy(button, async () => {
-			const list = $('[data-nginx-check]');
-			list.hidden = false;
-			const checks = await api('/nginx/check', { method: 'POST', body: {} });
-			renderChecks(list, Array.isArray(checks) ? checks : [checks]);
-		}),
+		'nginx-check': (button) => {
+			// Le contrôle porte sur les réglages enregistrés (fichier témoin, cookies exclus…).
+			if (isDirty()) {
+				toast(t.checkUnsaved, 'warning');
+				return;
+			}
+			return busy(button, async () => {
+				const list = $('[data-nginx-check]');
+				list.hidden = false;
+				const checks = await api('/nginx/check', { method: 'POST', body: {} });
+				renderChecks(list, Array.isArray(checks) ? checks : [checks]);
+			});
+		},
 		'import-rocket-cancel': () => {
 			rocketFile = null;
 			$('[data-import-report]').hidden = true;

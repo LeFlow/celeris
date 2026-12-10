@@ -100,6 +100,8 @@ final class RestController
 
 	public static function status(): \WP_REST_Response
 	{
+		Lifecycle::maybeUpgrade();
+
 		return new \WP_REST_Response(Status::collect());
 	}
 
@@ -214,6 +216,8 @@ final class RestController
 	 */
 	public static function browserCacheCheck(): \WP_REST_Response
 	{
+		Lifecycle::maybeUpgrade();
+
 		return new \WP_REST_Response(\Celeris\BrowserCache::check(true));
 	}
 
@@ -222,6 +226,11 @@ final class RestController
 	 */
 	public static function nginxCheck(): \WP_REST_Response
 	{
+		// Celeris mis à jour pendant que la page de réglages restait ouverte : l'API ne passe pas par
+		// admin_init, le drop-in serait encore celui de l'ancienne version et le contrôle conclurait
+		// à tort « cache désactivé ou pas installé ». La mise à jour en attente est faite d'abord.
+		Lifecycle::maybeUpgrade();
+
 		// Contrôle demandé après la copie des règles : le signalement des règles WebP des versions
 		// 1.58.0 à 1.65.x (invisible de l'extérieur) est levé.
 		delete_option(\Celeris\NginxServe::LEGACY_WEBP_OPTION);

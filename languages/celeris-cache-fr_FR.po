@@ -1633,6 +1633,9 @@ msgstr "Les règles sont dans le fichier .htaccess, mais les en-têtes ne sont p
 msgid "This server does not read the .htaccess files (nginx): add the block below to the configuration of the site, then reload nginx."
 msgstr "Ce serveur ne lit pas les fichiers .htaccess (nginx) : ajoutez le bloc ci-dessous à la configuration du site, puis rechargez nginx."
 
+msgid "Some settings have been changed but not saved: save them first, the check uses the saved settings."
+msgstr "Des réglages ont été modifiés sans être enregistrés : enregistrez-les d'abord, le contrôle porte sur les réglages enregistrés."
+
 #, php-format
 msgid "The check could not be done (%s)."
 msgstr "La vérification n’a pas pu être faite (%s)."

@@ -302,6 +302,7 @@ final class Admin
 					'browserCacheOk'       => __('Checked: browsers keep the static files (%s).', 'celeris-cache'),
 					'browserCacheNotWritable' => __('The .htaccess file of the site cannot be modified: copy the rules below at the top of this file.', 'celeris-cache'),
 					'browserCacheIgnored'  => __('The rules are in the .htaccess file, but the headers are not served: the Apache module mod_headers may be missing, or a server placed in front of Apache (nginx, proxy) serves the static files itself. Ask your host, giving it the block for nginx from the Tools section.', 'celeris-cache'),
+					'checkUnsaved'         => __('Some settings have been changed but not saved: save them first, the check uses the saved settings.', 'celeris-cache'),
 					'browserCacheNginx'    => __('This server does not read the .htaccess files (nginx): add the block below to the configuration of the site, then reload nginx.', 'celeris-cache'),
 					/* translators: %s: error message. */
 					'browserCacheError'    => __('The check could not be done (%s).', 'celeris-cache'),

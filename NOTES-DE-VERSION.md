@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.67.1
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Contrôle juste après une mise à jour de Celeris** : si la page des réglages était restée ouverte pendant la mise à jour, « Vérifier les règles nginx » affichait à tort « Le cache est désactivé ou pas installé ». La mise à jour est maintenant terminée avant le contrôle, qui donne le bon résultat.
+- **Réglages pas encore enregistrés** : les boutons de vérification (règles nginx, cache navigateur) demandent d'enregistrer d'abord, au lieu de contrôler l'ancien état (par exemple « Interrupteur désactivé » alors qu'il apparaît activé à l'écran).
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.67.0
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
