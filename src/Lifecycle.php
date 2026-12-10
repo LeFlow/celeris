@@ -192,7 +192,7 @@ final class Lifecycle
 		// où Apache n'est pas détecté ; .htaccess remplacé par un déploiement) : elles sont réécrites.
 		// Pas de nouvel essai pendant un jour après un retour arrière du garde-fou (site en erreur 403
 		// ou 5xx) : sinon les règles seraient écrites puis retirées à chaque page de l'administration.
-		if ((BrowserCache::isEnabled() || ApacheServe::isEnabled()) && BrowserCache::isApache() && !BrowserCache::isWritten() && !get_transient(BrowserCache::REVERTED_TRANSIENT)) {
+		if ((BrowserCache::isEnabled() || ApacheServe::isEnabled()) && BrowserCache::isApache() && !BrowserCache::isWritten() && !get_transient(BrowserCache::REVERTED_TRANSIENT) && !get_transient(BrowserCache::UNREACHABLE_TRANSIENT)) {
 			BrowserCache::sync();
 		}
 

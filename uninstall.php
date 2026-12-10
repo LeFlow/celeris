@@ -31,6 +31,7 @@ delete_option('celeris_nginx_legacy_webp');
 delete_transient('celeris_nginx_audit');
 delete_option('celeris_preload_duration');
 delete_transient('celeris_htaccess_reverted');
+delete_transient('celeris_htaccess_unverified');
 delete_transient('celeris_conflicts_detected');
 delete_metadata('user', 0, 'celeris_probe_token', '', true);
 wp_clear_scheduled_hook('celeris_update_watch');

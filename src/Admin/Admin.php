@@ -526,6 +526,13 @@ final class Admin
 			);
 		}
 
+		$unreachable = get_transient(\Celeris\BrowserCache::UNREACHABLE_TRANSIENT);
+		if ($unreachable === 'apache' && \Celeris\ApacheServe::isEnabled()) {
+			self::notice('warning', __('Celeris: the site could not be reached from its own server, so the .htaccess rules could not be checked. The rules that serve cached pages with Apache have not been written: cached pages are served by PHP. Allow the server to reach the site (firewall, internal DNS), then save the settings again.', 'celeris-cache'));
+		} elseif ($unreachable === 'blind') {
+			self::notice('warning', __('Celeris: the site could not be reached from its own server, so the .htaccess rules (browser cache, WebP images) were written without being checked. Make sure the site still displays normally.', 'celeris-cache'));
+		}
+
 		$problem = get_transient(Lifecycle::NOTICE_TRANSIENT);
 		if ($problem === 'conflict') {
 			self::notice(

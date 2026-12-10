@@ -91,7 +91,16 @@ final class BrowserCache
 			return 'not-apache';
 		}
 
-		return self::update(self::apacheRules());
+		// Site injoignable depuis son propre serveur (pare-feu, DNS interne, conteneur) : le garde-fou
+		// ne pourrait pas voir une erreur après l'écriture. Les règles qui servent les pages par Apache,
+		// les plus exigeantes, ne sont pas écrites : les pages restent servies par PHP.
+		$serving = true;
+		if (ApacheServe::isEnabled() && in_array(0, self::homeCodes(), true)) {
+			$serving = false;
+			set_transient(self::UNREACHABLE_TRANSIENT, 'apache', DAY_IN_SECONDS);
+		}
+
+		return self::update(self::apacheRules($serving));
 	}
 
 	/**
@@ -172,6 +181,15 @@ final class BrowserCache
 		// une erreur après l'écriture ne dirait rien des règles, le garde-fou ne s'applique pas.
 		$before        = $block !== '' ? self::homeCodes() : [];
 		$healthyBefore = $before !== [] && !self::anyError($before);
+
+		// Contrôle impossible (site injoignable depuis lui-même) : l'administrateur est prévenu.
+		if (in_array(0, $before, true)) {
+			if (!get_transient(self::UNREACHABLE_TRANSIENT)) {
+				set_transient(self::UNREACHABLE_TRANSIENT, 'blind', DAY_IN_SECONDS);
+			}
+		} elseif ($before !== []) {
+			delete_transient(self::UNREACHABLE_TRANSIENT);
+		}
 
 		if (!self::writeFile($file, $updated)) {
 			return 'not-writable';
@@ -301,6 +319,9 @@ final class BrowserCache
 	/** Règles retirées par le garde-fou (message d'administration). */
 	public const REVERTED_TRANSIENT = 'celeris_htaccess_reverted';
 
+	/** Site injoignable depuis son serveur : règles écrites sans contrôle, service par Apache non écrit. */
+	public const UNREACHABLE_TRANSIENT = 'celeris_htaccess_unverified';
+
 	/**
 	 * Codes de réponse de l'accueil, demandé tel qu'un visiteur le demande (sans paramètre),
 	 * pour passer par les règles de service, puis avec un paramètre (page générée par
@@ -373,7 +394,7 @@ final class BrowserCache
 	/**
 	 * Règles Apache (mod_headers ; sans ce module, elles sont ignorées sans erreur).
 	 */
-	public static function apacheRules(): string
+	public static function apacheRules(bool $serving = true): string
 	{
 		$lines = [
 			'# BEGIN ' . self::MARKER,
@@ -394,7 +415,9 @@ final class BrowserCache
 		}
 
 		// Pages en cache servies par Apache : en premier, avant les règles de WordPress.
-		$lines = array_merge($lines, ApacheServe::apacheLines());
+		if ($serving) {
+			$lines = array_merge($lines, ApacheServe::apacheLines());
+		}
 
 		if (Optimizer\WebpCopies::rulesWanted()) {
 			$lines = array_merge($lines, Optimizer\WebpCopies::apacheRules());

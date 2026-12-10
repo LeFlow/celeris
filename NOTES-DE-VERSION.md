@@ -84,6 +84,30 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.1
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Suite de l'audit de sécurité de la 1.68.0 (constat F-06).
+
+### Ce qui change
+
+- **Site qui ne peut pas s'appeler lui-même** (pare-feu, DNS interne, conteneur) : le garde-fou du `.htaccess`, qui vérifie l'accueil après l'écriture des règles, ne pouvait rien voir et laissait le site en erreur si l'hébergeur refusait une règle. Désormais :
+  - les règles de « Servir les pages par Apache » ne sont **pas écrites** : les pages restent servies par PHP, et un message dans l'administration explique quoi faire ;
+  - les règles du cache navigateur et des images WebP sont écrites comme avant, avec un message demandant de vérifier que le site s'affiche ;
+  - nouvel essai à l'enregistrement des réglages, ou après un jour.
+- Aucun changement sur un site qui se joint normalement, ce qui est le cas courant.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun, sauf sur un site injoignable depuis lui-même avec « Servir les pages par Apache » activé : temps de réponse un peu plus long (pages servies par PHP), jusqu'à ce que le serveur puisse joindre le site.
+
+---
+
 ## 1.70.0
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
