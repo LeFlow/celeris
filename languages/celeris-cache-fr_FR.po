@@ -3107,3 +3107,19 @@ msgstr "En-têtes envoyés par PHP et présents dans la copie servie par le serv
 #. translators: %s: header names.
 msgid "Security headers missing from pages served by Apache or nginx: %s"
 msgstr "En-têtes de sécurité absents des pages servies par Apache ou nginx : %s"
+
+#. translators: %s: page address.
+msgid "The page %s sends these headers when PHP generates it, but not when the server sends its cached copy. To fix it, either:"
+msgstr "La page %s envoie ces en-têtes quand PHP la génère, mais pas quand le serveur envoie sa copie en cache. Pour corriger, au choix :"
+
+msgid "1. enable “Keep security headers with Apache or nginx” (Cache section): the pages that have these headers are served by PHP, slightly slower;"
+msgstr "1. activer « Garder les en-têtes de sécurité avec Apache ou nginx » (section Cache) : les pages qui ont ces en-têtes sont servies par PHP, un peu moins vite ;"
+
+msgid "2. or add these lines to the .htaccess file, outside the Celeris block (check the values: a value that changes on every page, such as a nonce, cannot be copied):"
+msgstr "2. ou ajouter ces lignes au fichier .htaccess, en dehors du bloc Celeris (vérifier les valeurs : une valeur qui change à chaque page, comme un nonce, ne peut pas être recopiée) :"
+
+msgid "2. or add these lines to the server { } block of nginx, then reload nginx (check the values: a value that changes on every page, such as a nonce, cannot be copied):"
+msgstr "2. ou ajouter ces lignes au bloc server { } de nginx, puis recharger nginx (vérifier les valeurs : une valeur qui change à chaque page, comme un nonce, ne peut pas être recopiée) :"
+
+msgid "This line is checked again at most every 10 minutes."
+msgstr "Cette ligne est contrôlée de nouveau au plus toutes les 10 minutes."

@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.69.2
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Vider le cache ne fait plus disparaître la ligne « En-têtes de sécurité absents »** sans que rien soit réglé. Avant, la croix rouge partait au vidage et revenait plus tard. Celeris contrôle maintenant directement une page du site (celle notée par le moteur, sinon l'accueil) : générée par PHP, puis servie par Apache ou nginx.
+- **La marche à suivre est affichée sous la ligne** : activer « Garder les en-têtes de sécurité avec Apache ou nginx » (section Cache), ou ajouter au `.htaccess` (hors du bloc Celeris) les lignes `Header always set …` affichées, avec les valeurs relevées sur le site (sous nginx : lignes `add_header … always;` du bloc `server`). Vérifier les valeurs avant de les recopier : une valeur qui change à chaque page (nonce d'une politique de sécurité du contenu) ne peut pas l'être.
+- Contrôle refait au plus toutes les 10 minutes : après l'ajout des lignes, la ligne passe au vert dans ce délai.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.69.1
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

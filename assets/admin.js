@@ -494,6 +494,12 @@
 			if (check.help) {
 				item.title = check.help;
 			}
+			if (!check.ok && check.key === 'security_headers' && check.help) {
+				const help = document.createElement('div');
+				help.className = 'cel-check-help';
+				help.textContent = check.help;
+				item.append(help);
+			}
 			checks.append(item);
 		});
 

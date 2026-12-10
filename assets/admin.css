@@ -503,6 +503,16 @@
 	margin-bottom: 8px;
 }
 
+.cel-checks li:has(.cel-check-help) { flex-wrap: wrap; }
+.cel-check-help {
+	flex-basis: 100%;
+	margin: 4px 0 0 26px;
+	font-size: 12px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	color: var(--cel-muted, #50575e);
+}
+
 .cel-checks .is-ok .dashicons { color: var(--cel-ok); }
 .cel-checks .is-ko .dashicons { color: var(--cel-ko); }
 .cel-checks .is-warn .dashicons { color: var(--cel-warn); }

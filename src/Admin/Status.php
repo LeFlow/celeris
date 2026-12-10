@@ -123,9 +123,8 @@ final class Status
 
 		// Service direct sans le réglage qui garde les en-têtes de sécurité, alors que des pages en envoient.
 		$direct  = \Celeris\ApacheServe::isEnabled() || \Celeris\NginxServe::isEnabled();
-		$witness = Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS;
-		if ($direct && empty($settings['cache_security_headers_php']) && is_file($witness)) {
-			$check = self::securityHeadersCheck($witness);
+		if ($direct && empty($settings['cache_security_headers_php'])) {
+			$check = self::securityHeadersCheck(Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS);
 			if ($check !== null) {
 				$checks[] = $check;
 			}
@@ -158,44 +157,41 @@ final class Status
 	}
 
 	/**
-	 * Ligne « en-têtes de sécurité » : noms des en-têtes envoyés par PHP que la copie servie par le
-	 * serveur ne porte pas. Une page concernée est demandée deux fois sans cookie (la seconde est
-	 * servie par Apache ou nginx) : un en-tête déjà déclaré dans la configuration du serveur
-	 * (.htaccess, bloc server) n'est pas signalé. Résultat gardé une heure, refait si le témoin change.
+	 * Ligne « en-têtes de sécurité » : une page (la première notée par le moteur, sinon l'accueil)
+	 * est demandée générée par PHP (paramètre inconnu : jamais servie depuis le cache) pour relever
+	 * les en-têtes de sécurité que le site envoie, puis deux fois sans paramètre ni cookie (la seconde
+	 * est la copie servie par Apache ou nginx). Seuls les en-têtes absents de cette copie sont signalés,
+	 * avec la façon de les déclarer : un vidage du cache ne masque donc rien, et un en-tête déjà
+	 * déclaré dans la configuration du serveur ne l'est pas. Résultat gardé 10 minutes.
 	 *
 	 * @return array{key: string, label: string, ok: bool, help: string}|null
 	 */
 	private static function securityHeadersCheck(string $witness): ?array
 	{
-		$noted   = \Celeris\Engine\PageCache::readUnprotected($witness);
-		$names   = $noted['headers'];
-		$pages   = $noted['pages'];
-		$cacheId = 'celeris_sec_headers_' . md5((string) @file_get_contents($witness, false, null, 0, 8192)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-		$missing = get_transient($cacheId);
+		$pages = \Celeris\Engine\PageCache::readUnprotected($witness)['pages'];
+		$home  = wp_parse_url(home_url('/'));
+		if (!is_array($home) || empty($home['host'])) {
+			return null;
+		}
+		$origin = ($home['scheme'] ?? 'https') . '://' . $home['host'] . (isset($home['port']) ? ':' . (int) $home['port'] : '');
+		$path   = $pages[0] ?? (string) ($home['path'] ?? '/');
+		$url    = $origin . $path;
 
-		if (!is_array($missing)) {
-			$missing = $names;
-			$home    = wp_parse_url(home_url('/'));
-			if ($names !== [] && $pages !== [] && is_array($home) && !empty($home['host'])) {
-				$url = ($home['scheme'] ?? 'https') . '://' . $home['host'] . (isset($home['port']) ? ':' . (int) $home['port'] : '') . $pages[0];
-				$response = null;
-				for ($i = 0; $i < 2; $i++) {
-					$response = wp_remote_get($url, ['timeout' => 10, 'redirection' => 0, 'sslverify' => \Celeris\Urls::verifyLocalSsl(), 'cookies' => []]);
-				}
-				if (!is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 200) {
-					$missing = array_values(array_filter($names, static fn (string $name): bool => wp_remote_retrieve_header($response, $name) === ''));
-				}
-			}
-			set_transient($cacheId, $missing, HOUR_IN_SECONDS);
+		$cacheId = 'celeris_sec_headers_' . md5($url);
+		$result  = get_transient($cacheId);
+		if (!is_array($result)) {
+			$result = self::compareSecurityHeaders($url);
+			set_transient($cacheId, $result, 10 * MINUTE_IN_SECONDS);
+		}
+		if ($result === [] || ($result['sent'] ?? []) === []) {
+			return null;
 		}
 
-		$pagesText = $pages === [] ? '' : ' ' . sprintf(
-			/* translators: %s: list of page paths. */
-			__('Pages concerned: %s.', 'celeris-cache'),
-			implode(', ', $pages)
-		);
+		$sent    = $result['sent'];
+		$missing = array_values(array_intersect_key($sent, array_flip($result['missing'])));
+		$names   = array_keys($sent);
 
-		if ($names !== [] && $missing === []) {
+		if ($missing === []) {
 			return [
 				'key'   => 'security_headers',
 				'label' => __('Security headers also sent by the server for pages served without PHP', 'celeris-cache'),
@@ -204,23 +200,86 @@ final class Status
 					/* translators: %s: header names. */
 					__('Headers sent by PHP and found in the copy served by the server: %s.', 'celeris-cache'),
 					implode(', ', $names)
-				) . $pagesText,
+				),
 			];
 		}
 
-		$label = $missing === []
-			? __('Security headers missing from pages served by Apache or nginx', 'celeris-cache')
-			: sprintf(
-				/* translators: %s: header names. */
-				__('Security headers missing from pages served by Apache or nginx: %s', 'celeris-cache'),
-				implode(', ', $missing)
-			);
+		$apache = \Celeris\ApacheServe::isEnabled();
+		$lines  = [];
+		foreach ($result['missing'] as $name) {
+			$value   = str_replace(['\\', '"'], ['\\\\', '\\"'], (string) $sent[$name]);
+			$label   = implode('-', array_map('ucfirst', explode('-', $name)));
+			$lines[] = $apache
+				? 'Header always set ' . $label . ' "' . $value . '"'
+				: 'add_header ' . $label . ' "' . $value . '" always;';
+		}
+
+		$help = sprintf(
+			/* translators: %s: page address. */
+			__('The page %s sends these headers when PHP generates it, but not when the server sends its cached copy. To fix it, either:', 'celeris-cache'),
+			$path
+		)
+			. "\n" . __('1. enable “Keep security headers with Apache or nginx” (Cache section): the pages that have these headers are served by PHP, slightly slower;', 'celeris-cache')
+			. "\n" . ($apache
+				? __('2. or add these lines to the .htaccess file, outside the Celeris block (check the values: a value that changes on every page, such as a nonce, cannot be copied):', 'celeris-cache')
+				: __('2. or add these lines to the server { } block of nginx, then reload nginx (check the values: a value that changes on every page, such as a nonce, cannot be copied):', 'celeris-cache'))
+			. "\n" . implode("\n", $lines)
+			. "\n" . __('This line is checked again at most every 10 minutes.', 'celeris-cache');
 
 		return [
 			'key'   => 'security_headers',
-			'label' => $label,
+			'label' => sprintf(
+				/* translators: %s: header names. */
+				__('Security headers missing from pages served by Apache or nginx: %s', 'celeris-cache'),
+				implode(', ', $result['missing'])
+			),
 			'ok'    => false,
-			'help'  => __('Some pages send security headers from PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), which Apache or nginx cannot send. Enable “Keep security headers with Apache or nginx” (Cache section), or declare these headers in the server configuration.', 'celeris-cache') . $pagesText,
+			'help'  => $help,
 		];
+	}
+
+	/**
+	 * En-têtes de sécurité envoyés par PHP pour une page, et ceux absents de sa copie servie par le
+	 * serveur. Tableau vide si la page ne répond pas.
+	 *
+	 * @return array{sent?: array<string, string>, missing?: list<string>}
+	 */
+	private static function compareSecurityHeaders(string $url): array
+	{
+		$args = ['timeout' => 10, 'redirection' => 0, 'sslverify' => \Celeris\Urls::verifyLocalSsl(), 'cookies' => []];
+
+		$generated = wp_remote_get(add_query_arg('celeris-headers-check', (string) time(), $url), $args);
+		if (is_wp_error($generated) || (int) wp_remote_retrieve_response_code($generated) !== 200) {
+			return [];
+		}
+		$sent = [];
+		foreach (\Celeris\Engine\PageCache::SECURITY_HEADERS as $name) {
+			$value = wp_remote_retrieve_header($generated, $name);
+			$value = is_array($value) ? implode(', ', $value) : (string) $value;
+			if ($value !== '') {
+				$sent[$name] = $value;
+			}
+		}
+		if ($sent === []) {
+			return ['sent' => [], 'missing' => []];
+		}
+
+		// Première demande : la page est enregistrée si elle ne l'était pas ; seconde : copie du serveur.
+		$served = null;
+		for ($i = 0; $i < 2; $i++) {
+			$served = wp_remote_get($url, $args);
+		}
+		if (is_wp_error($served) || (int) wp_remote_retrieve_response_code($served) !== 200) {
+			return [];
+		}
+
+		$missing = [];
+		foreach (array_keys($sent) as $name) {
+			if (wp_remote_retrieve_header($served, $name) === '') {
+				$missing[] = $name;
+			}
+		}
+
+		return ['sent' => $sent, 'missing' => $missing];
 	}
 }

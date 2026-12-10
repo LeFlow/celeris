@@ -65,7 +65,7 @@ final class PageCache
 	 * par PHP. Sans eux, la première visite était protégée (cadres interdits, CSP…) et
 	 * toutes les suivantes, servies depuis le cache, ne l'étaient plus.
 	 */
-	private const SECURITY_HEADERS = [
+	public const SECURITY_HEADERS = [
 		'content-security-policy',
 		'content-security-policy-report-only',
 		'x-frame-options',
