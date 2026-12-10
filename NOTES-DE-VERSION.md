@@ -84,6 +84,25 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.67.0
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Fichiers internes du cache protégés sans règle du serveur.** Les fichiers que Celeris range à côté des pages en cache, pour son seul usage (en-têtes de sécurité, jetons des formulaires, pages « à ne pas indexer »), ont maintenant un nom en `.php`. Demandés par leur adresse, ils ne renvoient plus rien, même sous nginx sans les règles de Celeris. Avant, seules les règles du serveur les protégeaient : sans elles, une page « à ne pas indexer » pouvait être ouverte directement, sans son en-tête `noindex`.
+- Les règles nginx ne changent pas : rien à recopier, rien à recharger. Le bloc du `.htaccess` (Apache) est mis à jour automatiquement.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun : les pages servies aux visiteurs sont les mêmes.
+
+---
+
 ## 1.66.0
 
 9 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

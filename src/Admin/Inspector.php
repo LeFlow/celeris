@@ -50,8 +50,8 @@ final class Inspector
 		foreach ($iterator as $item) {
 			/** @var \SplFileInfo $item */
 			$name = $item->getFilename();
-			// index.html, index-https.html, leurs versions mobiles (-mobile) et « .noindex.html » (en-tête X-Robots-Tag).
-			if (!$item->isFile() || preg_match('/^index(-https)?(-mobile)?(\.noindex)?\.html$/', $name, $matches) !== 1) {
+			// index.html, index-https.html, leurs versions mobiles (-mobile) et « .noindex.html.php » (en-tête X-Robots-Tag).
+			if (!$item->isFile() || preg_match('/^index(-https)?(-mobile)?(?:\.html|\.noindex\.html\.php)$/', $name, $matches) !== 1) {
 				continue;
 			}
 

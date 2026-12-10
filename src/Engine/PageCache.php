@@ -84,8 +84,17 @@ final class PageCache
 	/** Taille maximale d'une page mise en cache (octets) : au-delà, elle est envoyée sans être enregistrée. */
 	private const MAX_PAGE_SIZE = 8388608;
 
-	/** Nombre maximal de lignes d'en-tête lues en tête d'une page « .noindex.html ». */
+	/** Nombre maximal de lignes d'en-tête lues en tête d'une page « .noindex.html.php ». */
 	private const MAX_STORED_HEADERS = 10;
+
+	/**
+	 * Première ligne des fichiers de travail du cache (en-têtes de sécurité, jetons, pages
+	 * « noindex ») : enregistrés sous un nom en « .php », ils ne renvoient rien quand on les
+	 * demande par leur adresse, sur n'importe quel serveur et sans règle à ajouter.
+	 * __halt_compiler() arrête PHP avant le reste du fichier, qui n'est même pas analysé :
+	 * une page contenant « <?php » ou « <? » est sans effet.
+	 */
+	public const FILE_GUARD = "<?php __halt_compiler();\n";
 
 	/** Fichier dans lequel la page en cours sera enregistrée. */
 	private ?string $targetFile = null;
@@ -432,14 +441,15 @@ final class PageCache
 
 	/**
 	 * Fichier d'une page dont la réponse porte un en-tête X-Robots-Tag
-	 * (ex. index-https.html → index-https.noindex.html).
+	 * (ex. index-https.html → index-https.noindex.html.php).
 	 *
-	 * Nom volontairement différent : nginx (try_files) ne le sert jamais
+	 * Nom volontairement différent : Apache et nginx ne le servent jamais
 	 * directement, la page passe donc toujours par PHP qui renvoie l'en-tête.
+	 * Demandé par son adresse, le fichier ne renvoie rien (FILE_GUARD).
 	 */
 	public static function noindexFile(string $file): string
 	{
-		return (string) preg_replace('/\.html$/', '.noindex.html', $file);
+		return (string) preg_replace('/\.html$/', '.noindex.html.php', $file);
 	}
 
 	/**
@@ -448,7 +458,16 @@ final class PageCache
 	 */
 	public static function nonceFile(string $storedFile): string
 	{
-		return $storedFile . '.nonces';
+		return $storedFile . '.nonces.php';
+	}
+
+	/**
+	 * Contenu d'un fichier de travail du cache, sans sa première ligne de protection,
+	 * ou null si elle manque (fichier qui n'a pas été écrit par Celeris).
+	 */
+	private static function unguard(string $content): ?string
+	{
+		return str_starts_with($content, self::FILE_GUARD) ? substr($content, strlen(self::FILE_GUARD)) : null;
 	}
 
 	/**
@@ -463,7 +482,7 @@ final class PageCache
 			return [];
 		}
 
-		$content = (string) @file_get_contents($marker); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$content = self::unguard((string) @file_get_contents($marker)) ?? ''; // phpcs:ignore WordPress.PHP.NoSilencedErrors
 
 		return array_values(array_filter(array_map('trim', explode("\n", $content))));
 	}
@@ -600,8 +619,9 @@ final class PageCache
 		}
 
 		$headers = [];
-		if (str_ends_with($file, '.noindex.html')) {
-			$headers = self::readStoredHeaders($handle);
+		if (str_ends_with($file, '.noindex.html.php')) {
+			// Ligne de protection d'abord, puis les en-têtes enregistrés.
+			$headers = fgets($handle, 64) === self::FILE_GUARD ? self::readStoredHeaders($handle) : null;
 
 			// Fichier illisible ou sans page après les en-têtes : la page est régénérée.
 			$position = ftell($handle);
@@ -658,7 +678,7 @@ final class PageCache
 	}
 
 	/**
-	 * Lit le bloc d'en-têtes placé en tête d'une page « .noindex.html »
+	 * Lit le bloc d'en-têtes placé en tête d'une page « .noindex.html.php »
 	 * (une ligne par en-tête, puis une ligne vide), comme en HTTP.
 	 *
 	 * @param resource $handle Fichier ouvert, positionné au début.
@@ -1097,7 +1117,7 @@ final class PageCache
 	 */
 	public static function headersFile(string $storedFile): string
 	{
-		return $storedFile . '.headers';
+		return $storedFile . '.headers.php';
 	}
 
 	/**
@@ -1112,7 +1132,12 @@ final class PageCache
 			return [];
 		}
 
-		$lines = explode("\n", (string) @file_get_contents($file, false, null, 0, self::MAX_STORED_HEADERS * (self::MAX_SECURITY_LINE + 1))); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$content = self::unguard((string) @file_get_contents($file, false, null, 0, strlen(self::FILE_GUARD) + self::MAX_STORED_HEADERS * (self::MAX_SECURITY_LINE + 1))); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ($content === null) {
+			return [];
+		}
+
+		$lines = explode("\n", $content);
 
 		$headers = [];
 		foreach ($lines as $line) {
@@ -1135,7 +1160,7 @@ final class PageCache
 			return;
 		}
 
-		self::writeAtomic(self::headersFile($storedFile), implode("\n", $this->securityHeaders) . "\n");
+		self::writeAtomic(self::headersFile($storedFile), self::FILE_GUARD . implode("\n", $this->securityHeaders) . "\n");
 	}
 
 	/**
@@ -1177,7 +1202,7 @@ final class PageCache
 			// Fichiers des jetons et des en-têtes écrits avant la page : une page fraîche n'est jamais servie sans eux.
 			$this->writeNonces($noindex, $nonces);
 			$this->writeSecurityHeaders($noindex);
-			if ($noindex !== $file && self::writeAtomic($noindex, implode("\n", $this->storedHeaders) . "\n\n" . $html)) {
+			if ($noindex !== $file && self::writeAtomic($noindex, self::FILE_GUARD . implode("\n", $this->storedHeaders) . "\n\n" . $html)) {
 				// L'ancienne version normale ne doit plus être servie, ni par PHP ni par nginx.
 				self::unlinkFiles($file, $file . '.gz', self::nonceFile($file), self::headersFile($file));
 				// Vidage survenu pendant l'écriture : la copie, peut-être périmée, est retirée.
@@ -1233,7 +1258,7 @@ final class PageCache
 			return;
 		}
 
-		self::writeAtomic(self::nonceFile($storedFile), implode("\n", $nonces) . "\n");
+		self::writeAtomic(self::nonceFile($storedFile), self::FILE_GUARD . implode("\n", $nonces) . "\n");
 	}
 
 	/**
@@ -1334,7 +1359,7 @@ final class PageCache
 		foreach ($missing as $created) {
 			@chmod($created, self::dirPerms()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			// Dossier du cache : jamais listé par un serveur qui affiche le contenu des dossiers
-			// (adresses en cache, fichiers .headers, .nonces, .noindex.html).
+			// (adresses en cache, fichiers de travail .headers.php, .nonces.php, .noindex.html.php).
 			if (str_contains(str_replace('\\', '/', $created), '/cache/celeris/') && !is_file($created . '/index.php')) {
 				@file_put_contents($created . '/index.php', "<?php\n// Silence.\n"); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}

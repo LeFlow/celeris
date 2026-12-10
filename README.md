@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.66.0
+- **Version :** 1.67.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -71,7 +71,7 @@ Celeris repère un autre outil de cache ou d'optimisation à ce qu'il fait sur l
 
 Ce qui n'est **jamais** mis en cache : visiteurs connectés, panier non vide, pages panier / commande / compte de WooCommerce, requêtes POST, URL avec paramètres inconnus, recherche, 404, flux RSS, réponses `no-store` ou `private`, redirections.
 
-Pages avec un en-tête `X-Robots-Tag` (par exemple un site non public : « Demander aux moteurs de recherche de ne pas indexer ce site ») : elles sont mises en cache sous le nom `index[-https].noindex.html`, avec leurs en-têtes, et toujours servies par PHP, qui renvoie l'en-tête à chaque visite. nginx ne les sert jamais directement.
+Pages avec un en-tête `X-Robots-Tag` (par exemple un site non public : « Demander aux moteurs de recherche de ne pas indexer ce site ») : elles sont mises en cache sous le nom `index[-https].noindex.html.php`, avec leurs en-têtes, et toujours servies par PHP, qui renvoie l'en-tête à chaque visite. Apache et nginx ne les servent jamais directement.
 
 Ce qu'il faut activer **une option à la fois**, en vérifiant les pages ensuite : minification CSS, retrait du CSS inutilisé, scripts différés, scripts retardés, aperçu YouTube. Un élément qui ne fonctionne plus s'exclut dans la liste prévue à cet effet. Pour comparer, ajouter `?celeris-no-optimize` à l'adresse d'une page (administrateurs uniquement) : elle s'affiche sans optimisation.
 
@@ -174,9 +174,9 @@ Vérifiés sans recette nécessaire (affichage identique sans geste, avec et san
 | Table `{préfixe}celeris_vitals` | Mesures Core Web Vitals des visiteurs (28 jours au plus). |
 | Options `celeris_*` | Réglages et état. |
 
-Une page qui contient des jetons de sécurité est accompagnée d'un fichier `index-https.html.nonces` (liste des actions des jetons) : sa présence limite la durée de vie de la page à 10 h (la moitié de la durée de validité d'un jeton, moins une marge).
+Une page qui contient des jetons de sécurité est accompagnée d'un fichier `index-https.html.nonces.php` (liste des actions des jetons) : sa présence limite la durée de vie de la page à 10 h (la moitié de la durée de validité d'un jeton, moins une marge).
 
-**Où sont stockées les pages HTML ?** Dans `wp-content/cache/celeris/<hôte>/`, un dossier par adresse, qui reproduit le chemin de la page. Exemple pour `https://exemple.fr/services/contact/` : `wp-content/cache/celeris/exemple.fr/services/contact/index-https.html` (`index.html` en http), avec sa version compressée `index-https.html.gz` pour nginx. Une page envoyée avec un en-tête `X-Robots-Tag` (site non indexable, préproduction) est enregistrée sous `index-https.noindex.html`, toujours servie par PHP. La liste des pages en cache, avec leur date et leur taille, est dans **Celeris › Pages en cache**.
+**Où sont stockées les pages HTML ?** Dans `wp-content/cache/celeris/<hôte>/`, un dossier par adresse, qui reproduit le chemin de la page. Exemple pour `https://exemple.fr/services/contact/` : `wp-content/cache/celeris/exemple.fr/services/contact/index-https.html` (`index.html` en http), avec sa version compressée `index-https.html.gz` pour nginx. Une page envoyée avec un en-tête `X-Robots-Tag` (site non indexable, préproduction) est enregistrée sous `index-https.noindex.html.php`, toujours servie par PHP. Les fichiers de travail (`.headers.php` : en-têtes de sécurité ; `.nonces.php` : jetons ; `.noindex.html.php`) commencent par `<?php __halt_compiler();` : demandés par leur adresse, ils ne renvoient rien, même sans règle du serveur. La liste des pages en cache, avec leur date et leur taille, est dans **Celeris › Pages en cache**.
 
 Les fichiers et dossiers créés dans `wp-content/cache/celeris/` reçoivent les droits `FS_CHMOD_FILE` / `FS_CHMOD_DIR` s'ils sont définis dans `wp-config.php`, sinon 644 / 755, quel que soit le masque de création de PHP : le serveur web peut toujours les lire.
 
@@ -314,6 +314,10 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.67.0
+
+- Fichiers de travail du cache protégés sans règle du serveur : les fichiers lus seulement par PHP portent un nom en `.php` (`index….html.headers.php`, `index….html.nonces.php`, `index….noindex.html.php` et ses propres fichiers) et commencent par `<?php __halt_compiler();` (`PageCache::FILE_GUARD`). Demandés par leur adresse, ils sont exécutés par PHP, qui s'arrête sur cette première ligne sans analyser la suite : réponse vide, même sous nginx sans les règles de Celeris (mode de secours, développeur sans accès à la configuration du serveur). Avant, ils n'étaient refusés que par les règles du serveur ; sans elles, une page « noindex » ouverte à son adresse arrivait sans son en-tête `X-Robots-Tag`. Celeris retire la première ligne à la lecture ; un fichier qui ne la porte pas est ignoré (page régénérée, en-têtes et jetons non lus). La règle du `.htaccess` refuse aussi les nouveaux noms (403). Les règles nginx ne changent pas : rien à recopier ni à recharger. Les listes et nettoyages du cache (pages en cache, statistiques, pages expirées, pages à jetons, autres langues, domaines inutilisés, mesures des visiteurs) suivent les nouveaux noms ; le nettoyage des pages à jetons retire aussi leur fichier d'en-têtes. Le changement de version vide le cache : les fichiers des versions précédentes disparaissent. Vérifié sur le site de test (nginx 1.30, règles d'avant la 1.58.0) : page « noindex » servie depuis le cache avec `X-Robots-Tag` et `X-Frame-Options`, en-têtes de sécurité renvoyés par PHP pour une page normale, jetons relus, fichiers de travail demandés par leur adresse en réponse vide (200, 0 octet), y compris avec du code PHP invalide dans la page, vidage d'une adresse et nettoyage des pages à jetons complets. Non vérifié : Apache (règle contrôlée seulement sur son expression).
 
 ### 1.66.0
 

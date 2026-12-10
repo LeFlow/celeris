@@ -96,7 +96,7 @@ final class Filesystem
 	}
 
 	/**
-	 * Supprime les fichiers de cache (index*.html et .gz) d'un dossier,
+	 * Supprime les fichiers de cache (index*.html, .gz, fichiers de travail) d'un dossier,
 	 * sans toucher à ses sous-dossiers.
 	 */
 	public static function deletePageFiles(string $dir): void
@@ -158,7 +158,7 @@ final class Filesystem
 	}
 
 	/**
-	 * Nombre de pages (fichiers .html) plus anciennes que la durée indiquée.
+	 * Nombre de pages (fichiers .html et .noindex.html.php) plus anciennes que la durée indiquée.
 	 */
 	public static function countPagesOlderThan(string $dir, int $seconds): int
 	{
@@ -176,7 +176,7 @@ final class Filesystem
 
 			foreach ($iterator as $item) {
 				/** @var \SplFileInfo $item */
-				if ($item->isFile() && str_ends_with($item->getFilename(), '.html') && $item->getMTime() < $limit) {
+				if ($item->isFile() && self::isPageName($item->getFilename()) && $item->getMTime() < $limit) {
 					++$count;
 				}
 			}
@@ -188,7 +188,7 @@ final class Filesystem
 	}
 
 	/**
-	 * Supprime les pages accompagnées d'un fichier « .nonces » (jetons de sécurité)
+	 * Supprime les pages accompagnées d'un fichier « .nonces.php » (jetons de sécurité)
 	 * plus anciennes que la durée indiquée, avec leur version gzip.
 	 *
 	 * @return int Nombre de pages supprimées.
@@ -214,16 +214,16 @@ final class Filesystem
 		foreach ($items as $item) {
 			/** @var \SplFileInfo $item */
 			$marker = $item->getPathname();
-			if (!$item->isFile() || !str_ends_with($marker, '.nonces')) {
+			if (!$item->isFile() || !str_ends_with($marker, '.nonces.php')) {
 				continue;
 			}
 
-			$page = substr($marker, 0, -strlen('.nonces'));
+			$page = substr($marker, 0, -strlen('.nonces.php'));
 			if (is_file($page) && (int) filemtime($page) >= $limit) {
 				continue;
 			}
 
-			foreach ([$page, $page . '.gz', $marker] as $file) {
+			foreach ([$page, $page . '.gz', $page . '.headers.php', $marker] as $file) {
 				if (is_file($file)) {
 					@unlink($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- suppression concurrente possible.
 				}
@@ -232,6 +232,14 @@ final class Filesystem
 		}
 
 		return $deleted;
+	}
+
+	/**
+	 * Nom d'une page en cache : version normale (.html) ou réservée à PHP (.noindex.html.php).
+	 */
+	private static function isPageName(string $name): bool
+	{
+		return str_ends_with($name, '.html') || str_ends_with($name, '.noindex.html.php');
 	}
 
 	/**
@@ -256,7 +264,7 @@ final class Filesystem
 				/** @var \SplFileInfo $item */
 				if ($item->isFile()) {
 					$stats['bytes'] += $item->getSize();
-					if (str_ends_with($item->getFilename(), '.html')) {
+					if (self::isPageName($item->getFilename())) {
 						++$stats['files'];
 					}
 				}

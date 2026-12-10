@@ -319,13 +319,14 @@ final class BrowserCache
 		];
 
 		// Fichiers de travail du cache, lus seulement par PHP (en-têtes enregistrés, jetons, pages
-		// à servir par PHP) : jamais servis directement, quelle que soit la casse (Windows). Règle de
+		// à servir par PHP) : jamais servis directement, quelle que soit la casse (Windows). Depuis la
+		// 1.67.0, ils se terminent par « .php » et ne renvoient rien même sans cette règle. Règle de
 		// réécriture seulement avec des adresses réécrites par WordPress, qui exigent déjà le module
 		// et l'option FollowSymLinks : sans elle, toute règle de réécriture vaut 403 sur tout le site.
 		if ((string) get_option('permalink_structure') !== '' || ApacheServe::isEnabled()) {
 			$lines[] = '<IfModule mod_rewrite.c>';
 			$lines[] = "\tRewriteEngine On";
-			$lines[] = "\tRewriteRule (^|/)cache/celeris/.+(\\.headers|\\.nonces|\\.noindex\\.html)$ - [F,NC]";
+			$lines[] = "\tRewriteRule (^|/)cache/celeris/.+(\\.headers|\\.nonces|\\.noindex\\.html)(\\.php)?$ - [F,NC]";
 			$lines[] = '</IfModule>';
 		}
 

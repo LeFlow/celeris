@@ -445,7 +445,8 @@ final class Purger
 				return false;
 			}
 			$home = Config::cacheDir() . $name . rtrim(Config::homePath(), '/') . '/';
-			foreach (glob($home . 'index*.html') ?: [] as $page) {
+			// Pages et fichiers écrits avec elles (gzip, version « noindex » réservée à PHP).
+			foreach (glob($home . 'index*.html*') ?: [] as $page) {
 				if ((int) @filemtime($page) > time() - 2 * DAY_IN_SECONDS) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
 					return true;
 				}

@@ -891,7 +891,7 @@ final class Preloader
 			return [Queue::FAILED, 'HTTP ' . $code];
 		}
 
-		// Page enregistrée sous sa forme normale ou « .noindex.html » (en-tête X-Robots-Tag).
+		// Page enregistrée sous sa forme normale ou « .noindex.html.php » (en-tête X-Robots-Tag).
 		$file = $item['file'];
 		if ($file !== null) {
 			clearstatcache();

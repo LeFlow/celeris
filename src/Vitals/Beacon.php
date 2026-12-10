@@ -167,7 +167,7 @@ final class Beacon
 		$dir = rtrim(Config::hostCacheDir(), '/') . rtrim($normalized, '/') . '/index';
 		foreach (['', '-https'] as $https) {
 			foreach (['', '-mobile'] as $mobile) {
-				if (is_file($dir . $https . $mobile . '.html') || is_file($dir . $https . $mobile . '.noindex.html')) {
+				if (is_file($dir . $https . $mobile . '.html') || is_file($dir . $https . $mobile . '.noindex.html.php')) {
 					return true;
 				}
 			}
