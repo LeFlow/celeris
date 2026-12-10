@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.69.2
+- **Version :** 1.70.0
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -315,6 +315,13 @@ Un script peut demander à ne jamais être retardé avec l'attribut `data-no-del
 
 ## Historique
 
+### 1.70.0
+
+- Audit de sécurité de la 1.68.0, suite (F-03, F-05, F-11).
+- Paramètres ignorés : toute requête portant un paramètre ignoré avec une valeur n'enregistre plus la page générée (raison `ignored-param`, `PageCache::$ignoredWithValue`) ; la copie existante reste servie. Remplace la recherche de la valeur dans la page (plus de 3 caractères, telle quelle, HTML, URL, JSON), contournable par une valeur courte ou transformée, ou lue par `filter_input()` / `REQUEST_URI` d'origine. Vérifié sur le site de test : page absente + `?utm_source=abc` → `MISS ignored-param`, rien d'enregistré ; page en cache + même paramètre → `HIT` ; `?utm_source=` vide → enregistrée.
+- Scripts retardés : jeton aléatoire par page générée (`Scripts::delayToken()`), porté par chaque script retardé (`data-celeris-delay`) et par le chargeur (`data-token`) ; `delay.js` ne sélectionne que `script[type="celeris/delay"][data-celeris-delay="<jeton>"]`. Un `<script type="celeris/delay">` injecté par une faille d'une autre extension n'est plus exécuté au premier geste. Vérifié dans Chrome sans interface (délai d'une seconde) : script retardé portant le jeton exécuté, script injecté sans jeton non exécuté ; 28 scripts retardés de la page marqués du jeton ; jeton différent à chaque génération.
+- Assistant : jeton d'analyse lié à un cookie `celeris_probe` (HttpOnly, SameSite=Strict, chemin du site) posé au début de l'analyse, dont seule l'empreinte est gardée ; l'adresse d'analyse relevée dans un journal ou des statistiques ne suffit plus. Validité de 15 minutes renouvelée à chaque page analysée, 2 heures au plus ; cookie retiré en fin d'analyse. Vérifié sur le site de test : adresse sans cookie ou avec un mauvais cookie → page normale ; bon cookie → mode analyse ; durée maximale dépassée → refus et jeton retiré. Non vérifié : analyse complète dans le navigateur de l'administration.
+
 ### 1.69.2
 
 - Ligne « en-têtes de sécurité » de l'état de l'installation indépendante du témoin du cache (retiré à chaque vidage : la croix disparaissait sans correction). `Status::compareSecurityHeaders()` demande la page notée par le moteur (sinon l'accueil) avec un paramètre inconnu (générée par PHP) pour relever les en-têtes de sécurité envoyés et leurs valeurs, puis deux fois sans paramètre ni cookie (la seconde est la copie du serveur) ; seuls les en-têtes absents de la copie sont signalés. Aide affichée sous la ligne (`.cel-check-help`) : réglage à activer, ou lignes `Header always set` (Apache) / `add_header … always;` (nginx) avec les valeurs relevées, guillemets et barres obliques inverses échappés. Résultat gardé 10 minutes. `PageCache::SECURITY_HEADERS` devenue publique. Vérifié sur le site de test (nginx) avec une extension d'essai temporaire envoyant `X-Frame-Options` et `Referrer-Policy` : après vidage complet, ligne rouge avec les deux noms et les lignes nginx ; page dont la copie porte les en-têtes : ligne verte ; extension d'essai retirée. Non vérifié : variante Apache sur un serveur réel, affichage dans un navigateur.
@@ -593,7 +600,7 @@ Cohérence (audit indépendant du 9 décembre 2026) :
 
 Refus d'enregistrement supplémentaires (audit indépendant du 9 décembre 2026) :
 
-- paramètre ignoré (`utm_*`, `gclid`…) dont la valeur (plus de 3 caractères, telle quelle, encodée HTML ou URL) figure dans la page générée (raison `ignored-param`) : ces paramètres sont retirés de `$_GET`, mais restent lisibles par `filter_input()` ou `getenv()` ; un thème qui en recopiait un faisait enregistrer, sous l'adresse sans paramètre, une page servie à tous (vérifié par essai avec `filter_input()`) (C-01) ;
+- paramètre ignoré (`utm_*`, `gclid`…) avec une valeur (raison `ignored-param`, depuis la 1.70.0 ; avant, seulement si la valeur de plus de 3 caractères figurait telle quelle, encodée HTML ou URL dans la page générée) : la copie existante est servie, la page générée n'est pas enregistrée ; ces paramètres sont retirés de `$_GET`, mais restent lisibles par `filter_input()` ou `getenv()` ; un thème qui en recopiait un faisait enregistrer, sous l'adresse sans paramètre, une page servie à tous (vérifié par essai avec `filter_input()`) (C-01) ;
 - jeton de sécurité créé pour un visiteur anonyme identifié (filtre `nonce_user_logged_out` renvoyant un identifiant non nul, `Nonces::hasPersonal()`, raison `personal-nonce`) (C-04) ;
 - `Vary: Cookie` quand la requête porte des cookies, et `Vary: User-Agent` (ou `Sec-CH-UA-Mobile`) pour un mobile sans version mobile séparée (raison `vary-personal`) : la version d'un visiteur ou d'un mobile n'est plus servie à tous ; une requête sans cookie, ou d'ordinateur, reste enregistrée (K-07, C-02) ;
 - `Pragma: no-cache` sans `Cache-Control` (C-11).

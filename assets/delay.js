@@ -26,6 +26,7 @@
 	var options = { passive: true };
 	var current = document.currentScript;
 	var timeout = current ? parseInt(current.getAttribute('data-timeout') || '0', 10) : 0;
+	var token = current ? (current.getAttribute('data-token') || '').replace(/[^a-f0-9]/g, '') : '';
 	var SCRIPT_TIMEOUT = 10000;
 	var SLICE = 30;
 	var started = false;
@@ -197,7 +198,8 @@
 
 		var onloadBefore = window.onload;
 
-		var all = Array.prototype.slice.call(document.querySelectorAll('script[type="celeris/delay"]'));
+		var selector = 'script[type="celeris/delay"]' + (token ? '[data-celeris-delay="' + token + '"]' : '');
+		var all = Array.prototype.slice.call(document.querySelectorAll(selector));
 		var scripts = all.filter(function (script) { return !script.hasAttribute('defer'); })
 			.concat(all.filter(function (script) { return script.hasAttribute('defer'); }));
 

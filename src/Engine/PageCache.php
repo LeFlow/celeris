@@ -99,11 +99,8 @@ final class PageCache
 	/** Fichier dans lequel la page en cours sera enregistrée. */
 	private ?string $targetFile = null;
 
-	/** @var list<string> Valeurs des paramètres ignorés retirés de la requête (voir stripIgnoredParams()). */
-	private array $ignoredValues = [];
-
-	/** Trop de valeurs de paramètres ignorés pour les contrôler toutes. */
-	private bool $ignoredOverflow = false;
+	/** Un paramètre ignoré (utm_source…) avec une valeur a été retiré de la requête (voir stripIgnoredParams()). */
+	private bool $ignoredWithValue = false;
 
 	/** En-têtes de diagnostic envoyés pour cette requête (réglage, ou clé interne reçue). */
 	private bool $debug = false;
@@ -240,14 +237,8 @@ final class PageCache
 			}
 
 			if (in_array($name, $ignored, true)) {
-				$value = urldecode(explode('=', $pair, 2)[1] ?? '');
-				if (strlen($value) > 3) {
-					// Au-delà de 100 valeurs (requête forgée pour noyer la vraie), la page n'est pas enregistrée.
-					if (count($this->ignoredValues) < 100) {
-						$this->ignoredValues[] = $value;
-					} else {
-						$this->ignoredOverflow = true;
-					}
+				if ((explode('=', $pair, 2)[1] ?? '') !== '') {
+					$this->ignoredWithValue = true;
 				}
 				// PHP range « ref.id » sous ref_id et « a[b] » sous a : la clé réelle est retirée aussi,
 				// sinon WordPress verrait encore le paramètre et la page enregistrée en dépendrait.
@@ -779,19 +770,14 @@ final class PageCache
 			return 'request-cookies';
 		}
 
-		// Paramètre ignoré (utm_source…) recopié dans la page : il reste lisible autrement que par $_GET
-		// (filter_input(), getenv()) et la page enregistrée sous l'adresse sans paramètre le servirait à tous.
-		// Formes recherchées : brute (sans tenir compte de la casse), HTML, adresse, JSON.
-		if ($this->ignoredOverflow) {
+		// Paramètre ignoré (utm_source…) avec une valeur : la copie existante est servie, mais la page
+		// générée n'est pas enregistrée. Un composant peut lire la valeur autrement que par $_GET
+		// (filter_input(), getenv(), REQUEST_URI d'origine) et la recopier, même transformée : la page
+		// enregistrée sous l'adresse sans paramètre la servirait à tous. Avant, seule une recopie telle
+		// quelle d'une valeur de plus de 3 caractères était repérée. Le préchargement et les visites
+		// sans paramètre remplissent le cache.
+		if ($this->ignoredWithValue) {
 			return 'ignored-param';
-		}
-		foreach ($this->ignoredValues as $value) {
-			$json = trim((string) json_encode($value), '"');
-			foreach ([$value, htmlspecialchars($value, ENT_QUOTES), rawurlencode($value), urlencode($value), $json] as $form) {
-				if ($form !== '' && stripos($buffer, $form) !== false) {
-					return 'ignored-param';
-				}
-			}
 		}
 
 		// Variante de l'adresse d'un contenu (« /Page/ », « /page!/ », « /page-/ », « /page~/ ») :

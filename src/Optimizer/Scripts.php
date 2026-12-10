@@ -309,6 +309,7 @@ final class Scripts
 			}
 
 			$processor->set_attribute('type', 'celeris/delay');
+			$processor->set_attribute('data-celeris-delay', self::delayToken());
 			if ($probing) {
 				$processor->set_attribute('data-celeris-probe', \Celeris\Recipes\Assistant::hash($keyword));
 				$processor->set_attribute('data-celeris-probe-keyword', $keyword);
@@ -564,6 +565,19 @@ final class Scripts
 	/**
 	 * Ajoute le chargeur juste avant </head>.
 	 */
+	/**
+	 * Jeton des scripts retardés, tiré au hasard pour chaque page générée : delay.js n'exécute que
+	 * les scripts qui le portent. Un texte injecté dans la page (commentaire mal filtré par une
+	 * extension…) sous la forme <script type="celeris/delay"> ne peut pas le connaître : il reste
+	 * inerte au lieu d'être exécuté au premier geste.
+	 */
+	private static function delayToken(): string
+	{
+		static $token = null;
+
+		return $token ??= bin2hex(random_bytes(8));
+	}
+
 	private static function injectLoader(string $html, int $timeout): string
 	{
 		static $loader = null;
@@ -577,9 +591,10 @@ final class Scripts
 		);
 
 		$tag = sprintf(
-			'<script id="celeris-delay-js" %s data-timeout="%d">%s</script>',
+			'<script id="celeris-delay-js" %s data-timeout="%d" data-token="%s">%s</script>',
 			self::NO_DELAY_ATTRIBUTE,
 			$timeout,
+			self::delayToken(),
 			$loader
 		);
 

@@ -51,7 +51,16 @@ final class Assistant
 
 	/** Jeton d'analyse en cours de l'utilisateur (métadonnée), pour le retirer en fin d'analyse. */
 	public const TOKEN_META = 'celeris_probe_token';
-	private const TOKEN_TTL    = 2 * HOUR_IN_SECONDS;
+
+	/** Durée maximale d'une analyse, et durée sans page analysée après laquelle le jeton tombe. */
+	private const TOKEN_TTL  = 2 * HOUR_IN_SECONDS;
+	private const TOKEN_IDLE = 15 * MINUTE_IN_SECONDS;
+
+	/**
+	 * Cookie lié au jeton, posé dans le navigateur de l'administrateur au début de l'analyse :
+	 * l'adresse d'analyse seule (journal du serveur, statistiques, historique) ne suffit pas.
+	 */
+	public const TOKEN_COOKIE = 'celeris_probe';
 
 	/** Nombre maximal de mots-clés d'une recette du site. */
 	private const MAX_KEYWORDS = 60;
@@ -248,9 +257,15 @@ final class Assistant
 		// Un seul jeton valable par utilisateur : celui d'une analyse précédente est retiré.
 		self::revokeToken();
 
-		$token = strtolower(wp_generate_password(24, false));
-		set_transient(self::TOKEN_PREFIX . $token, get_current_user_id(), self::TOKEN_TTL);
+		$token  = strtolower(wp_generate_password(24, false));
+		$secret = bin2hex(random_bytes(16));
+		set_transient(
+			self::TOKEN_PREFIX . $token,
+			['user' => get_current_user_id(), 'secret' => hash('sha256', $secret), 'until' => time() + self::TOKEN_TTL],
+			self::TOKEN_IDLE
+		);
 		update_user_meta(get_current_user_id(), self::TOKEN_META, $token);
+		self::setCookie($secret, time() + self::TOKEN_TTL);
 
 		return $token;
 	}
@@ -270,6 +285,28 @@ final class Assistant
 		if ($user > 0) {
 			delete_user_meta($user, self::TOKEN_META);
 		}
+		if (isset($_COOKIE[self::TOKEN_COOKIE])) {
+			self::setCookie('', time() - YEAR_IN_SECONDS);
+		}
+	}
+
+	/**
+	 * Cookie de l'analyse : réservé au serveur (HttpOnly), jamais envoyé depuis un autre site
+	 * (SameSite=Strict), limité au chemin du site.
+	 */
+	private static function setCookie(string $value, int $expires): void
+	{
+		if (headers_sent()) {
+			return;
+		}
+		setcookie(self::TOKEN_COOKIE, $value, [
+			'expires'  => $expires,
+			'path'     => defined('COOKIEPATH') && COOKIEPATH !== '' ? COOKIEPATH : '/',
+			'domain'   => defined('COOKIE_DOMAIN') && is_string(COOKIE_DOMAIN) ? COOKIE_DOMAIN : '',
+			'secure'   => is_ssl(),
+			'httponly' => true,
+			'samesite' => 'Strict',
+		]);
 	}
 
 	private static function isValidToken(string $token): bool
@@ -278,7 +315,21 @@ final class Assistant
 			return false;
 		}
 
-		$user = (int) get_transient(self::TOKEN_PREFIX . $token);
+		$data   = get_transient(self::TOKEN_PREFIX . $token);
+		$cookie = isset($_COOKIE[self::TOKEN_COOKIE]) && is_string($_COOKIE[self::TOKEN_COOKIE]) ? (string) $_COOKIE[self::TOKEN_COOKIE] : '';
+		if (!is_array($data) || $cookie === '' || !hash_equals((string) ($data['secret'] ?? ''), hash('sha256', $cookie))) {
+			return false;
+		}
+
+		// Durée maximale dépassée : jeton retiré. Sinon, délai sans page analysée renouvelé.
+		$until = (int) ($data['until'] ?? 0);
+		if ($until <= time()) {
+			delete_transient(self::TOKEN_PREFIX . $token);
+			return false;
+		}
+		set_transient(self::TOKEN_PREFIX . $token, $data, min(self::TOKEN_IDLE, $until - time()));
+
+		$user = (int) ($data['user'] ?? 0);
 
 		return $user > 0 && user_can($user, \Celeris\Admin\Admin::CAPABILITY) && user_can($user, \Celeris\Admin\Admin::capability());
 	}

@@ -84,6 +84,28 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.0
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Suite de l'audit de sécurité de la 1.68.0 (constats F-03, F-05, F-11).
+
+### Ce qui change
+
+- **Paramètres de suivi** (`utm_source`, `gclid`… : liste « Paramètres ignorés ») : une visite qui arrive avec l'un d'eux et une valeur reçoit toujours la copie en cache si elle existe ; si la page n'est pas encore en cache, elle est générée mais **plus enregistrée**. Avant, elle l'était sauf si la valeur se retrouvait telle quelle dans la page : un thème ou une extension qui la recopiait transformée pouvait la faire servir à tous. Le préchargement et les visites sans paramètre remplissent le cache comme avant.
+- **Scripts retardés** : chaque page générée porte un jeton tiré au hasard, et seuls les scripts retardés qui le portent sont exécutés au premier geste. Un texte injecté dans une page par une faille d'une autre extension, en imitant un script retardé, reste inerte.
+- **Assistant de compatibilité** : l'adresse d'analyse ne suffit plus, un cookie posé dans le navigateur de l'administrateur au début de l'analyse est aussi exigé. Une analyse abandonnée cesse d'être valable après 15 minutes sans page analysée (2 heures au plus pour une analyse).
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun : les mesures se font sans paramètre de suivi, après le préchargement.
+
+---
+
 ## 1.69.2
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

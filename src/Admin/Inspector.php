@@ -343,7 +343,7 @@ final class Inspector
 			'no-store'          => __('The response forbids caching (Cache-Control: no-store or private header), as online shops do on cart and account pages.', 'celeris-cache'),
 			'redirect'          => __('The response is a redirection.', 'celeris-cache'),
 			'request-cookies'   => __('The request sends cookies and “Cache only pages generated without cookies” is enabled: the page will be saved by preloading or by a visit without cookies.', 'celeris-cache'),
-			'ignored-param'     => __('A tracking parameter ignored by the cache (utm_source…) is copied into the page: the copy would show it to every visitor. The page is not cached for this request; it will be for a visit without this parameter.', 'celeris-cache'),
+			'ignored-param'     => __('The address has a tracking parameter ignored by the cache (utm_source…) with a value: the existing copy is served, but a page generated for this request is not saved, as it may show the value to every visitor. It will be saved on a visit without this parameter, or by the preload.', 'celeris-cache'),
 			'personal-nonce'    => __('The page contains a security token created for this visitor only (session of a shop or an extension): a cached copy would give it to every visitor.', 'celeris-cache'),
 			'vary-personal'     => __('The response varies for each request or each visitor (Vary: *, Authorization, or Cookie with cookies sent, or User-Agent for a mobile without a separate mobile cache): one copy cannot suit every visitor.', 'celeris-cache'),
 			'authorization'     => __('The visitor is identified by an HTTP authentication (protected site or staging): the page may be specific to them and is not cached.', 'celeris-cache'),
