@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.8
+- **Version :** 1.70.9
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -299,6 +299,7 @@ php languages/compile-mo.php
 | `celeris_preload_urls` / `celeris_preload_max_urls` | Liste et nombre maximal d'URL préchargées. |
 | `celeris_cache_page_nonces` | Actions des jetons de sécurité présents dans une page (limite sa durée de vie). |
 | `celeris_cache_vary_allowed` | En-têtes de la demande qu'une page peut citer dans `Vary` tout en étant mise en cache (à n'ajouter que s'ils ne changent pas la page). |
+| `celeris_local_ssl_verify` | Vérification du certificat pour les demandes du site à lui-même : `true` ou `false` pour l'imposer, `null` (défaut) pour l'essai automatique (vérifié si le certificat du site est accepté). |
 | `celeris_vitals_daily_limit` | Nombre maximal de mesures Core Web Vitals enregistrées par jour (5 000). |
 | `celeris_lcp_backgrounds` | Images de fond du premier écran déclarées ailleurs que dans un attribut `style` ou un bloc `<style>` de la page (feuille externe d'un thème, par exemple) : liste de `['offset' => position dans le segment, 'url' => …]`. |
 | `celeris_lazy_render_skip_markers` | Textes qui, présents dans une section, la gardent hors du rendu différé (animations au défilement, compteurs). Par défaut, mots courants de ces effets : `animat`, `counter`, `data-scroll`, `reveal`, `parallax`, `fade`, `zoom-in`, `slide-in`, `flip-`. |
@@ -315,6 +316,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.9
+
+- Audit externe, CC-06 : `Urls::verifyLocalSsl()` vérifie le certificat dès que l'accueil répond avec vérification (essai `wp_remote_head`, résultat gardé un jour dans le transitoire `celeris_local_ssl` ; échec de certificat → sans vérification un jour, autre échec → une heure). `https_local_ssl_verify` à true l'impose ; nouveau filtre `celeris_local_ssl_verify` (true, false ou null). Préchargement en parallèle : `verify` et autorités de WordPress (`ca-bundle.crt`) appliqués à chaque sous-requête par `curl.before_multi_add` (en mode multiple, Requests ne les appliquait pas : la vérification demandée échouait même avec un certificat valide) ; sans la classe des crochets, retour aux requêtes une par une. Vérifié : site autosigné → sans vérification, pages 200 ; vérification forcée → refus (cURL 60) ; certificat public valide en parallèle → 200, certificat autosigné public → refus.
+- Relecture des parcours cités par la veille publique de l'audit (téléchargement des polices Google, suppression de dossiers) : domaines fixés sans redirection, noms filtrés, signature des polices contrôlée ; chemins de vidage normalisés, `..` refusé. Vérifié sous Windows : un segment `.. ` (espace ou point final) ne remonte pas d'un dossier. `Filesystem::deleteTree()` : jonction Windows (ni lien ni dossier pour PHP) retirée par `rmdir` si `unlink` échoue ; vérifié : dossier supprimé, fichier de la cible intact.
 
 ### 1.70.8
 

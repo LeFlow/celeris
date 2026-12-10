@@ -53,14 +53,57 @@ final class Urls
 			&& ($parts['port'] ?? null) === ($home['port'] ?? null);
 	}
 
+	/** Résultat de l'essai du certificat du site : « 1 » vérifiable, « 0 » refusé. */
+	public const LOCAL_SSL_TRANSIENT = 'celeris_local_ssl';
+
 	/**
-	 * Vérification du certificat pour les requêtes du site vers lui-même : réglée
-	 * par le filtre de WordPress https_local_ssl_verify (désactivée par défaut,
-	 * comme dans WordPress, pour les certificats locaux ou autosignés).
+	 * Vérification du certificat pour les requêtes du site vers lui-même (préchargement,
+	 * diagnostics), qui portent parfois une clé interne : vérifié dès que le certificat du
+	 * site est accepté. Un essai (accueil demandé avec vérification, résultat gardé un jour)
+	 * décide : certificat local ou autosigné refusé → sans vérification, comme WordPress par
+	 * défaut. Le filtre de WordPress https_local_ssl_verify à true l'impose toujours ; le
+	 * filtre celeris_local_ssl_verify permet de forcer l'un ou l'autre.
 	 */
 	public static function verifyLocalSsl(): bool
 	{
-		return (bool) apply_filters('https_local_ssl_verify', false);
+		if (apply_filters('https_local_ssl_verify', false)) {
+			return true;
+		}
+
+		/**
+		 * Vérification du certificat pour les requêtes du site vers lui-même.
+		 *
+		 * @param bool|null $verify Null : décidé par l'essai du certificat.
+		 */
+		$forced = apply_filters('celeris_local_ssl_verify', null);
+		if (is_bool($forced)) {
+			return $forced;
+		}
+
+		$home = (string) home_url('/');
+		if (wp_parse_url($home, PHP_URL_SCHEME) !== 'https') {
+			return true;
+		}
+
+		$known = get_transient(self::LOCAL_SSL_TRANSIENT);
+		if ($known === '1' || $known === '0') {
+			return $known === '1';
+		}
+
+		$response = wp_remote_head($home, ['timeout' => 5, 'redirection' => 0, 'sslverify' => true, 'cookies' => []]);
+		if (!is_wp_error($response)) {
+			set_transient(self::LOCAL_SSL_TRANSIENT, '1', DAY_IN_SECONDS);
+
+			return true;
+		}
+
+		// Échec du certificat (cURL 51, 58, 60, 77 ; message des autres transports) : sans
+		// vérification pour un jour. Autre échec (délai dépassé…) : sans vérification, nouvel
+		// essai dans une heure.
+		$refused = (bool) preg_match('/cURL error (?:51|58|60|77)\b|certificate|SSL/i', $response->get_error_message());
+		set_transient(self::LOCAL_SSL_TRANSIENT, '0', $refused ? DAY_IN_SECONDS : HOUR_IN_SECONDS);
+
+		return false;
 	}
 
 	/**

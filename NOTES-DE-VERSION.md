@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.9
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Dernier point retenu de l'audit de sécurité externe de la 1.70.4, et relecture des parcours cités par sa veille publique.
+
+### Ce qui change
+
+- **Certificat HTTPS vérifié pour les demandes du site à lui-même.** Le préchargement et les diagnostics demandent les pages du site, parfois avec une clé interne. Le certificat n'était pas vérifié, comme WordPress le fait par défaut. Celeris fait maintenant un essai, gardé un jour : si le certificat du site est accepté, il est vérifié à chaque demande. S'il est refusé (certificat local ou autosigné), rien ne change. Nouveau filtre `celeris_local_ssl_verify` pour imposer l'un ou l'autre. Au passage, le préchargement en parallèle échouait sur tout site en HTTPS quand le filtre de WordPress `https_local_ssl_verify` demandait la vérification : corrigé.
+- **Vidage sous Windows :** une jonction placée dans le dossier du cache empêchait la suppression de son dossier. Elle est maintenant retirée, sans jamais toucher à ce vers quoi elle pointe.
+
+### Nouveaux réglages
+
+Aucun. Nouveau filtre : `celeris_local_ssl_verify`.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.70.8
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

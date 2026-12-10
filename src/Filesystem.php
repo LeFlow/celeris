@@ -63,8 +63,10 @@ final class Filesystem
 				/** @var \SplFileInfo $item */
 				if ($item->isDir() && !$item->isLink()) {
 					@rmdir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-				} else {
-					@unlink($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				} elseif (!@unlink($item->getPathname())) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+					// Jonction Windows (ni lien ni dossier pour PHP) : rmdir retire le lien seul,
+					// jamais le contenu de sa cible.
+					@rmdir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 				}
 			}
 		} catch (\UnexpectedValueException $error) {

@@ -794,7 +794,7 @@ final class Preloader
 		}
 
 		// Mêmes options que WordPress pour une requête vers le site lui-même ; certificat vérifié
-		// seulement si le filtre https_local_ssl_verify le demande (comme pour une requête simple).
+		// comme pour une requête simple (Urls::verifyLocalSsl()), avec les autorités de WordPress.
 		$verify  = \Celeris\Urls::verifyLocalSsl();
 		$options = [
 			'timeout'          => self::REQUEST_TIMEOUT,
@@ -802,24 +802,29 @@ final class Preloader
 			'useragent'        => Request::DESKTOP_USER_AGENT,
 			'follow_redirects' => false,
 			'redirects'        => 0,
-			'verify'           => $verify,
+			'verify'           => $verify && is_file(ABSPATH . WPINC . '/certificates/ca-bundle.crt') ? ABSPATH . WPINC . '/certificates/ca-bundle.crt' : $verify,
 			'verifyname'       => $verify,
 		];
 
 		// En mode multiple, cURL n'applique pas « verify » aux sous-requêtes (seulement à une requête
-		// simple) : la vérification est désactivée directement sur chaque sous-requête.
+		// simple), ni le fichier des autorités : vérification réglée directement sur chaque sous-requête.
 		$hooksClass = $class === 'Requests' ? 'Requests_Hooks' : 'WpOrg\Requests\Hooks';
-		if (!$verify && class_exists($hooksClass)) {
-			$hooks = new $hooksClass();
-			$hooks->register(
-				'curl.before_multi_add',
-				static function (&$handle): void {
-					curl_setopt($handle, CURLOPT_SSL_VERIFYPEER, false);
-					curl_setopt($handle, CURLOPT_SSL_VERIFYHOST, 0);
-				}
-			);
-			$options['hooks'] = $hooks;
+		if (!class_exists($hooksClass)) {
+			return null;
 		}
+		$bundle = is_string($options['verify']) ? $options['verify'] : '';
+		$hooks  = new $hooksClass();
+		$hooks->register(
+			'curl.before_multi_add',
+			static function (&$handle) use ($verify, $bundle): void {
+				curl_setopt($handle, CURLOPT_SSL_VERIFYPEER, $verify);
+				curl_setopt($handle, CURLOPT_SSL_VERIFYHOST, $verify ? 2 : 0);
+				if ($verify && $bundle !== '') {
+					curl_setopt($handle, CURLOPT_CAINFO, $bundle);
+				}
+			}
+		);
+		$options['hooks'] = $hooks;
 
 		$requests = [];
 		foreach ($items as $item) {
