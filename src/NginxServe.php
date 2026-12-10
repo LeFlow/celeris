@@ -146,6 +146,13 @@ final class NginxServe
 	 */
 	public const LEGACY_WEBP_OPTION = 'celeris_nginx_legacy_webp';
 
+	/**
+	 * Mise à jour depuis une version antérieure à 1.70.7 : le bloc du cache navigateur de ces
+	 * versions (locations par expression) l'emportait sur les règles d'accès du site par préfixe
+	 * (deny), ce qu'aucun contrôle ne voit de l'extérieur. Signalé jusqu'au prochain contrôle demandé.
+	 */
+	public const LEGACY_BROWSER_OPTION = 'celeris_nginx_legacy_browser';
+
 	/** Contrôle automatique fait il y a moins de 6 heures. */
 	private const AUDIT_TRANSIENT = 'celeris_nginx_audit';
 
@@ -162,11 +169,14 @@ final class NginxServe
 		$outdated = get_option(self::OUTDATED_OPTION, []);
 
 		// Réglage désactivé depuis le contrôle : ses règles ne servent plus, rien à signaler.
-		$wanted = array_merge(self::isEnabled() ? ['pages'] : [], Optimizer\WebpCopies::rulesWanted() ? ['webp'] : []);
+		$wanted = array_merge(self::isEnabled() ? ['pages'] : [], Optimizer\WebpCopies::rulesWanted() ? ['webp'] : [], BrowserCache::isEnabled() ? ['browser'] : []);
 
 		$outdated = is_array($outdated) ? $outdated : [];
 		if (get_option(self::LEGACY_WEBP_OPTION)) {
 			$outdated[] = 'webp';
+		}
+		if (get_option(self::LEGACY_BROWSER_OPTION)) {
+			$outdated[] = 'browser';
 		}
 
 		return array_values(array_intersect($wanted, array_unique($outdated)));

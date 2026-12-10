@@ -3072,8 +3072,8 @@ msgid "WebP images"
 msgstr "images WebP"
 
 #, php-format
-msgid "Celeris: the nginx rules of the site are missing or date from before version 1.66.0 (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found."
-msgstr "Celeris : les règles nginx du site manquent ou datent d’avant la version 1.66.0 (%s). Recopiez les extraits nginx de la section Cache dans la configuration nginx du site, rechargez nginx (ou demandez-le à votre hébergeur), puis cliquez sur « Vérifier les règles nginx » dans la section Cache : ce message disparaît dès que les règles sont trouvées."
+msgid "Celeris: the nginx rules of the site are missing or out of date (%s). Copy the nginx extracts of the Cache section again into the nginx configuration of the site, reload nginx (or ask your host), then click “Check the nginx rules” in the Cache section: this message disappears once the rules are found."
+msgstr "Celeris : les règles nginx du site manquent ou ne sont plus à jour (%s). Recopiez les extraits nginx de la section Cache dans la configuration nginx du site, rechargez nginx (ou demandez-le à votre hébergeur), puis cliquez sur « Vérifier les règles nginx » dans la section Cache : ce message disparaît dès que les règles sont trouvées."
 
 msgid "Automatic cleanup deletes data permanently: set it yourself in the Database section if you want it."
 msgstr "Le nettoyage automatique supprime des données définitivement : réglez-le vous-même dans la section Base de données si vous le souhaitez."
@@ -3138,3 +3138,9 @@ msgstr "valeur à écrire à la main (elle contient un caractère que le serveur
 
 msgid "A security header of the page is too long, or there are too many of them, to be kept with a cached copy: the page is not cached rather than served without this protection."
 msgstr "Un en-tête de sécurité de la page est trop long, ou ils sont trop nombreux, pour être gardés avec une copie en cache : la page n'est pas mise en cache plutôt que servie sans cette protection."
+
+msgid "browser cache"
+msgstr "cache navigateur"
+
+msgid "The response varies according to a request header that the cache does not take into account (Vary): the saved copy would be served to visitors who should get another version. If this header does not change the page, add it with the celeris_cache_vary_allowed filter."
+msgstr "La réponse varie selon un en-tête de la demande que le cache ne prend pas en compte (Vary) : la copie enregistrée serait servie à des visiteurs qui devraient recevoir une autre version. Si cet en-tête ne change pas la page, ajoutez-le avec le filtre celeris_cache_vary_allowed."

@@ -460,27 +460,35 @@ final class BrowserCache
 	/**
 	 * Bloc nginx, à placer dans server { }.
 	 *
-	 * « expires » plutôt que « add_header » : un add_header dans une location
-	 * ferait perdre les en-têtes définis au niveau du serveur (HSTS…).
+	 * « expires » plutôt que « add_header » : un add_header ferait perdre les
+	 * en-têtes définis au niveau du serveur (HSTS…). Durée choisie par une
+	 * variable au niveau du serveur, sans location : une location par
+	 * expression l'emporterait sur les locations par préfixe du site
+	 * (« location /dossier-privé/ { deny all; } »), quel que soit leur ordre,
+	 * et servirait les fichiers qu'elles protègent. La variable est recalculée
+	 * à chaque redirection interne : une adresse en .css ou .js passée à PHP
+	 * (try_files … /index.php) n'en reçoit pas la durée.
 	 */
 	public static function nginxRules(): string
 	{
 		$lines = [
 			'# BEGIN Celeris : cache navigateur des fichiers statiques et images WebP',
-			'# À placer APRÈS les règles qui interdisent l\'accès à des dossiers (deny, internal) :',
-			'# nginx retient la première location par expression qui correspond, une location',
-			'# ci-dessous placée avant elles servirait les fichiers de ces dossiers.',
 		];
 
-		// Avant les autres règles des images : nginx retient la première expression qui correspond.
 		if (Optimizer\WebpCopies::rulesWanted()) {
 			$lines = array_merge($lines, Optimizer\WebpCopies::nginxRules(self::isEnabled() ? self::HALF_YEAR : 0));
 		}
 
-		foreach (self::isEnabled() ? self::TYPES : [] as [$extensions, $age]) {
-			$lines[] = 'location ~* \.(' . implode('|', $extensions) . ')$ {';
-			$lines[] = "\texpires " . $age . 's;';
-			$lines[] = '}';
+		if (self::isEnabled()) {
+			$lines[] = '# Durée du cache navigateur selon l\'extension, sans location : les règles d\'accès du site';
+			$lines[] = '# (deny, internal) restent appliquées. Une location du site qui a sa propre directive';
+			$lines[] = '# « expires » garde la sienne ; une directive « expires » déjà présente dans ce bloc server';
+			$lines[] = '# est à retirer (nginx refuse deux « expires » au même niveau).';
+			$lines[] = 'set $celeris_expires off;';
+			foreach (self::TYPES as [$extensions, $age]) {
+				$lines[] = 'if ($uri ~* "\.(' . implode('|', $extensions) . ')$") { set $celeris_expires ' . $age . 's; }';
+			}
+			$lines[] = 'expires $celeris_expires;';
 		}
 
 		$lines[] = '# END Celeris';

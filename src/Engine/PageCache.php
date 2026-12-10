@@ -990,6 +990,24 @@ final class PageCache
 					if (preg_match('/(^|,)\s*(user-agent|sec-ch-ua-mobile)\s*(,|$)/i', $value) === 1 && empty($this->config['mobile_separate']) && $this->request->isMobile()) {
 						return 'vary-personal';
 					}
+					// Autre en-tête de la demande (pays, appareil, en-tête propre au site) : la copie
+					// enregistrée serait servie à tous, alors que la page change selon lui.
+					$allowed = self::VARY_ALLOWED;
+					if (function_exists('apply_filters')) {
+						/**
+						 * En-têtes de la demande (en minuscules) qu'une page peut citer dans Vary tout en
+						 * étant mise en cache : à n'ajouter que pour un en-tête qui ne change pas la page.
+						 *
+						 * @param list<string> $allowed
+						 */
+						$allowed = array_map('strtolower', array_filter((array) apply_filters('celeris_cache_vary_allowed', $allowed), 'is_string'));
+					}
+					foreach (explode(',', strtolower($value)) as $field) {
+						$field = trim($field);
+						if ($field !== '' && !in_array($field, $allowed, true)) {
+							return 'vary-unknown';
+						}
+					}
 					break;
 
 				// Ancienne façon d'interdire la mise en cache, sans Cache-Control.
@@ -1190,6 +1208,13 @@ final class PageCache
 		// false : la page ne doit pas être enregistrée, elle serait servie sans ses en-têtes.
 		return self::writeAtomic(self::headersFile($storedFile), self::FILE_GUARD . implode("\n", $this->securityHeaders) . "\n");
 	}
+
+	/**
+	 * En-têtes qu'une page peut citer dans Vary tout en étant mise en cache : compression, type
+	 * accepté, origine (CORS), protocole et hôte (déjà dans la clé), appareil et cookies (traités
+	 * à part dans headersRefusalReason()). Accept-Language, Authorization et « * » sont refusés avant.
+	 */
+	private const VARY_ALLOWED = ['accept-encoding', 'accept', 'origin', 'host', 'x-forwarded-proto', 'user-agent', 'sec-ch-ua-mobile', 'cookie'];
 
 	/** Variantes d'une page enregistrées dans un même dossier (voir writeApacheHeaders()). */
 	private const PAGE_VARIANTS = ['index', 'index-https', 'index-mobile', 'index-https-mobile'];

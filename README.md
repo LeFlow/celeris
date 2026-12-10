@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.6
+- **Version :** 1.70.7
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -298,6 +298,7 @@ php languages/compile-mo.php
 | `celeris_optimizer_settings` | Réglages appliqués à une page (après les recettes) ; utilisé par l'assistant de compatibilité. |
 | `celeris_preload_urls` / `celeris_preload_max_urls` | Liste et nombre maximal d'URL préchargées. |
 | `celeris_cache_page_nonces` | Actions des jetons de sécurité présents dans une page (limite sa durée de vie). |
+| `celeris_cache_vary_allowed` | En-têtes de la demande qu'une page peut citer dans `Vary` tout en étant mise en cache (à n'ajouter que s'ils ne changent pas la page). |
 | `celeris_vitals_daily_limit` | Nombre maximal de mesures Core Web Vitals enregistrées par jour (5 000). |
 | `celeris_lcp_backgrounds` | Images de fond du premier écran déclarées ailleurs que dans un attribut `style` ou un bloc `<style>` de la page (feuille externe d'un thème, par exemple) : liste de `['offset' => position dans le segment, 'url' => …]`. |
 | `celeris_lazy_render_skip_markers` | Textes qui, présents dans une section, la gardent hors du rendu différé (animations au défilement, compteurs). Par défaut, mots courants de ces effets : `animat`, `counter`, `data-scroll`, `reveal`, `parallax`, `fade`, `zoom-in`, `slide-in`, `flip-`. |
@@ -314,6 +315,11 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.7
+
+- Audit externe, CC-03 : `BrowserCache::nginxRules()` sans `location` par expression, qui l'emportaient sur les `location` par préfixe du site (deny, internal) : `set $celeris_expires off;`, un `if ($uri ~* …)` par famille, `expires $celeris_expires;` au niveau du serveur (variable recalculée à chaque redirection interne). Vérifié avec nginx 1.30.4 (et `nginx -t` en 1.22.0) : avant, fichiers d'un dossier `deny all` servis (200) ; après, 403 ; CSS public un an, JPEG/WebP inchangés, adresse `.css` passée à PHP sans durée. Message « règles nginx à recopier » pour les sites mis à jour depuis une version antérieure (`celeris_nginx_legacy_browser`, levé par le contrôle des règles nginx). Le bloc WebP garde sa `location` (adresses limitées aux dossiers année/mois de la médiathèque).
+- Audit externe, CC-01 : `Vary` sur un en-tête hors de `PageCache::VARY_ALLOWED` → raison `vary-unknown`, page non enregistrée ; filtre `celeris_cache_vary_allowed`. Vérifié : `Vary: CF-IPCountry` refusé, `Accept-Encoding, Origin` mis en cache, en-tête ajouté par le filtre mis en cache.
 
 ### 1.70.6
 

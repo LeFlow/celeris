@@ -28,6 +28,7 @@ delete_option('celeris_internal_key');
 delete_option('celeris_keys_rotated');
 delete_option('celeris_nginx_outdated');
 delete_option('celeris_nginx_legacy_webp');
+delete_option('celeris_nginx_legacy_browser');
 delete_transient('celeris_nginx_audit');
 delete_option('celeris_preload_duration');
 delete_transient('celeris_htaccess_reverted');

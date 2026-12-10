@@ -84,6 +84,27 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.7
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Suite des corrections de l'audit de sécurité externe de la 1.70.4.
+
+### Ce qui change
+
+- **nginx, cache navigateur : les règles d'accès du site sont de nouveau respectées.** Le bloc fourni par Celeris utilisait des `location ~* \.(css|js|jpg…)$`. nginx les fait passer avant une règle par préfixe comme `location /dossier-privé/ { deny all; }`, quel que soit l'ordre : les fichiers de ces dossiers étaient servis. Le nouveau bloc n'a plus de `location` : la durée est choisie par une variable (`set` / `if` / `expires $celeris_expires`). **Sous nginx, recopier le bloc du cache navigateur** (section Cache) : Celeris l'indique par un message jusqu'au prochain contrôle des règles nginx. Une directive `expires` déjà présente directement dans le bloc `server` du site est à retirer (nginx refuse deux `expires` au même niveau).
+- **Page qui varie selon un en-tête inconnu : plus mise en cache.** Une page envoyée avec `Vary` sur un en-tête que Celeris ne prend pas en compte (pays, en-tête propre au site…) était enregistrée en une seule version, servie à tous. Elle n'est plus mise en cache (raison `vary-unknown` dans le diagnostic). Restent acceptés : `Accept-Encoding`, `Accept`, `Origin`, `Host`, `X-Forwarded-Proto`, ainsi que `User-Agent`, `Sec-CH-UA-Mobile` et `Cookie` (déjà traités à part). Nouveau filtre `celeris_cache_vary_allowed` pour autoriser un en-tête qui ne change pas la page.
+
+### Nouveaux réglages
+
+Aucun. Nouveau filtre : `celeris_cache_vary_allowed`.
+
+### Effet attendu sur les mesures
+
+Aucun sur la vitesse des fichiers statiques (mêmes durées). Une page qui envoie un `Vary` sur un en-tête inconnu n'est plus servie depuis le cache : à repérer dans le diagnostic (raison `vary-unknown`).
+
+---
+
 ## 1.70.6
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

@@ -237,6 +237,10 @@ final class Lifecycle
 			if ($previous !== '' && version_compare($previous, '1.58.0', '>=') && version_compare($previous, '1.66.0', '<') && Optimizer\WebpCopies::rulesWanted()) {
 				update_option(NginxServe::LEGACY_WEBP_OPTION, 1, false);
 			}
+			// Bloc nginx du cache navigateur d'avant la 1.70.7 : à recopier (message).
+			if ($previous !== '' && version_compare($previous, '1.70.7', '<') && BrowserCache::isEnabled() && !empty($GLOBALS['is_nginx'])) {
+				update_option(NginxServe::LEGACY_BROWSER_OPTION, 1, false);
+			}
 			// Vidage complet : le préchargement repart si le réglage « Relancer automatiquement » est actif.
 			Purger::queueAll();
 		}
