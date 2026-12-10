@@ -246,6 +246,12 @@ final class Lifecycle
 			if ($previous !== '' && version_compare($previous, '1.70.8', '<') && NginxServe::isEnabled() && !empty($GLOBALS['is_nginx'])) {
 				update_option(NginxServe::LEGACY_PAGES_OPTION, 1, false);
 			}
+			// Compteurs par adresse et par page de la 1.70.10 (tranche d'un jour, noms plus grands que
+			// ceux des tranches de 28 jours : jamais retirés par le nettoyage horaire) : supprimés.
+			if ($previous !== '' && version_compare($previous, '1.70.11', '<')) {
+				global $wpdb;
+				$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like(Vitals\Beacon::PATH_PREFIX) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
 			// Vidage complet : le préchargement repart si le réglage « Relancer automatiquement » est actif.
 			Purger::queueAll();
 		}

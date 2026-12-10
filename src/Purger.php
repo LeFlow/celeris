@@ -323,7 +323,9 @@ final class Purger
 
 		$dir = Config::hostCacheDir();
 
-		if (is_dir($dir)) {
+		// Hôte du site non reconnu (aucune page n'est alors mise en cache) : hostCacheDir() serait le
+		// dossier du cache entier, polices et fichiers optimisés compris (1.70.11).
+		if (Config::host() !== '' && is_dir($dir)) {
 			// Renommage d'abord : le cache disparaît d'un coup, puis on supprime tranquillement.
 			$trash = Config::cacheDir() . '.trash-' . Config::host() . '-' . bin2hex(random_bytes(4));
 			if (@rename(rtrim($dir, '/'), $trash)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- dossier verrouillé (Windows) : suppression directe ci-dessous.
@@ -392,7 +394,7 @@ final class Purger
 		$host = Request::normalizeHost((string) ($parts['host'] ?? ''));
 		$path = Request::normalizePath((string) ($parts['path'] ?? '/'));
 
-		if ($host !== Config::host() || $path === null) {
+		if ($host === '' || $host !== Config::host() || $path === null) {
 			return false;
 		}
 
@@ -485,6 +487,11 @@ final class Purger
 
 	public static function purgeExpired(): void
 	{
+		// Hôte du site non reconnu : aucune page en cache, et hostCacheDir() serait le dossier entier.
+		if (Config::host() === '') {
+			return;
+		}
+
 		$settings = Settings::get();
 		$lifespan = $settings['lifespan_hours'] * HOUR_IN_SECONDS;
 		// Pages expirées encore servies le temps de leur régénération : supprimées seulement après ce délai.

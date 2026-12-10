@@ -84,6 +84,33 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.11
+
+10 décembre 2026. Le changement de numéro vide tout le cache à l'installation.
+
+Corrections d'un audit de sécurité de la 1.70.10 (aucun point de gravité moyenne ou plus).
+
+### Ce qui change
+
+- **Page des articles :** quand une page est choisie pour afficher les articles, les variantes de son adresse (`/blog-/`, `/blog~/`…) ne sont plus mises en cache. Un visiteur ne peut plus remplir le disque avec elles.
+- **Mesures Core Web Vitals (si activées) :**
+  - une même adresse IP ne fournit plus que 2 images principales par page sur 28 jours : il faut plusieurs visiteurs pour choisir l'image préchargée (en 1.70.10, une seule adresse y arrivait en deux jours) ;
+  - sur un serveur qui présente les adresses IPv4 sous forme IPv6, chaque visiteur a de nouveau ses propres limites.
+  - Le texte proposé pour la politique de confidentialité change encore : **le mettre à jour** s'il est repris.
+- **Certificat HTTPS :** un certificat accepté une fois reste toujours vérifié. S'il est refusé ensuite (expiré, remplacé), le préchargement et les diagnostics s'arrêtent et l'état de l'installation le signale, au lieu de continuer sans vérification.
+- **Apache :** les règles qui servent les pages compressées ne s'appliquent plus qu'aux copies de Celeris. Un fichier du même nom ailleurs dans le site est proposé au téléchargement, jamais affiché comme une page. Les règles sont réécrites automatiquement à la mise à jour.
+- **Divers :** vidages sans effet si l'adresse du site n'est pas reconnue (au lieu de vider tout le dossier du cache) ; import WP Rocket plus robuste face à un fichier modifié.
+
+### Nouveaux réglages
+
+Aucun. Filtre `celeris_vitals_address_path_limit` : 2 par tranche de 28 jours (3 par jour en 1.70.10).
+
+### Effet attendu sur les mesures
+
+Aucun. Derrière un proxy qui ne transmet pas l'adresse des visiteurs, l'image préchargée n'est plus choisie à partir des mesures (une seule adresse vue) : régler le proxy, ou le filtre `celeris_vitals_address_path_limit` à 0.
+
+---
+
 ## 1.70.10
 
 10 décembre 2026. Le changement de numéro vide tout le cache à l'installation.

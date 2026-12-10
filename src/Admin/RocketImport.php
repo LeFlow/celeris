@@ -156,8 +156,8 @@ final class RocketImport
 		];
 
 		if ($this->has('purge_cron_interval')) {
-			$interval = (int) $this->rocket['purge_cron_interval'];
-			$unit     = self::UNITS[(string) ($this->rocket['purge_cron_unit'] ?? 'HOUR_IN_SECONDS')] ?? 3600;
+			$interval = (int) $this->text('purge_cron_interval', '0');
+			$unit     = self::UNITS[$this->text('purge_cron_unit', 'HOUR_IN_SECONDS')] ?? 3600;
 			$hours    = $interval <= 0 ? 0 : min(8760, (int) ceil($interval * $unit / 3600));
 			$note     = $unit === 60 && $interval > 0 ? __('Celeris counts in hours: rounded up to the next hour.', 'celeris-cache') : '';
 			$this->set('purge_cron_interval', 'lifespan_hours', $hours, __('Cache lifespan', 'celeris-cache'), $hours === 0 ? __('never expires', 'celeris-cache') : sprintf(_n('%d hour', '%d hours', $hours, 'celeris-cache'), $hours), $note);
@@ -345,7 +345,7 @@ final class RocketImport
 		$map   = ['heartbeat_site_behavior' => ['heartbeat_front', __('Heartbeat on the site', 'celeris-cache')], 'heartbeat_admin_behavior' => ['heartbeat_admin', __('Heartbeat in the administration', 'celeris-cache')], 'heartbeat_editor_behavior' => ['heartbeat_editor', __('Heartbeat in the editor', 'celeris-cache')]];
 
 		foreach ($map as $option => [$setting, $label]) {
-			$mode = $this->on('control_heartbeat') ? ($modes[(string) ($this->rocket[$option] ?? '')] ?? 'default') : 'default';
+			$mode = $this->on('control_heartbeat') ? ($modes[$this->text($option, '')] ?? 'default') : 'default';
 			$note = '';
 
 			// Dans l'éditeur, Heartbeat protège contre les pertes de contenu : jamais désactivé.
@@ -457,7 +457,18 @@ final class RocketImport
 
 	private function on(string $key): bool
 	{
-		return !empty($this->rocket[$key]) && (string) $this->rocket[$key] !== '0';
+		return !empty($this->rocket[$key]) && is_scalar($this->rocket[$key]) && (string) $this->rocket[$key] !== '0';
+	}
+
+	/**
+	 * Valeur texte d'une option du fichier importé ; valeur par défaut si elle manque ou n'est pas
+	 * un texte ou un nombre (fichier modifié : jamais d'avertissement PHP dans la réponse).
+	 */
+	private function text(string $key, string $default): string
+	{
+		$value = $this->rocket[$key] ?? null;
+
+		return is_scalar($value) ? (string) $value : $default;
 	}
 
 	private function isActive(mixed $value): bool

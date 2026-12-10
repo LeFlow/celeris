@@ -135,7 +135,7 @@ final class Beacon
 
 		$key = is_string($data['k'] ?? null) ? $data['k'] : '';
 		if ((($key !== '' && hash_equals(self::pathKey($sample['path']), $key)) || self::knownPath($sample['path'])) && self::withinAddressLimit()) {
-			// Au-delà de quelques mesures d'une même adresse pour cette page aujourd'hui : mesure gardée,
+			// Au-delà de 2 mesures d'une même adresse pour cette page sur la période : mesure gardée,
 			// mais sans image principale (une seule adresse ne choisit pas l'image préchargée pour tous).
 			if ($sample['lcp_src'] !== '' && !self::withinPathLimit($sample['path'])) {
 				$sample['lcp_src'] = '';
@@ -168,16 +168,19 @@ final class Beacon
 	}
 
 	/**
-	 * Limite des images principales rapportées par une même adresse pour une même page, par jour
-	 * (3 par défaut) : un seul poste ne peut plus fournir à lui seul la moitié des mesures d'une page,
-	 * et donc choisir l'image principale préchargée pour tous (Store::lcpSourcesFor()). Au-delà, la
-	 * mesure est gardée sans son image : derrière un proxy qui ne transmet pas l'adresse des visiteurs,
-	 * les mesures continuent d'arriver. Filtre « celeris_vitals_address_path_limit » (0 : sans
-	 * limite) ; sans effet si la limite par adresse est désactivée (filtre celeris_vitals_address_limit à 0).
+	 * Limite des images principales rapportées par une même adresse pour une même page, par tranche
+	 * de 28 jours (2 par défaut) : l'image préchargée est choisie sur 28 jours avec au moins
+	 * Store::LCP_MIN_SAMPLES mesures (5). Tranches fixes : sur 28 jours glissants, une adresse en
+	 * fournit au plus 4 (fin d'une tranche et début de la suivante), moins de 5 : il faut plusieurs
+	 * adresses pour choisir l'image (1.70.11 ; limite par jour en 1.70.10, contournée en deux jours).
+	 * Au-delà, la mesure est gardée sans son image : derrière un proxy qui ne transmet pas l'adresse
+	 * des visiteurs, les mesures continuent d'arriver, mais l'image n'est plus choisie. Filtre
+	 * « celeris_vitals_address_path_limit » (0 : sans limite) ; sans effet si la limite par adresse
+	 * est désactivée (filtre celeris_vitals_address_limit à 0).
 	 */
 	private static function withinPathLimit(string $path): bool
 	{
-		$limit   = (int) apply_filters('celeris_vitals_address_path_limit', 3);
+		$limit   = (int) apply_filters('celeris_vitals_address_path_limit', 2);
 		$address = self::addressId();
 		if ($limit <= 0 || $address === '' || (int) apply_filters('celeris_vitals_address_limit', 30) <= 0) {
 			return true;
@@ -185,13 +188,15 @@ final class Beacon
 
 		$hash = substr(hash_hmac('sha256', $address . '|' . Store::pathHash($path), wp_salt('nonce')), 0, 24);
 
-		return self::countUnder(self::PATH_PREFIX, self::dayWindow(), $hash, $limit, DAY_IN_SECONDS);
+		return self::countUnder(self::PATH_PREFIX, self::pathWindow(), $hash, $limit, Store::DAYS * DAY_IN_SECONDS);
 	}
 
 	/**
 	 * Adresse du visiteur servant aux limites (jamais enregistrée : seule son empreinte sert de nom
 	 * à un compteur temporaire). IPv6 : un poste dispose en général de tout un bloc /64 ; compté
-	 * comme une seule adresse.
+	 * comme une seule adresse. Adresse IPv4 vue sous forme IPv6 (« ::ffff:a.b.c.d », serveur à
+	 * double pile) ou passée par NAT64 (« 64:ff9b::/96 ») : ramenée à l'IPv4, sinon tous les
+	 * visiteurs IPv4 partageraient le même bloc /64 et donc les mêmes limites (1.70.11).
 	 */
 	private static function addressId(): string
 	{
@@ -202,6 +207,10 @@ final class Beacon
 
 		$packed = @inet_pton($address); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		if (is_string($packed) && strlen($packed) === 16) {
+			$prefix = substr($packed, 0, 12);
+			if (in_array(bin2hex($prefix), ['00000000000000000000ffff', '0064ff9b0000000000000000'], true)) {
+				return (string) inet_ntop(substr($packed, 12));
+			}
 			$address = bin2hex(substr($packed, 0, 8)) . '::/64';
 		}
 
@@ -240,7 +249,7 @@ final class Beacon
 	/** Compteurs par adresse dans la table des options : préfixe, tranche (10 chiffres), empreinte. */
 	public const ADDRESS_PREFIX = 'celeris_vb_';
 
-	/** Compteurs par adresse et par page (tranche d'un jour). */
+	/** Compteurs par adresse et par page (tranche de 28 jours). */
 	public const PATH_PREFIX = 'celeris_vp_';
 
 	/** Tranche de 10 minutes en cours, sur 10 chiffres : les noms se comparent dans l'ordre. */
@@ -249,21 +258,21 @@ final class Beacon
 		return sprintf('%010d', intdiv($time ?? time(), 10 * MINUTE_IN_SECONDS));
 	}
 
-	/** Jour en cours (UTC), sur 10 chiffres, comme le quota du jour (Store::add()). */
-	private static function dayWindow(?int $time = null): string
+	/** Tranche de 28 jours en cours, sur 10 chiffres (période du choix de l'image principale). */
+	private static function pathWindow(?int $time = null): string
 	{
-		return sprintf('%010d', intdiv($time ?? time(), DAY_IN_SECONDS));
+		return sprintf('%010d', intdiv($time ?? time(), Store::DAYS * DAY_IN_SECONDS));
 	}
 
 	/**
 	 * Compteurs des tranches terminées (tâche horaire) : par adresse (10 minutes) et par adresse et
-	 * par page (jour). Les transitoires des versions antérieures à 1.70.8 expirent seuls.
+	 * par page (28 jours). Les transitoires des versions antérieures à 1.70.8 expirent seuls.
 	 */
 	public static function cleanupAddressCounters(): void
 	{
 		global $wpdb;
 
-		foreach ([self::ADDRESS_PREFIX => self::addressWindow(), self::PATH_PREFIX => self::dayWindow()] as $prefix => $window) {
+		foreach ([self::ADDRESS_PREFIX => self::addressWindow(), self::PATH_PREFIX => self::pathWindow()] as $prefix => $window) {
 			$wpdb->query(
 				$wpdb->prepare(
 					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_name < %s",
@@ -487,7 +496,7 @@ final class Beacon
 
 		wp_add_privacy_policy_content(
 			'Celeris Cache',
-			'<p>' . esc_html__('To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party: to limit abuse, only irreversible fingerprints of the IP address are kept, to count the measurements sent: alone for 10 minutes, and with the page visited until the end of the day. Measurements are deleted after 28 days.', 'celeris-cache') . '</p>'
+			'<p>' . esc_html__('To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party: to limit abuse, only irreversible fingerprints of the IP address are kept, to count the measurements sent: alone for 10 minutes, and with the page visited for 28 days at most. Measurements are deleted after 28 days.', 'celeris-cache') . '</p>'
 		);
 	}
 }

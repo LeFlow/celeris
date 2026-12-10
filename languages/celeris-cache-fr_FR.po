@@ -1594,8 +1594,8 @@ msgstr "Valeurs : 75e centile des visites, comme dans les rapports de Google (3 
 msgid "The measurements have been deleted."
 msgstr "Les mesures ont été supprimées."
 
-msgid "To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party: to limit abuse, only irreversible fingerprints of the IP address are kept, to count the measurements sent: alone for 10 minutes, and with the page visited until the end of the day. Measurements are deleted after 28 days."
-msgstr "Pour mesurer la vitesse de chargement du site (Core Web Vitals), certaines visites envoient à ce site les mesures suivantes, à la fermeture de la page : adresse de la page visitée (sans ses paramètres), type d’appareil (mobile ou ordinateur), temps d’affichage et de réponse, stabilité de la mise en page et adresse de l’image principale. Aucun cookie n’est utilisé, aucune adresse IP ni aucun identifiant n’est enregistré, et aucune donnée n’est transmise à un tiers : pour limiter les abus, seules des empreintes irréversibles de l’adresse IP sont gardées, pour compter les mesures envoyées : seule pendant 10 minutes, et avec la page visitée jusqu’à la fin de la journée. Les mesures sont supprimées après 28 jours."
+msgid "To measure the loading speed of the site (Core Web Vitals), some visits send the following measurements to this site, when the page is closed: address of the page visited (without its parameters), type of device (mobile or computer), display and response times, layout stability and address of the main image. No cookie is used, no IP address or identifier is recorded, and no data is sent to a third party: to limit abuse, only irreversible fingerprints of the IP address are kept, to count the measurements sent: alone for 10 minutes, and with the page visited for 28 days at most. Measurements are deleted after 28 days."
+msgstr "Pour mesurer la vitesse de chargement du site (Core Web Vitals), certaines visites envoient à ce site les mesures suivantes, à la fermeture de la page : adresse de la page visitée (sans ses paramètres), type d’appareil (mobile ou ordinateur), temps d’affichage et de réponse, stabilité de la mise en page et adresse de l’image principale. Aucun cookie n’est utilisé, aucune adresse IP ni aucun identifiant n’est enregistré, et aucune donnée n’est transmise à un tiers : pour limiter les abus, seules des empreintes irréversibles de l’adresse IP sont gardées, pour compter les mesures envoyées : seule pendant 10 minutes, et avec la page visitée pendant 28 jours au plus. Les mesures sont supprimées après 28 jours."
 
 # Version 1.3.0 : préchargement automatique, Server-Timing.
 msgid "No preloading in progress. Click “Preload now” to generate all the pages."
@@ -3148,3 +3148,10 @@ msgstr "cache navigateur"
 
 msgid "The response varies according to a request header that the cache does not take into account (Vary): the saved copy would be served to visitors who should get another version. If this header does not change the page, add it with the celeris_cache_vary_allowed filter."
 msgstr "La réponse varie selon un en-tête de la demande que le cache ne prend pas en compte (Vary) : la copie enregistrée serait servie à des visiteurs qui devraient recevoir une autre version. Si cet en-tête ne change pas la page, ajoutez-le avec le filtre celeris_cache_vary_allowed."
+
+# Version 1.70.11 : certificat du site refusé après avoir été accepté.
+msgid "The HTTPS certificate of the site is refused by the server"
+msgstr "Le certificat HTTPS du site est refusé par le serveur"
+
+msgid "Preloading and diagnostics stop while the certificate is refused: check that it is valid and not expired. If the site now deliberately uses a local or self-signed certificate, return false with the celeris_local_ssl_verify filter."
+msgstr "Le préchargement et les diagnostics s’arrêtent tant que le certificat est refusé : vérifiez qu’il est valide et non expiré. Si le site utilise désormais volontairement un certificat local ou autosigné, renvoyez false avec le filtre celeris_local_ssl_verify."

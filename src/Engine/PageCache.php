@@ -527,6 +527,10 @@ final class PageCache
 			$url  = $term instanceof \WP_Term ? get_term_link($term) : false;
 		} elseif (function_exists('is_author') && is_author()) {
 			$url = get_author_posts_url((int) get_queried_object_id());
+		} elseif (function_exists('is_home') && is_home() && get_queried_object() instanceof \WP_Post) {
+			// Page choisie pour afficher les articles : WordPress l'affiche aussi pour des variantes
+			// de son nom (« /blog-/ »), sans redirection (1.70.11).
+			$url = get_permalink(get_queried_object());
 		} else {
 			$url = false;
 		}

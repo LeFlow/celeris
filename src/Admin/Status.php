@@ -104,6 +104,17 @@ final class Status
 			];
 		}
 
+		// Certificat HTTPS accepté autrefois, refusé au dernier essai : les demandes du site à
+		// lui-même (préchargement, diagnostics) échouent plutôt que de partir sans vérification.
+		if (\Celeris\Urls::localSslBroken()) {
+			$checks[] = [
+				'key'   => 'local_ssl',
+				'label' => __('The HTTPS certificate of the site is refused by the server', 'celeris-cache'),
+				'ok'    => false,
+				'help'  => __('Preloading and diagnostics stop while the certificate is refused: check that it is valid and not expired. If the site now deliberately uses a local or self-signed certificate, return false with the celeris_local_ssl_verify filter.', 'celeris-cache'),
+			];
+		}
+
 		/**
 		 * Contrôles ajoutés à l'état de l'installation (modules de compatibilité, extensions).
 		 * Chaque contrôle : key, label, ok, help. Ils ne changent pas l'état du cache de pages.

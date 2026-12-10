@@ -122,25 +122,32 @@ final class ApacheServe
 		}
 		$lines[] = "\t\tRewriteCond %{HTTP:Accept-Encoding} gzip";
 		$lines[] = "\t\tRewriteCond \"" . $cacheDir . '/' . $file . '.gz" -f';
-		$lines[] = "\t\tRewriteRule .* \"" . $cacheUrl . '/' . $file . '.gz" [L,E=no-gzip:1]';
+		$lines[] = "\t\tRewriteRule .* \"" . $cacheUrl . '/' . $file . '.gz" [L,E=no-gzip:1,E=CELERIS_SERVED:1]';
 		$lines[] = "\t</IfModule>";
 
 		// Version non compressée.
 		$lines   = array_merge($lines, $conditions);
 		$lines[] = "\tRewriteCond \"" . $cacheDir . '/' . $file . '" -f';
-		$lines[] = "\tRewriteRule .* \"" . $cacheUrl . '/' . $file . '" [L]';
+		$lines[] = "\tRewriteRule .* \"" . $cacheUrl . '/' . $file . '" [L,E=CELERIS_SERVED:1]';
 		$lines[] = '</IfModule>';
 
 		// En-têtes des copies servies : type, compression, jamais gardées par le navigateur sans vérification.
+		// Type et compression seulement pour une copie atteinte par les règles ci-dessus (variable
+		// CELERIS_SERVED, renommée REDIRECT_CELERIS_SERVED après la réécriture) : un fichier du même
+		// nom déposé ailleurs dans le site n'est jamais servi comme page HTML (1.70.11).
 		$lines[] = '<FilesMatch "^index(-https)?(-mobile)?\.html\.gz$">';
-		$lines[] = "\tForceType text/html";
+		// Par défaut, un fichier compressé à télécharger (sinon mod_mime le donnerait en text/html,
+		// octets compressés compris) ; type HTML remis par les en-têtes ci-dessous pour les copies.
+		$lines[] = "\tForceType application/gzip";
 		// Jamais recompressé par mod_deflate (la variable posée par la règle est renommée après la réécriture).
 		$lines[] = "\t<IfModule mod_env.c>";
 		$lines[] = "\t\tSetEnv no-gzip 1";
 		$lines[] = "\t</IfModule>";
 		$lines[] = "\t<IfModule mod_headers.c>";
-		$lines[] = "\t\tHeader set Content-Encoding gzip";
-		$lines[] = "\t\tHeader set Content-Type \"text/html; charset=UTF-8\"";
+		foreach (['REDIRECT_CELERIS_SERVED', 'CELERIS_SERVED'] as $variable) {
+			$lines[] = "\t\tHeader set Content-Encoding gzip env=" . $variable;
+			$lines[] = "\t\tHeader set Content-Type \"text/html; charset=UTF-8\" env=" . $variable;
+		}
 		$lines[] = "\t</IfModule>";
 		$lines[] = '</FilesMatch>';
 		$lines[] = '<FilesMatch "^index(-https)?(-mobile)?\.html(\.gz)?$">';

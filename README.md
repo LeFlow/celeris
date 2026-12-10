@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.10
+- **Version :** 1.70.11
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -302,7 +302,7 @@ php languages/compile-mo.php
 | `celeris_local_ssl_verify` | Vérification du certificat pour les demandes du site à lui-même : `true` ou `false` pour l'imposer, `null` (défaut) pour l'essai automatique (vérifié si le certificat du site est accepté). |
 | `celeris_vitals_daily_limit` | Nombre maximal de mesures Core Web Vitals enregistrées par jour (5 000). |
 | `celeris_vitals_address_limit` | Mesures Core Web Vitals acceptées d'une même adresse IP (ou d'un même bloc IPv6 /64) par tranche de 10 minutes (30 ; 0 : sans limite). |
-| `celeris_vitals_address_path_limit` | Mesures d'une même adresse IP gardées avec leur image principale, par page et par jour (3 ; 0 : sans limite). Au-delà, la mesure est gardée sans son image. |
+| `celeris_vitals_address_path_limit` | Mesures d'une même adresse IP gardées avec leur image principale, par page et par tranche de 28 jours (2 ; 0 : sans limite). Au-delà, la mesure est gardée sans son image. À garder sous la moitié de 5 (mesures nécessaires au choix de l'image) : une seule adresse ne doit pas pouvoir choisir l'image. |
 | `celeris_lcp_backgrounds` | Images de fond du premier écran déclarées ailleurs que dans un attribut `style` ou un bloc `<style>` de la page (feuille externe d'un thème, par exemple) : liste de `['offset' => position dans le segment, 'url' => …]`. |
 | `celeris_lazy_render_skip_markers` | Textes qui, présents dans une section, la gardent hors du rendu différé (animations au défilement, compteurs). Par défaut, mots courants de ces effets : `animat`, `counter`, `data-scroll`, `reveal`, `parallax`, `fade`, `zoom-in`, `slide-in`, `flip-`. |
 | `celeris_rucss_safelist` | Classes et identifiants dont les règles sont toujours gardées lors du retrait du CSS inutilisé (« * » final : préfixe). |
@@ -318,6 +318,18 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.11
+
+- Audit de sécurité de la 1.70.10 (aucun constat moyen ou plus).
+- G-01 : `PageCache::canonicalUrl()` couvre la page des articles (`is_home()` avec une page demandée) : ses variantes (`/blog-/`, `/blog~/`), affichées par WordPress sans redirection, ne sont plus mises en cache (`non-canonical`). Vérifié sur le site de test avec une page des articles posée par un fichier temporaire : adresse réelle mise en cache, trois variantes refusées.
+- G-02 : limite des images principales par adresse et par page passée d'un jour à une tranche de 28 jours (`Beacon::pathWindow()`), 2 par défaut : sur 28 jours glissants, une adresse en fournit au plus 4, sous les 5 mesures nécessaires au choix (`Store::LCP_MIN_SAMPLES`). Compteurs `celeris_vp_` de la 1.70.10 supprimés à la mise à jour (noms à tranche d'un jour, jamais retirés par le nettoyage). Texte de confidentialité modifié. Vérifié : 2 acceptées puis refusées, anciens compteurs supprimés.
+- G-03 : `Beacon::addressId()` ramène à l'IPv4 les adresses `::ffff:a.b.c.d` et NAT64 `64:ff9b::/96` (sinon toutes partageaient le même /64). Vérifié par appel direct.
+- G-04 : `Urls::verifyLocalSsl()` : un certificat accepté une fois est retenu (option `celeris_local_ssl_seen`) et toujours vérifié ensuite ; un refus ultérieur fait échouer les demandes et ajoute une ligne à l'état de l'installation (`Urls::localSslBroken()`). Autre échec de l'essai (délai) : vérification gardée, nouvel essai dans une heure. Option retirée au changement de domaine et à la désinstallation. Vérifié avec des réponses simulées (refus, délai, accepté puis refusé, filtre).
+- G-05 : règles Apache des copies compressées : `Content-Encoding` et type HTML seulement pour une copie atteinte par les règles de Celeris (variable `CELERIS_SERVED` / `REDIRECT_CELERIS_SERVED`), `ForceType application/gzip` sinon. Vérifié sur un Apache 2.4 d'essai (règles en contexte de dossier) : copie servie en HTML compressé (HIT), fichier du même nom ailleurs et copie demandée directement en `application/gzip`.
+- G-07 : `purgeAll()`, `purgeTree()` et `purgeExpired()` sans effet si l'hôte du site n'est pas reconnu (le dossier du cache entier aurait été visé). Non testé (lecture du code).
+- G-08 : import WP Rocket : valeurs non textuelles ignorées, sans avertissement PHP. Vérifié.
+- Non retenus : G-06 (écritures simultanées de `.htaccess` par une autre extension, cas rare), G-09 (adresse sans hôte acceptée, jamais utilisée).
 
 ### 1.70.10
 

@@ -53,16 +53,20 @@ final class Urls
 			&& ($parts['port'] ?? null) === ($home['port'] ?? null);
 	}
 
-	/** Résultat de l'essai du certificat du site : « 1 » vérifiable, « 0 » refusé. */
+	/** Résultat de l'essai du certificat du site : « 1 » vérifiable, « 0 » refusé, « retry » essai à refaire. */
 	public const LOCAL_SSL_TRANSIENT = 'celeris_local_ssl';
+
+	/** Le certificat du site a été accepté au moins une fois : la vérification n'est plus retirée. */
+	public const LOCAL_SSL_SEEN_OPTION = 'celeris_local_ssl_seen';
 
 	/**
 	 * Vérification du certificat pour les requêtes du site vers lui-même (préchargement,
 	 * diagnostics), qui portent parfois une clé interne : vérifié dès que le certificat du
 	 * site est accepté. Un essai (accueil demandé avec vérification, résultat gardé un jour)
-	 * décide : certificat local ou autosigné refusé → sans vérification, comme WordPress par
-	 * défaut. Le filtre de WordPress https_local_ssl_verify à true l'impose toujours ; le
-	 * filtre celeris_local_ssl_verify permet de forcer l'un ou l'autre.
+	 * décide : certificat jamais accepté (local ou autosigné) → sans vérification, comme
+	 * WordPress par défaut ; certificat accepté une fois → toujours vérifié. Le filtre de
+	 * WordPress https_local_ssl_verify à true l'impose toujours ; le filtre
+	 * celeris_local_ssl_verify permet de forcer l'un ou l'autre.
 	 */
 	public static function verifyLocalSsl(): bool
 	{
@@ -85,25 +89,52 @@ final class Urls
 			return true;
 		}
 
+		// Certificat déjà accepté une fois : toujours vérifié ensuite (1.70.11). Un échec de l'essai
+		// (intercepteur qui présente un autre certificat, site lent) ne coupe plus la vérification :
+		// les demandes échouent et l'état de l'installation le signale (Status).
+		$seen  = (bool) get_option(self::LOCAL_SSL_SEEN_OPTION);
 		$known = get_transient(self::LOCAL_SSL_TRANSIENT);
-		if ($known === '1' || $known === '0') {
-			return $known === '1';
+		if ($known === '1' && !$seen) {
+			// Essai réussi avant la 1.70.11 : retenu.
+			update_option(self::LOCAL_SSL_SEEN_OPTION, 1, false);
+			$seen = true;
+		}
+		if ($known === '1' || $known === '0' || $known === 'retry') {
+			return $seen || $known !== '0';
 		}
 
 		$response = wp_remote_head($home, ['timeout' => 5, 'redirection' => 0, 'sslverify' => true, 'cookies' => []]);
 		if (!is_wp_error($response)) {
 			set_transient(self::LOCAL_SSL_TRANSIENT, '1', DAY_IN_SECONDS);
+			if (!$seen) {
+				update_option(self::LOCAL_SSL_SEEN_OPTION, 1, false);
+			}
 
 			return true;
 		}
 
-		// Échec du certificat (cURL 51, 58, 60, 77 ; message des autres transports) : sans
-		// vérification pour un jour. Autre échec (délai dépassé…) : sans vérification, nouvel
-		// essai dans une heure.
+		// Échec du certificat (cURL 51, 58, 60, 77 ; message des autres transports) : noté un jour.
+		// Certificat jamais accepté (local ou autosigné) : sans vérification, comme WordPress par
+		// défaut. Autre échec (délai dépassé…) : la vérification reste, nouvel essai dans une heure.
 		$refused = (bool) preg_match('/cURL error (?:51|58|60|77)\b|certificate|SSL/i', $response->get_error_message());
-		set_transient(self::LOCAL_SSL_TRANSIENT, '0', $refused ? DAY_IN_SECONDS : HOUR_IN_SECONDS);
+		if (!$refused) {
+			set_transient(self::LOCAL_SSL_TRANSIENT, 'retry', HOUR_IN_SECONDS);
 
-		return false;
+			return true;
+		}
+		set_transient(self::LOCAL_SSL_TRANSIENT, '0', DAY_IN_SECONDS);
+
+		return $seen;
+	}
+
+	/**
+	 * Certificat du site accepté une fois, refusé au dernier essai (expiré, remplacé, ou demande
+	 * interceptée) : les demandes du site à lui-même échouent (état de l'installation).
+	 */
+	public static function localSslBroken(): bool
+	{
+		return get_transient(self::LOCAL_SSL_TRANSIENT) === '0' && (bool) get_option(self::LOCAL_SSL_SEEN_OPTION)
+			&& apply_filters('celeris_local_ssl_verify', null) === null && !apply_filters('https_local_ssl_verify', false);
 	}
 
 	/**

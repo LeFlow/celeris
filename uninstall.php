@@ -22,6 +22,7 @@ delete_option('celeris_recipes_compiled');
 delete_option('celeris_site_recipe');
 delete_option('celeris_recipes_checked');
 delete_option('celeris_recipes_kept');
+delete_option('celeris_local_ssl_seen');
 delete_option('celeris_update_watch');
 delete_option('celeris_ram_secret');
 delete_option('celeris_internal_key');

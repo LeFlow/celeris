@@ -205,6 +205,10 @@ final class Hooks
 			return;
 		}
 
+		// Nouveau domaine : son certificat sera essayé à nouveau (Urls::verifyLocalSsl()).
+		delete_option(Urls::LOCAL_SSL_SEEN_OPTION);
+		delete_transient(Urls::LOCAL_SSL_TRANSIENT);
+
 		$config = Config::configDir() . $oldHost . '.php';
 		if (is_file($config)) {
 			wp_delete_file($config);
