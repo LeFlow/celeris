@@ -1378,7 +1378,12 @@
 	/* ------------------------------------------------------------------ */
 
 	fill(saved);
-	renderStatus(JSON.parse(document.getElementById('celeris-status').textContent));
+	const initialStatus = JSON.parse(document.getElementById('celeris-status').textContent);
+	renderStatus(initialStatus);
+	// Contrôle demandant des requêtes au site (en-têtes de sécurité) : fait après l'affichage.
+	if (initialStatus.pending) {
+		refreshStatus();
+	}
 
 	// Lien « Diagnostiquer cette page » de la barre d'outils.
 	const preset = new URLSearchParams(location.search).get('celeris-url');

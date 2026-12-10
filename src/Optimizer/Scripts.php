@@ -474,8 +474,8 @@ final class Scripts
 
 		// Commentaires et zones de texte reconnus en premier et laissés tels quels : un « <script »
 		// écrit dedans n'est jamais pris pour une balise (il absorberait la suite de la page).
-		return (string) preg_replace_callback(
-			'#<!--.*?(?:-->|\z)|<textarea\b.*?(?:</textarea\s*>|\z)|<script\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>(.*?)</script>#is',
+		return preg_replace_callback(
+			'#<!--.*?(?:-->|\z)|<textarea\b.*?(?:</textarea\s*>|\z)|<script\b((?:[^>"\'<]|"[^"<]*+"|\'[^\'<]*+\')*)>(.*?)</script>#is',
 			static function (array $match) use ($jqueryDelayed): string {
 				if (!isset($match[2])) {
 					return $match[0];
@@ -520,7 +520,7 @@ final class Scripts
 				return '<script' . rtrim($attributes) . ' defer src="data:text/javascript;base64,' . base64_encode($code) . '"></script>';
 			},
 			$html
-		);
+		) ?? $html;
 	}
 
 	/**
@@ -598,7 +598,18 @@ final class Scripts
 			$loader
 		);
 
-		return Html::beforeHeadEnd($html, $tag) ?? $tag . $html;
+		$withLoader = Html::beforeHeadEnd($html, $tag);
+		if ($withLoader !== null) {
+			return $withLoader;
+		}
+
+		// Sans </head> (balise facultative en HTML) : après l'ouverture de <head> ou après le doctype,
+		// jamais avant lui (la page passerait en mode de compatibilité, mise en page changée).
+		if (preg_match('#<head[^>]*>|<!doctype[^>]*>#i', $html, $match, PREG_OFFSET_CAPTURE) === 1) {
+			return substr_replace($html, $tag, (int) $match[0][1] + strlen($match[0][0]), 0);
+		}
+
+		return $tag . $html;
 	}
 
 	/**

@@ -3129,3 +3129,6 @@ msgstr "Celeris : le site n’a pas pu être joint depuis son propre serveur, le
 
 msgid "Celeris: the site could not be reached from its own server, so the .htaccess rules (browser cache, WebP images) were written without being checked. Make sure the site still displays normally."
 msgstr "Celeris : le site n’a pas pu être joint depuis son propre serveur, les règles du .htaccess (cache navigateur, images WebP) ont donc été écrites sans contrôle. Vérifiez que le site s’affiche toujours normalement."
+
+msgid "value to write by hand (it contains a character the server would interpret)"
+msgstr "valeur à écrire à la main (elle contient un caractère que le serveur interpréterait)"

@@ -350,6 +350,8 @@ final class Admin
 	{
 		\Celeris\Recipes\Recipes::compile();
 		Purger::queueAll(true);
+		// Nouvel essai du service par Apache après un site injoignable (message de l'administration).
+		delete_transient(\Celeris\BrowserCache::UNREACHABLE_TRANSIENT);
 		\Celeris\BrowserCache::sync();
 		\Celeris\NginxServe::sync();
 		\Celeris\Optimizer\WebpCopies::schedule(5);

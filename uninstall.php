@@ -79,7 +79,7 @@ $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . 'celeris_preload'); // ph
 $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . 'celeris_vitals'); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 // Transients à nom variable : jetons d'analyse, scripts relus par le CSS inutilisé, polices Google.
-foreach (['celeris_probe_', 'celeris_vb_', 'celeris_rucss_js_', 'celeris_gf_', 'celeris_gff_'] as $celerisPrefix) {
+foreach (['celeris_probe_', 'celeris_vb_', 'celeris_sec_headers_', 'celeris_rucss_js_', 'celeris_gf_', 'celeris_gff_'] as $celerisPrefix) {
 	foreach (['_transient_', '_transient_timeout_'] as $celerisKind) {
 		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($celerisKind . $celerisPrefix) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
@@ -88,4 +88,9 @@ foreach (['celeris_probe_', 'celeris_vb_', 'celeris_rucss_js_', 'celeris_gf_', '
 // Copies WebP des images (« image.jpg.webp ») : sans Celeris pour les tenir à jour, une règle
 // serveur restée en place servirait l'ancienne version d'une image remplacée sous le même nom.
 require_once __DIR__ . '/src/Optimizer/WebpCopies.php';
-\Celeris\Optimizer\WebpCopies::deleteAll();
+try {
+	\Celeris\Optimizer\WebpCopies::deleteAll();
+} catch (\Throwable $celerisError) {
+	// Dossier illisible : copies restantes laissées en place.
+	unset($celerisError);
+}

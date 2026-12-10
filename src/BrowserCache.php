@@ -91,16 +91,16 @@ final class BrowserCache
 			return 'not-apache';
 		}
 
-		// Site injoignable depuis son propre serveur (pare-feu, DNS interne, conteneur) : le garde-fou
-		// ne pourrait pas voir une erreur après l'écriture. Les règles qui servent les pages par Apache,
-		// les plus exigeantes, ne sont pas écrites : les pages restent servies par PHP.
-		$serving = true;
-		if (ApacheServe::isEnabled() && in_array(0, self::homeCodes(), true)) {
-			$serving = false;
-			set_transient(self::UNREACHABLE_TRANSIENT, 'apache', DAY_IN_SECONDS);
-		}
+		return self::update(self::apacheRules(self::servingWanted()));
+	}
 
-		return self::update(self::apacheRules($serving));
+	/**
+	 * Règles de service par Apache à écrire : pas quand le site était injoignable depuis lui-même
+	 * au dernier essai (transitoire d'un jour, voir update()).
+	 */
+	private static function servingWanted(): bool
+	{
+		return get_transient(self::UNREACHABLE_TRANSIENT) !== 'apache';
 	}
 
 	/**
@@ -119,13 +119,15 @@ final class BrowserCache
 		$file = self::htaccessPath();
 
 		// Fins de ligne Windows (CRLF) : le bloc y est écrit avec \r\n.
-		return is_file($file) && str_contains(str_replace("\r\n", "\n", (string) file_get_contents($file)), self::apacheRules());
+		return is_file($file) && str_contains(str_replace("\r\n", "\n", (string) file_get_contents($file)), self::apacheRules(self::servingWanted()));
 	}
 
 	/**
 	 * Remplace le bloc Celeris de .htaccess (ou l'ajoute en tête, ou le retire si $block est vide).
+	 *
+	 * @param list<int>|null $measured Codes de l'accueil déjà relevés pour cette écriture.
 	 */
-	private static function update(string $block): string
+	private static function update(string $block, ?array $measured = null): string
 	{
 		$file = self::htaccessPath();
 
@@ -179,17 +181,27 @@ final class BrowserCache
 
 		// Accueil déjà en erreur avant l'écriture (maintenance, accès filtré par adresse IP, panne) :
 		// une erreur après l'écriture ne dirait rien des règles, le garde-fou ne s'applique pas.
-		$before        = $block !== '' ? self::homeCodes() : [];
-		$healthyBefore = $before !== [] && !self::anyError($before);
+		// Mesure faite seulement quand le bloc change : un bloc identique ne coûte aucune requête.
+		$before      = $block !== '' ? ($measured ?? self::homeCodes()) : [];
+		$unreachable = $before !== [] && array_filter($before) === [];
 
-		// Contrôle impossible (site injoignable depuis lui-même) : l'administrateur est prévenu.
-		if (in_array(0, $before, true)) {
+		// Site injoignable depuis son propre serveur (pare-feu, DNS interne, conteneur ; les deux
+		// demandes en échec, pas une seule lente) : le garde-fou ne verrait pas une erreur après
+		// l'écriture. Les règles qui servent les pages par Apache, les plus exigeantes, ne sont pas
+		// écrites (les pages restent servies par PHP) ; le reste est écrit sans contrôle, avec un message.
+		if ($unreachable) {
+			if (str_contains($block, 'CELERIS_HTTPS')) {
+				set_transient(self::UNREACHABLE_TRANSIENT, 'apache', DAY_IN_SECONDS);
+
+				return self::update(self::apacheRules(false), $before);
+			}
 			if (!get_transient(self::UNREACHABLE_TRANSIENT)) {
 				set_transient(self::UNREACHABLE_TRANSIENT, 'blind', DAY_IN_SECONDS);
 			}
-		} elseif ($before !== []) {
+		} elseif ($before !== [] && get_transient(self::UNREACHABLE_TRANSIENT) === 'blind') {
 			delete_transient(self::UNREACHABLE_TRANSIENT);
 		}
+		$healthyBefore = $before !== [] && !$unreachable && !self::anyError($before);
 
 		if (!self::writeFile($file, $updated)) {
 			return 'not-writable';
@@ -216,9 +228,14 @@ final class BrowserCache
 			} elseif (str_contains($block, 'T=image/webp')) {
 				$settings['image_webp_existing'] = false;
 				$reason                          = 'webp';
-			} else {
+			} elseif (!empty($settings['browser_cache'])) {
 				$settings['browser_cache'] = false;
 				$reason                    = 'browser';
+			} else {
+				// Ni service, ni WebP, ni cache navigateur : seule reste la règle qui protège les
+				// fichiers de travail du cache, écrite pour le service par Apache.
+				$settings['apache_direct'] = false;
+				$reason                    = 'apache';
 			}
 			$previous = get_transient(self::REVERTED_TRANSIENT);
 			$reasons  = array_values(array_unique(array_merge(is_string($previous) && $previous !== '' ? explode(',', $previous) : [], [$reason])));

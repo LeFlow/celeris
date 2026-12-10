@@ -34,7 +34,7 @@ final class Store
 
 	private const SCHEMA_OPTION = 'celeris_vitals_schema';
 
-	private const SCHEMA_VERSION = '2';
+	private const SCHEMA_VERSION = '3';
 
 	/** Ancien compteur quotidien (jusqu'à 1.21.1), seulement supprimé. */
 	private const QUOTA_OPTION = 'celeris_vitals_quota';
@@ -93,9 +93,14 @@ final class Store
 		);
 
 		// Version 1 : marque de page calculée sur le chemin brut (« /page/ » et « /page » comptées à part).
-		if (get_option(self::SCHEMA_OPTION) === '1') {
+		// Recalcul par chemin distinct, en PHP : même marque que les nouvelles mesures (chemins encodés
+		// et barres doublées compris), ce qu'une expression SQL ne donnerait pas.
+		// Versions 1 et 2 : marques sur le chemin brut, puis recalculées en SQL (1.70.3, incomplet).
+		if (in_array(get_option(self::SCHEMA_OPTION), ['1', '2'], true)) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table interne.
-			$wpdb->query("UPDATE {$table} SET path_hash = MD5(TRIM(TRAILING '/' FROM path))");
+			foreach ((array) $wpdb->get_col("SELECT DISTINCT path FROM {$table}") as $path) {
+				$wpdb->update($table, ['path_hash' => self::pathHash((string) $path)], ['path' => (string) $path], ['%s'], ['%s']);
+			}
 		}
 
 		update_option(self::SCHEMA_OPTION, self::SCHEMA_VERSION, false);

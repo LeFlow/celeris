@@ -151,6 +151,12 @@ final class Beacon
 			return true;
 		}
 
+		// IPv6 : un poste dispose en général de tout un bloc /64 ; compté comme une seule adresse.
+		$packed = @inet_pton($address); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if (is_string($packed) && strlen($packed) === 16) {
+			$address = bin2hex(substr($packed, 0, 8)) . '::/64';
+		}
+
 		$key   = 'celeris_vb_' . substr(hash_hmac('sha256', $address, wp_salt('nonce')), 0, 24);
 		$count = (int) get_transient($key);
 		if ($count >= $limit) {

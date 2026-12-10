@@ -27,8 +27,13 @@ defined('ABSPATH') || exit;
  */
 final class Styles
 {
-	/** Attribut de balise : une valeur entre guillemets est lue d'un bloc, un « > » qu'elle contient ne ferme pas la balise. */
-	private const ATTRS = '(?:[^>"\']|"[^"]*"|\'[^\']*\')';
+	/**
+	 * Attribut de balise : une valeur entre guillemets est lue d'un bloc, un « > » qu'elle contient ne ferme
+	 * pas la balise. Jamais au-delà d'un « < » : un guillemet orphelin (balise mal écrite) ne fait pas
+	 * parcourir toute la page (échec de PCRE sur une grosse page, optimisations perdues), et une valeur
+	 * contenant une balise n'est pas remplacée (balise laissée telle quelle).
+	 */
+	private const ATTRS = '(?:[^>"\'<]|"[^"<]*+"|\'[^\'<]*+\')';
 
 	/**
 	 * Jeton aléatoire de la requête, placé dans les marqueurs posés par Celeris sur les balises
@@ -113,7 +118,7 @@ final class Styles
 		$html = $processor->get_updated_html();
 
 		// Copie normale pour les navigateurs sans JavaScript.
-		return (string) preg_replace_callback(
+		return preg_replace_callback(
 			'#<link\b' . self::ATTRS . '*?\sdata-celeris-async="' . self::token() . ':([^"]*)"' . self::ATTRS . '*>#i',
 			static function (array $match): string {
 				$tag  = (string) preg_replace('#\sdata-celeris-async="[^"]*"#i', '', $match[0]);
@@ -123,7 +128,7 @@ final class Styles
 				return $tag . ($href !== '' ? '<noscript><link rel="stylesheet" href="' . esc_url(html_entity_decode($href, ENT_QUOTES)) . '"' . $attr . '></noscript>' : '');
 			},
 			$html
-		);
+		) ?? $html;
 	}
 
 	/**
@@ -222,7 +227,7 @@ final class Styles
 		if ($reduced !== []) {
 			// Feuille complète demandée seulement à la première interaction (réglage), sinon à la fin du chargement.
 			$deferFull = !empty($settings['rucss_defer_full']);
-			$html      = (string) preg_replace_callback(
+			$html      = preg_replace_callback(
 				'#<link\b' . self::ATTRS . '*?\sdata-celeris-used="' . self::token() . '-(\d+)"' . self::ATTRS . '*>#i',
 				static function (array $match) use ($reduced, $deferFull): string {
 					$item = $reduced[$match[1]] ?? null;
@@ -243,7 +248,7 @@ final class Styles
 					return $used . $full . '<noscript><link rel="stylesheet" href="' . esc_url($item['href']) . '"' . $attr . '></noscript>';
 				},
 				$html
-			);
+			) ?? $html;
 
 			if ($deferFull) {
 				$html = self::injectFullCssLoader($html);
@@ -255,7 +260,7 @@ final class Styles
 		}
 
 		// Remplacement des balises marquées : le bloc <style> prend la place exacte du <link>, l'ordre des règles est conservé.
-		return (string) preg_replace_callback(
+		return preg_replace_callback(
 			'#<link\b' . self::ATTRS . '*?\sdata-celeris-inline="' . self::token() . '-(\d+)"' . self::ATTRS . '*>#i',
 			static function (array $match) use ($inline): string {
 				$item = $inline[$match[1]] ?? null;
@@ -268,7 +273,7 @@ final class Styles
 				return '<style data-celeris-inline="' . esc_attr($item['source']) . '"' . $media . '>' . $item['css'] . '</style>';
 			},
 			$html
-		);
+		) ?? $html;
 	}
 
 	/**

@@ -21,19 +21,43 @@ final class Html
 	 */
 	public static function headEnd(string $html): int|false
 	{
+		// Parcours sans expression sur tout le document : un très gros élément ou une balise mal
+		// fermée ne fait pas échouer PCRE (limites de retour arrière).
+		$length = strlen($html);
 		$offset = 0;
-		while (preg_match('#<!--.*?(?:-->|\z)|<(script|style|title|textarea|template)\b.*?(?:</\1\s*>|\z)|</head\s*>#is', $html, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
-			$start = (int) $match[0][1];
-			if (strncasecmp($match[0][0], '</head', 6) === 0) {
-				return $start;
+		while (($offset = strpos($html, '<', $offset)) !== false) {
+			if (substr_compare($html, '<!--', $offset, 4) === 0) {
+				// « <!--> » et « <!---> » : commentaires vides.
+				if (substr_compare($html, '<!-->', $offset, 5) === 0 || substr_compare($html, '<!--->', $offset, 6) === 0) {
+					$offset += 5;
+					continue;
+				}
+				$end = strpos($html, '-->', $offset + 4);
+				if ($end === false) {
+					break;
+				}
+				$offset = $end + 3;
+				continue;
 			}
-			$offset = $start + max(1, strlen($match[0][0]));
-			if ($offset >= strlen($html)) {
+			if (preg_match('#\G</head\s*>#i', $html, $match, 0, $offset) === 1) {
+				return $offset;
+			}
+			if (preg_match('#\G<(script|style|title|textarea|template)(?=[\s/>])#i', $html, $match, 0, $offset) === 1) {
+				$close = stripos($html, '</' . $match[1], $offset + 1);
+				if ($close === false) {
+					break;
+				}
+				$offset = $close + 2;
+				continue;
+			}
+			if (++$offset >= $length) {
 				break;
 			}
 		}
 
-		return false;
+		// Document mal formé (script ou commentaire jamais fermé) : première balise </head> écrite,
+		// comme avant la 1.69.0, plutôt qu'aucune (le code serait sinon placé avant le doctype).
+		return stripos($html, '</head>');
 	}
 
 	/**

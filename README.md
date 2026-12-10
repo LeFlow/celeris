@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.3
+- **Version :** 1.70.4
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,16 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.4
+
+- Audit de non-régression des versions 1.69.0 à 1.70.3 (deux relectures indépendantes, constats vérifiés) : aucune faille, régressions corrigées.
+- Attributs des balises remplacées (`Styles::ATTRS`, `YouTube::IFRAME_REGEX`, `Scripts::deferInline`) : valeurs entre guillemets jamais au-delà d'un `<`. Avec `"[^"]*"`, un guillemet orphelin faisait parcourir toute la page (« JIT stack limit exhausted » dès environ 220 Ko) et `(string) null` vidait la page, que le garde-fou de l'optimiseur remplaçait par l'original : plus aucune optimisation, sans message. Les appels rendent maintenant `?? $html` (étape sautée seule). Une valeur qui contient une balise (`title="a><img …>"`) n'est pas remplacée : la balise reste telle quelle (protection de la 1.69.0 conservée) ; une apostrophe dans une valeur sans guillemets ne fait plus disparaître le contenu suivant. Vérifié : 1,2 Mo avec guillemet orphelin en 1 ms ; sur le site de test, page de 500 Ko avec une telle balise optimisée comme sans elle (29 scripts retardés, 4 feuilles intégrées).
+- `Html::headEnd()` : parcours par `strpos` (plus d'expression sur tout l'en-tête : un élément de plus d'1 Mo dépassait la limite de retour arrière), `<!-->` reconnu, `<style-xxx>` n'est plus pris pour `<style>`, et repli sur la première balise `</head>` pour un document mal formé. Chargeur des scripts retardés sans `</head>` : après `<head>` ou le doctype, jamais avant (mode de compatibilité). Vérifié sur 7 cas (JSON, script non fermé, style de 1,5 Mo, commentaire vide, attribut contenant `<script>`, élément personnalisé).
+- Garde-fou du `.htaccess` (régression de la 1.70.1) : mesure de l'accueil seulement quand le bloc change (`update()`), plus dans `sync()` ; « injoignable » seulement si les deux demandes échouent ; mesure réutilisée pour le bloc sans service ; pas de contrôle d'après l'écriture sans mesure possible ; `isWritten()` compare avec le bloc attendu ; transitoire retiré à l'enregistrement des réglages (nouvel essai) ; refus de la seule règle de protection → désactivation du service par Apache, pas du cache navigateur déjà inactif. Vérifié (Apache simulé) : bloc inchangé 0 requête, écriture 4, site injoignable 4 avec bloc sans service, demande lente seule → service écrit.
+- Contrôle des en-têtes de sécurité : jamais pendant l'affichage de la page de réglages (`Status::collect(false)`, `pending`, contrôle lancé par le script après l'affichage) ; délai 5 s ; sauté si le site est injoignable ; chemin réencodé ; valeur contenant `$` (nginx) ou `%` (Apache) non recopiée. Vérifié : rendu 42 ms (contrôle reporté), API 1,2 s à froid.
+- Mesures : IPv6 regroupée par /64 pour la limite par adresse ; schéma 3, marques recalculées en PHP par chemin distinct (la formule SQL de la 1.70.3 ne traitait ni les caractères encodés ni les barres doublées). Vérifié : chemins encodé, à barres doublées et sans barre finale migrés avec la bonne marque.
+- Désinstallation : transitoires `celeris_sec_headers_*` supprimés ; suppression des copies WebP protégée (`try`).
 
 ### 1.70.3
 

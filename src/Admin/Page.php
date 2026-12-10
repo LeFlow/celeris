@@ -107,7 +107,7 @@ final class Page
 		}
 
 		$settings = Settings::get();
-		$status   = Status::collect();
+		$status   = Status::collect(false);
 		?>
 		<div class="wrap celeris-app" id="celeris-app">
 			<h1 class="screen-reader-text">Celeris</h1>

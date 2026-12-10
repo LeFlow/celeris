@@ -84,6 +84,31 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.4
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Corrections d'un audit de non-régression des versions 1.69.0 à 1.70.3 : aucune faille trouvée, mais des régressions introduites par ces versions.
+
+### Ce qui change
+
+- **Une balise mal écrite ne fait plus perdre toutes les optimisations de la page.** Un guillemet en trop dans une balise (`title="a" b"`), sur une page de quelques centaines de Ko, faisait échouer l'analyse depuis la 1.69.0 : la page était servie sans aucune optimisation (ni scripts retardés, ni CSS réduit). Corrigé, et une étape qui échoue garde maintenant la page telle qu'elle était avant elle, au lieu de tout annuler.
+- **Le script de retardement n'est plus jamais placé avant le `<!DOCTYPE>`** (page en mode de compatibilité, mise en page modifiée), quand la fin de l'en-tête ne pouvait pas être trouvée (très gros style, script mal fermé).
+- **Plus de requêtes du site vers lui-même quand le `.htaccess` ne change pas** (régression de la 1.70.1 avec « Servir les pages par Apache » : jusqu'à 2 requêtes, et parfois l'attente d'un visiteur, à chaque activation d'extension ou modification d'une option). Une seule requête lente ne coupe plus le service par Apache pour la journée.
+- **Page de réglages plus rapide** : le contrôle des en-têtes de sécurité est fait juste après l'affichage, pas pendant ; délai plus court ; sauté si le site ne peut pas se joindre lui-même. Les lignes proposées ne recopient plus une valeur que le serveur interpréterait (`$` sous nginx, `%` sous Apache).
+- Mesures des visiteurs : une adresse IPv6 compte pour tout son bloc /64 ; regroupement des formes d'une même adresse de page complété (adresses accentuées).
+- Désinstallation : un dossier d'images illisible n'interrompt plus la fin du nettoyage.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur un site dont les balises sont bien écrites. Sur une page qui contient une balise mal écrite : retour des optimisations perdues depuis la 1.69.0.
+
+---
+
 ## 1.70.3
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

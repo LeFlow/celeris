@@ -38,8 +38,9 @@ final class Status
 	 *     integrations: list<string>
 	 * }
 	 */
-	public static function collect(): array
+	public static function collect(bool $remote = true): array
 	{
+		$pending = false;
 		$settings  = Settings::get();
 		$dropIn    = DropIn::status();
 		$stats     = Filesystem::stats(Config::hostCacheDir());
@@ -124,8 +125,12 @@ final class Status
 		// Service direct sans le réglage qui garde les en-têtes de sécurité, alors que des pages en envoient.
 		$direct  = \Celeris\ApacheServe::isEnabled() || \Celeris\NginxServe::isEnabled();
 		if ($direct && empty($settings['cache_security_headers_php'])) {
-			$check = self::securityHeadersCheck(Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS);
-			if ($check !== null) {
+			$check = self::securityHeadersCheck(Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS, $remote);
+			if ($check === false) {
+				// Contrôle à faire par l'appel de l'API qui suit l'affichage de la page de réglages :
+				// jamais pendant l'affichage, qui attendrait les demandes au site.
+				$pending = true;
+			} elseif ($check !== null) {
 				$checks[] = $check;
 			}
 		}
@@ -133,6 +138,7 @@ final class Status
 		$preload = Preloader::status();
 
 		return [
+			'pending'      => $pending,
 			'preload'      => [
 				'enabled'  => $preload['enabled'],
 				'running'  => $preload['running'],
@@ -164,10 +170,15 @@ final class Status
 	 * avec la façon de les déclarer : un vidage du cache ne masque donc rien, et un en-tête déjà
 	 * déclaré dans la configuration du serveur ne l'est pas. Résultat gardé 10 minutes.
 	 *
-	 * @return array{key: string, label: string, ok: bool, help: string}|null
+	 * @return array{key: string, label: string, ok: bool, help: string}|null|false false : contrôle à faire (demandes au site non permises ici).
 	 */
-	private static function securityHeadersCheck(string $witness): ?array
+	private static function securityHeadersCheck(string $witness, bool $remote): array|null|false
 	{
+		// Site injoignable depuis lui-même (constaté par le garde-fou du .htaccess) : pas d'attente.
+		if (get_transient(\Celeris\BrowserCache::UNREACHABLE_TRANSIENT)) {
+			return null;
+		}
+
 		$pages = \Celeris\Engine\PageCache::readUnprotected($witness)['pages'];
 		$home  = wp_parse_url(home_url('/'));
 		if (!is_array($home) || empty($home['host'])) {
@@ -175,11 +186,15 @@ final class Status
 		}
 		$origin = ($home['scheme'] ?? 'https') . '://' . $home['host'] . (isset($home['port']) ? ':' . (int) $home['port'] : '');
 		$path   = $pages[0] ?? (string) ($home['path'] ?? '/');
-		$url    = $origin . $path;
+		// Chemin noté décodé par le moteur : réencodé segment par segment (caractères accentués, « # »).
+		$url    = $origin . implode('/', array_map('rawurlencode', explode('/', $path)));
 
 		$cacheId = 'celeris_sec_headers_' . md5($url);
 		$result  = get_transient($cacheId);
 		if (!is_array($result)) {
+			if (!$remote) {
+				return false;
+			}
 			$result = self::compareSecurityHeaders($url);
 			set_transient($cacheId, $result, 10 * MINUTE_IN_SECONDS);
 		}
@@ -207,8 +222,15 @@ final class Status
 		$apache = \Celeris\ApacheServe::isEnabled();
 		$lines  = [];
 		foreach ($result['missing'] as $name) {
-			$value   = str_replace(['\\', '"'], ['\\\\', '\\"'], (string) $sent[$name]);
-			$label   = implode('-', array_map('ucfirst', explode('-', $name)));
+			$value = (string) $sent[$name];
+			$label = implode('-', array_map('ucfirst', explode('-', $name)));
+			// « $ » (variable de nginx) ou « % » (variable d'Apache) dans la valeur : la ligne recopiée
+			// n'enverrait pas la même valeur ; nom seul, valeur à écrire à la main.
+			if (strpbrk($value, $apache ? '%' : '$') !== false) {
+				$lines[] = $label . ': ' . __('value to write by hand (it contains a character the server would interpret)', 'celeris-cache');
+				continue;
+			}
+			$value   = str_replace(['\\', '"'], ['\\\\', '\\"'], $value);
 			$lines[] = $apache
 				? 'Header always set ' . $label . ' "' . $value . '"'
 				: 'add_header ' . $label . ' "' . $value . '" always;';
@@ -246,7 +268,7 @@ final class Status
 	 */
 	private static function compareSecurityHeaders(string $url): array
 	{
-		$args = ['timeout' => 10, 'redirection' => 0, 'sslverify' => \Celeris\Urls::verifyLocalSsl(), 'cookies' => []];
+		$args = ['timeout' => 5, 'redirection' => 0, 'sslverify' => \Celeris\Urls::verifyLocalSsl(), 'cookies' => []];
 
 		$generated = wp_remote_get(add_query_arg('celeris-headers-check', (string) time(), $url), $args);
 		if (is_wp_error($generated) || (int) wp_remote_retrieve_response_code($generated) !== 200) {
