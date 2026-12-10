@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.2
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Suite de l'audit de sécurité de la 1.68.0 (constat F-10).
+
+### Ce qui change
+
+- **Assistant de compatibilité** : la mise en garde au-dessus du bouton « Analyser » précise que les scripts des pages analysées s'exécutent avec la session de l'administrateur, comme lors d'une visite du site en étant connecté, et qu'un script malveillant pourrait agir sur le site en son nom. Ne lancer l'assistant que sur un site dont on connaît et juge fiables les scripts et les services tiers. Rien ne change dans l'analyse.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.70.1
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

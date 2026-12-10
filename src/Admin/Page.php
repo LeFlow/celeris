@@ -1531,7 +1531,7 @@ final class Page
 					<li><?php esc_html_e('If differences are found, the assistant tries again, keeping some scripts, until it finds those responsible. Save the result as the recipe of the site, apply it (switch enabled), save the settings and check your pages.', 'celeris-cache'); ?></li>
 				</ol>
 				<p class="description"><?php esc_html_e('Nothing changes on the site before you apply the recipe. About one minute per page: keep this tab open. Only the display without interaction is compared: also check menus and forms.', 'celeris-cache'); ?></p>
-				<p class="cel-notice-inline"><span class="dashicons dashicons-shield"></span> <?php esc_html_e('Pages are opened in your browser, in this screen, as a visitor would see them, with all their scripts, including those of third-party services (statistics, advertising) that run only for visitors who are not logged in. Since they run in this administration screen, only use the assistant on a site whose third-party services you trust.', 'celeris-cache'); ?></p>
+				<p class="cel-notice-inline"><span class="dashicons dashicons-shield"></span> <?php esc_html_e('Pages are opened in your browser, in this screen, as a visitor would see them, with all their scripts, including those of third-party services (statistics, advertising) that run only for visitors who are not logged in. These scripts run with your administrator session, as when you visit your site while logged in: a malicious script could act on the site in your name. Only use the assistant on a site whose scripts and third-party services you know and trust.', 'celeris-cache'); ?></p>
 			</div>
 
 			<fieldset class="cel-assistant-pages">
