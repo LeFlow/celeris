@@ -122,14 +122,13 @@ final class Status
 		}
 
 		// Service direct sans le réglage qui garde les en-têtes de sécurité, alors que des pages en envoient.
-		$direct = \Celeris\ApacheServe::isEnabled() || \Celeris\NginxServe::isEnabled();
-		if ($direct && empty($settings['cache_security_headers_php']) && is_file(Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS)) {
-			$checks[] = [
-				'key'   => 'security_headers',
-				'label' => __('Security headers missing from pages served by Apache or nginx', 'celeris-cache'),
-				'ok'    => false,
-				'help'  => __('Some pages send security headers from PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), which Apache or nginx cannot send. Enable “Keep security headers with Apache or nginx” (Cache section), or declare these headers in the server configuration.', 'celeris-cache'),
-			];
+		$direct  = \Celeris\ApacheServe::isEnabled() || \Celeris\NginxServe::isEnabled();
+		$witness = Config::hostCacheDir() . \Celeris\Engine\PageCache::UNPROTECTED_WITNESS;
+		if ($direct && empty($settings['cache_security_headers_php']) && is_file($witness)) {
+			$check = self::securityHeadersCheck($witness);
+			if ($check !== null) {
+				$checks[] = $check;
+			}
 		}
 
 		$preload = Preloader::status();
@@ -155,6 +154,73 @@ final class Status
 				: __('Never', 'celeris-cache'),
 			'conflicts'    => $conflicts,
 			'integrations' => Registry::activeLabels(),
+		];
+	}
+
+	/**
+	 * Ligne « en-têtes de sécurité » : noms des en-têtes envoyés par PHP que la copie servie par le
+	 * serveur ne porte pas. Une page concernée est demandée deux fois sans cookie (la seconde est
+	 * servie par Apache ou nginx) : un en-tête déjà déclaré dans la configuration du serveur
+	 * (.htaccess, bloc server) n'est pas signalé. Résultat gardé une heure, refait si le témoin change.
+	 *
+	 * @return array{key: string, label: string, ok: bool, help: string}|null
+	 */
+	private static function securityHeadersCheck(string $witness): ?array
+	{
+		$noted   = \Celeris\Engine\PageCache::readUnprotected($witness);
+		$names   = $noted['headers'];
+		$pages   = $noted['pages'];
+		$cacheId = 'celeris_sec_headers_' . md5((string) @file_get_contents($witness, false, null, 0, 8192)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$missing = get_transient($cacheId);
+
+		if (!is_array($missing)) {
+			$missing = $names;
+			$home    = wp_parse_url(home_url('/'));
+			if ($names !== [] && $pages !== [] && is_array($home) && !empty($home['host'])) {
+				$url = ($home['scheme'] ?? 'https') . '://' . $home['host'] . (isset($home['port']) ? ':' . (int) $home['port'] : '') . $pages[0];
+				$response = null;
+				for ($i = 0; $i < 2; $i++) {
+					$response = wp_remote_get($url, ['timeout' => 10, 'redirection' => 0, 'sslverify' => \Celeris\Urls::verifyLocalSsl(), 'cookies' => []]);
+				}
+				if (!is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 200) {
+					$missing = array_values(array_filter($names, static fn (string $name): bool => wp_remote_retrieve_header($response, $name) === ''));
+				}
+			}
+			set_transient($cacheId, $missing, HOUR_IN_SECONDS);
+		}
+
+		$pagesText = $pages === [] ? '' : ' ' . sprintf(
+			/* translators: %s: list of page paths. */
+			__('Pages concerned: %s.', 'celeris-cache'),
+			implode(', ', $pages)
+		);
+
+		if ($names !== [] && $missing === []) {
+			return [
+				'key'   => 'security_headers',
+				'label' => __('Security headers also sent by the server for pages served without PHP', 'celeris-cache'),
+				'ok'    => true,
+				'help'  => sprintf(
+					/* translators: %s: header names. */
+					__('Headers sent by PHP and found in the copy served by the server: %s.', 'celeris-cache'),
+					implode(', ', $names)
+				) . $pagesText,
+			];
+		}
+
+		$label = $missing === []
+			? __('Security headers missing from pages served by Apache or nginx', 'celeris-cache')
+			: sprintf(
+				/* translators: %s: header names. */
+				__('Security headers missing from pages served by Apache or nginx: %s', 'celeris-cache'),
+				implode(', ', $missing)
+			);
+
+		return [
+			'key'   => 'security_headers',
+			'label' => $label,
+			'ok'    => false,
+			'help'  => __('Some pages send security headers from PHP (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…), which Apache or nginx cannot send. Enable “Keep security headers with Apache or nginx” (Cache section), or declare these headers in the server configuration.', 'celeris-cache') . $pagesText,
 		];
 	}
 }

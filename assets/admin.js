@@ -491,6 +491,9 @@
 			const item = document.createElement('li');
 			item.className = check.ok ? 'is-ok' : 'is-ko';
 			item.append(icon(check.ok ? 'ok' : 'ko'), document.createTextNode(' ' + check.label));
+			if (check.help) {
+				item.title = check.help;
+			}
 			checks.append(item);
 		});
 

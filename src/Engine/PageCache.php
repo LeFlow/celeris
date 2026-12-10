@@ -1253,12 +1253,12 @@ final class PageCache
 		}
 
 		// En-têtes de sécurité envoyés par PHP, sans le réglage qui les garde : Apache et nginx serviront
-		// cette page sans eux. Témoin lu par l'état de l'installation (retiré avec le cache du domaine).
+		// cette page sans eux. Témoin lu par l'état de l'installation (retiré avec le cache du domaine) :
+		// noms des en-têtes et quelques pages concernées.
 		if ($this->securityHeaders !== []) {
 			$witness = rtrim((string) ($this->config['cache_dir'] ?? ''), '/\\') . '/' . $this->request->host() . '/' . self::UNPROTECTED_WITNESS;
-			if (!is_file($witness)) {
-				@file_put_contents($witness, '', LOCK_EX); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			}
+			$names   = array_map(static fn (string $line): string => strtolower(trim(explode(':', $line, 2)[0])), $this->securityHeaders);
+			self::noteUnprotected($witness, $names, (string) $this->request->path());
 		}
 
 		self::unlinkFiles(self::noindexFile($file), self::nonceFile(self::noindexFile($file)), self::headersFile(self::noindexFile($file)));
@@ -1391,6 +1391,50 @@ final class PageCache
 		}
 
 		return true;
+	}
+
+	/**
+	 * Ajoute au témoin des en-têtes de sécurité les noms et la page (au plus 5 pages) : lignes
+	 * « h:nom » et « p:/chemin/ ». Réécrit seulement s'il change.
+	 *
+	 * @param list<string> $names
+	 */
+	private static function noteUnprotected(string $witness, array $names, string $path): void
+	{
+		$current = self::readUnprotected($witness);
+		$headers = array_values(array_unique(array_merge($current['headers'], array_intersect($names, self::SECURITY_HEADERS))));
+		$pages   = $current['pages'];
+		if ($path !== '' && $path[0] === '/' && strpbrk($path, "\r\n\0") === false && count($pages) < 5 && !in_array($path, $pages, true)) {
+			$pages[] = $path;
+		}
+		if (is_file($witness) && $headers === $current['headers'] && $pages === $current['pages']) {
+			return;
+		}
+
+		$lines = array_merge(array_map(static fn (string $name): string => 'h:' . $name, $headers), array_map(static fn (string $page): string => 'p:' . $page, $pages));
+		@file_put_contents($witness, implode("\n", $lines) . "\n", LOCK_EX); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	}
+
+	/**
+	 * Contenu du témoin des en-têtes de sécurité (vide avant la 1.69.1 : noms inconnus).
+	 *
+	 * @return array{headers: list<string>, pages: list<string>}
+	 */
+	public static function readUnprotected(string $witness): array
+	{
+		$headers = [];
+		$pages   = [];
+		$content = is_file($witness) ? (string) @file_get_contents($witness, false, null, 0, 8192) : ''; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		foreach (explode("\n", $content) as $line) {
+			$line = trim($line);
+			if (str_starts_with($line, 'h:') && in_array(substr($line, 2), self::SECURITY_HEADERS, true)) {
+				$headers[] = substr($line, 2);
+			} elseif (str_starts_with($line, 'p:/') && count($pages) < 5) {
+				$pages[] = substr($line, 2);
+			}
+		}
+
+		return ['headers' => array_values(array_unique($headers)), 'pages' => array_values(array_unique($pages))];
 	}
 
 	/**

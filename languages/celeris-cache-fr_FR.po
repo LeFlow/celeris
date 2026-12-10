@@ -3092,3 +3092,18 @@ msgstr "Des pages envoient des en-têtes de sécurité depuis PHP (Content-Secur
 
 msgid "Celeris: this server refused the rules that send the WebP copies of the images (error). The previous .htaccess file has been restored at once and the option “Existing images in WebP” has been disabled."
 msgstr "Celeris : ce serveur a refusé les règles qui envoient les copies WebP des images (erreur). L’ancien fichier .htaccess a été remis aussitôt et le réglage « Images existantes en WebP » désactivé."
+
+#. translators: %s: list of page paths.
+msgid "Pages concerned: %s."
+msgstr "Pages concernées : %s."
+
+msgid "Security headers also sent by the server for pages served without PHP"
+msgstr "En-têtes de sécurité envoyés aussi par le serveur pour les pages servies sans PHP"
+
+#. translators: %s: header names.
+msgid "Headers sent by PHP and found in the copy served by the server: %s."
+msgstr "En-têtes envoyés par PHP et présents dans la copie servie par le serveur : %s."
+
+#. translators: %s: header names.
+msgid "Security headers missing from pages served by Apache or nginx: %s"
+msgstr "En-têtes de sécurité absents des pages servies par Apache ou nginx : %s"

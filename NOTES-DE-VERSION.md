@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.69.1
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Ligne « En-têtes de sécurité absents des pages servies par Apache ou nginx »** (tableau de bord, Installation) : elle **nomme les en-têtes concernés** (`x-frame-options`, `content-security-policy`…) et, au survol, jusqu'à 5 pages concernées.
+- Celeris **vérifie** sur une de ces pages, servie par Apache ou nginx, si les en-têtes sont présents : s'ils sont déjà déclarés dans le `.htaccess` ou la configuration du serveur, la ligne passe au vert (« En-têtes de sécurité envoyés aussi par le serveur »). Contrôle refait au plus une fois par heure.
+- Après la mise à jour (cache vidé), la ligne réapparaît quand une page qui envoie ces en-têtes est de nouveau enregistrée.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun.
+
+---
+
 ## 1.69.0
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
