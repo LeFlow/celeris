@@ -317,6 +317,10 @@ final class Purger
 		update_option(self::LAST_PURGE_OPTION, time(), false);
 		self::touchMarker();
 
+		// Contrôle des en-têtes de sécurité de l'état de l'installation : refait sur les nouvelles copies.
+		global $wpdb;
+		$wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_celeris\\_sec\\_headers\\_%' OR option_name LIKE '\\_transient\\_timeout\\_celeris\\_sec\\_headers\\_%'"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
 		$dir = Config::hostCacheDir();
 
 		if (is_dir($dir)) {

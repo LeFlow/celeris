@@ -3018,8 +3018,8 @@ msgstr "Les pages sont enregistrées pour tout visiteur qui n’a pas de cookie 
 msgid "Keep security headers with Apache or nginx"
 msgstr "Garder les en-têtes de sécurité avec Apache ou nginx"
 
-msgid "With “Serve cached pages with Apache / nginx, without PHP”, the security headers sent by WordPress or an extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) cannot be sent by the server. When enabled, the pages that have such headers are served by PHP, with their headers: they stay protected, with a slightly slower response. Useless if these headers are declared in the server configuration."
-msgstr "Avec « Servir les pages en cache par Apache / nginx, sans PHP », les en-têtes de sécurité envoyés par WordPress ou une extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) ne peuvent pas être envoyés par le serveur. Activé, les pages qui en ont sont servies par PHP, avec leurs en-têtes : elles restent protégées, avec une réponse un peu plus lente. Inutile si ces en-têtes sont déclarés dans la configuration du serveur."
+msgid "For nginx, or for Apache when it does not read the .htaccess files of the cache folder. With “Serve cached pages with Apache / nginx, without PHP”, Apache sends the security headers of each page itself (Content-Security-Policy, X-Frame-Options…), through a .htaccess file written by Celeris next to the cached copy; nginx cannot. When enabled, the pages that have such headers are served by PHP, with their headers: they stay protected, but each of them can take 100 ms or more longer depending on the host. Useless if the Installation section shows no missing security header."
+msgstr "Pour nginx, ou pour Apache quand il ne lit pas les fichiers .htaccess du dossier du cache. Avec « Servir les pages en cache par Apache / nginx, sans PHP », Apache envoie lui-même les en-têtes de sécurité de chaque page (Content-Security-Policy, X-Frame-Options…), grâce à un fichier .htaccess écrit par Celeris à côté de la copie en cache ; nginx ne le peut pas. Activé, les pages qui en ont sont servies par PHP, avec leurs en-têtes : elles restent protégées, mais chacune peut mettre 100 ms ou plus de plus selon l'hébergeur. Inutile si la section Installation ne signale aucun en-tête de sécurité absent."
 
 msgid "Pages are served by Apache or nginx when that setting is enabled, without the security headers sent by PHP."
 msgstr "Les pages sont servies par Apache ou nginx quand ce réglage est activé, sans les en-têtes de sécurité envoyés par PHP."
@@ -3112,8 +3112,11 @@ msgstr "En-têtes de sécurité absents des pages servies par Apache ou nginx : 
 msgid "The page %s sends these headers when PHP generates it, but not when the server sends its cached copy. To fix it, either:"
 msgstr "La page %s envoie ces en-têtes quand PHP la génère, mais pas quand le serveur envoie sa copie en cache. Pour corriger, au choix :"
 
-msgid "1. enable “Keep security headers with Apache or nginx” (Cache section): the pages that have these headers are served by PHP, slightly slower;"
-msgstr "1. activer « Garder les en-têtes de sécurité avec Apache ou nginx » (section Cache) : les pages qui ont ces en-têtes sont servies par PHP, un peu moins vite ;"
+msgid "1. enable “Keep security headers with Apache or nginx” (Cache section): the pages that have these headers are served by PHP, which can add 100 ms or more to each of them depending on the host;"
+msgstr "1. activer « Garder les en-têtes de sécurité avec Apache ou nginx » (section Cache) : les pages qui ont ces en-têtes sont servies par PHP, ce qui peut ajouter 100 ms ou plus à chacune selon l'hébergeur ;"
+
+msgid "The page %s sends these headers when PHP generates it, but not when Apache sends its cached copy. Celeris writes them in a .htaccess file next to each cached copy: clear the cache so that the copies are saved again. If this line stays red, the server does not read these files (AllowOverride). Then, either:"
+msgstr "La page %s envoie ces en-têtes quand PHP la génère, mais pas quand Apache envoie sa copie en cache. Celeris les écrit dans un fichier .htaccess à côté de chaque copie en cache : videz le cache pour que les copies soient enregistrées de nouveau. Si cette ligne reste rouge, le serveur ne lit pas ces fichiers (AllowOverride). Alors, au choix :"
 
 msgid "2. or add these lines to the .htaccess file, outside the Celeris block (check the values: a value that changes on every page, such as a nonce, cannot be copied):"
 msgstr "2. ou ajouter ces lignes au fichier .htaccess, en dehors du bloc Celeris (vérifier les valeurs : une valeur qui change à chaque page, comme un nonce, ne peut pas être recopiée) :"

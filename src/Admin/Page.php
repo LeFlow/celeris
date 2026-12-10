@@ -332,7 +332,7 @@ final class Page
 			self::toggle(
 				'cache_security_headers_php',
 				__('Keep security headers with Apache or nginx', 'celeris-cache'),
-				__('With “Serve cached pages with Apache / nginx, without PHP”, the security headers sent by WordPress or an extension (Content-Security-Policy, X-Frame-Options, Strict-Transport-Security…) cannot be sent by the server. When enabled, the pages that have such headers are served by PHP, with their headers: they stay protected, with a slightly slower response. Useless if these headers are declared in the server configuration.', 'celeris-cache'),
+				__('For nginx, or for Apache when it does not read the .htaccess files of the cache folder. With “Serve cached pages with Apache / nginx, without PHP”, Apache sends the security headers of each page itself (Content-Security-Policy, X-Frame-Options…), through a .htaccess file written by Celeris next to the cached copy; nginx cannot. When enabled, the pages that have such headers are served by PHP, with their headers: they stay protected, but each of them can take 100 ms or more longer depending on the host. Useless if the Installation section shows no missing security header.', 'celeris-cache'),
 				__('Pages are served by Apache or nginx when that setting is enabled, without the security headers sent by PHP.', 'celeris-cache')
 			);
 			self::toggle(

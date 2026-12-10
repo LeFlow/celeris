@@ -175,6 +175,9 @@ final class Config
 			'cookieless_only'        => $settings['cache_cookieless_only'],
 			// Page avec en-têtes de sécurité : servie par PHP seulement (PageCache::store()).
 			'security_headers_php'   => $settings['cache_security_headers_php'],
+			// Pages servies par Apache : adresse publique du dossier du cache, pour les en-têtes de
+			// sécurité envoyés par Apache lui-même (PageCache::writeApacheHeaders()). Vide sinon.
+			'apache_cache_url'       => ApacheServe::isEnabled() ? Nginx::cacheUrlPath() : '',
 			'nonce_lifespan'         => Nonces::safeLifespan(),
 			// Délai pendant lequel une page expirée reste servie en attendant sa régénération (PageCache::isServableStale()).
 			'stale_grace'            => self::staleGrace($settings),

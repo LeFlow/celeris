@@ -1174,6 +1174,73 @@ final class PageCache
 		self::writeAtomic(self::headersFile($storedFile), self::FILE_GUARD . implode("\n", $this->securityHeaders) . "\n");
 	}
 
+	/** Variantes d'une page enregistrées dans un même dossier (voir writeApacheHeaders()). */
+	private const PAGE_VARIANTS = ['index', 'index-https', 'index-mobile', 'index-https-mobile'];
+
+	/**
+	 * Pages servies par Apache : écrit, dans le dossier de la page, un fichier .htaccess qui fait
+	 * envoyer par Apache les en-têtes de sécurité que PHP a envoyés avec chaque copie de ce
+	 * dossier (CSP, X-Frame-Options…). Ils étaient perdus quand Apache servait la copie sans PHP.
+	 * Le fichier est recalculé à partir des fichiers « .headers.php » présents (toutes les
+	 * variantes : https, mobile), et supprimé s'il n'y en a plus.
+	 *
+	 * Chaque groupe d'en-têtes ne vaut que pour l'adresse exacte de sa copie (condition <If>) :
+	 * un .htaccess vaut aussi pour les sous-dossiers, donc pour les pages enfants, qui n'ont pas
+	 * forcément les mêmes en-têtes. Une valeur qu'Apache lirait autrement (barre oblique inverse,
+	 * « ${ », caractère de contrôle) n'est pas écrite : la page reste sans cet en-tête, comme
+	 * avant, et l'état de l'installation le signale. « % » est doublé (caractère littéral de
+	 * mod_headers). Sans mod_headers, le bloc <IfModule> est ignoré.
+	 */
+	private function writeApacheHeaders(string $file): void
+	{
+		$cacheUrl = (string) ($this->config['apache_cache_url'] ?? '');
+		$cacheDir = rtrim(str_replace('\\', '/', (string) ($this->config['cache_dir'] ?? '')), '/');
+		$dir      = str_replace('\\', '/', dirname($file));
+		$target   = $dir . '/.htaccess';
+
+		if ($cacheUrl === '' || $cacheDir === '' || !str_starts_with($dir . '/', $cacheDir . '/')) {
+			return;
+		}
+
+		// Adresse publique du dossier, telle qu'Apache la voit après la réécriture vers la copie.
+		$url = $cacheUrl . substr($dir, strlen($cacheDir)) . '/';
+		if (preg_match('/[\x00-\x1f\x7f\'"\\\\%$}{]/', $url) === 1) {
+			self::unlinkFiles($target);
+			return;
+		}
+
+		$blocks = [];
+		foreach (self::PAGE_VARIANTS as $variant) {
+			$lines = [];
+			$seen  = [];
+			foreach (self::securityHeadersOf($dir . '/' . $variant . '.html') as $header) {
+				[$name, $value] = array_map('trim', explode(':', $header, 2));
+				if (preg_match('/^[A-Za-z][A-Za-z-]*$/', $name) !== 1 || $value === '' || preg_match('/[\x00-\x1f\x7f\\\\]|\$\{/', $value) === 1) {
+					continue;
+				}
+				$key = strtolower($name);
+				// Plusieurs lignes du même en-tête (deux CSP) : la première remplace, les suivantes s'ajoutent.
+				$lines[]    = "\t\tHeader " . (isset($seen[$key]) ? 'add' : 'set') . ' ' . $name . ' "' . str_replace(['%', '"'], ['%%', '\\"'], $value) . '"';
+				$seen[$key] = true;
+			}
+			if ($lines !== []) {
+				$blocks[] = "\t<If \"%{REQUEST_URI} in { '" . $url . $variant . ".html', '" . $url . $variant . ".html.gz' }\">\n"
+					. implode("\n", $lines) . "\n\t</If>";
+			}
+		}
+
+		if ($blocks === []) {
+			self::unlinkFiles($target);
+			return;
+		}
+
+		$content = "# Celeris : en-têtes de sécurité des copies de ce dossier servies par Apache (recalculé à chaque enregistrement).\n"
+			. "<IfModule mod_headers.c>\n" . implode("\n", $blocks) . "\n</IfModule>\n";
+		if (!is_file($target) || @file_get_contents($target) !== $content) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			self::writeAtomic($target, $content);
+		}
+	}
+
 	/**
 	 * Enregistre la page (et sa version gzip pour nginx gzip_static).
 	 */
@@ -1237,6 +1304,8 @@ final class PageCache
 			self::unlinkFiles($file, self::nonceFile($file), self::headersFile($file));
 			return;
 		}
+
+		$this->writeApacheHeaders($file);
 
 		// En-têtes de sécurité envoyés par PHP, sans le réglage qui les garde : Apache et nginx serviront
 		// cette page sans eux. Témoin lu par l'état de l'installation (retiré avec le cache du domaine) :

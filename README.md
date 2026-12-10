@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.4
+- **Version :** 1.70.5
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,12 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.5
+
+- En-têtes de sécurité des copies servies par Apache : `PageCache::writeApacheHeaders()` écrit, dans le dossier de la page, un `.htaccess` recalculé à chaque enregistrement à partir des fichiers `.headers.php` des variantes (`index`, `-https`, `-mobile`), supprimé s'il n'y en a plus. Chaque groupe est limité à l'adresse exacte de sa copie (`<If "%{REQUEST_URI} in { '…/index-https.html', '…/index-https.html.gz' }">`), car un `.htaccess` vaut aussi pour les sous-dossiers (pages enfants). `%` doublé ; valeur contenant `\`, `${` ou un caractère de contrôle non écrite (signalée par l'état de l'installation) ; adresse du dossier contenant `'`, `"`, `%`, `$`, `{` ou `}` : pas de fichier. Nouvelle clé de configuration `apache_cache_url` (vide sans service par Apache). Vérifié avec Apache 2.4.68 : bloc Celeris réel, copies servies par Apache (`X-Celeris-Server: apache`) avec leurs en-têtes, ordinateur et mobile, compressées ou non ; valeurs entre guillemets, `%`, deux `Content-Security-Policy` ; page enfant sans les en-têtes du parent ; dossier avec espace. Vérifié aussi avec `AllowOverride FileInfo` seul (déjà nécessaire aux règles de réécriture). Non vérifié : hébergeur qui donne à `wp-content` des droits plus restreints que ceux de la racine du site.
+- `Purger::purgeAll()` retire les résultats gardés du contrôle des en-têtes de sécurité.
+- Textes du réglage `cache_security_headers_php` et de l'aide de l'état de l'installation (cas Apache, coût mesuré) ; ligne `Header always set` avec `%%` au lieu de « valeur à écrire à la main ».
 
 ### 1.70.4
 

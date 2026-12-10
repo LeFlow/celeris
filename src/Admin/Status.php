@@ -224,13 +224,16 @@ final class Status
 		foreach ($result['missing'] as $name) {
 			$value = (string) $sent[$name];
 			$label = implode('-', array_map('ucfirst', explode('-', $name)));
-			// « $ » (variable de nginx) ou « % » (variable d'Apache) dans la valeur : la ligne recopiée
-			// n'enverrait pas la même valeur ; nom seul, valeur à écrire à la main.
-			if (strpbrk($value, $apache ? '%' : '$') !== false) {
+			// « $ » (variable de nginx) dans la valeur : la ligne recopiée n'enverrait pas la même valeur ;
+			// nom seul, valeur à écrire à la main. Apache : « % » doublé (caractère littéral de mod_headers),
+			// seul le guillemet s'échappe.
+			if (!$apache && str_contains($value, '$')) {
 				$lines[] = $label . ': ' . __('value to write by hand (it contains a character the server would interpret)', 'celeris-cache');
 				continue;
 			}
-			$value   = str_replace(['\\', '"'], ['\\\\', '\\"'], $value);
+			$value   = $apache
+				? str_replace(['%', '"'], ['%%', '\\"'], $value)
+				: str_replace(['\\', '"'], ['\\\\', '\\"'], $value);
 			$lines[] = $apache
 				? 'Header always set ' . $label . ' "' . $value . '"'
 				: 'add_header ' . $label . ' "' . $value . '" always;';
@@ -238,10 +241,12 @@ final class Status
 
 		$help = sprintf(
 			/* translators: %s: page address. */
-			__('The page %s sends these headers when PHP generates it, but not when the server sends its cached copy. To fix it, either:', 'celeris-cache'),
+			$apache
+				? __('The page %s sends these headers when PHP generates it, but not when Apache sends its cached copy. Celeris writes them in a .htaccess file next to each cached copy: clear the cache so that the copies are saved again. If this line stays red, the server does not read these files (AllowOverride). Then, either:', 'celeris-cache')
+				: __('The page %s sends these headers when PHP generates it, but not when the server sends its cached copy. To fix it, either:', 'celeris-cache'),
 			$path
 		)
-			. "\n" . __('1. enable “Keep security headers with Apache or nginx” (Cache section): the pages that have these headers are served by PHP, slightly slower;', 'celeris-cache')
+			. "\n" . __('1. enable “Keep security headers with Apache or nginx” (Cache section): the pages that have these headers are served by PHP, which can add 100 ms or more to each of them depending on the host;', 'celeris-cache')
 			. "\n" . ($apache
 				? __('2. or add these lines to the .htaccess file, outside the Celeris block (check the values: a value that changes on every page, such as a nonce, cannot be copied):', 'celeris-cache')
 				: __('2. or add these lines to the server { } block of nginx, then reload nginx (check the values: a value that changes on every page, such as a nonce, cannot be copied):', 'celeris-cache'))

@@ -84,6 +84,26 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.5
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+### Ce qui change
+
+- **Avec « Servir les pages par Apache », les en-têtes de sécurité restent envoyés, sans passer par PHP.** Les en-têtes de sécurité qu'envoie le site (Content-Security-Policy, X-Frame-Options, Permissions-Policy…) étaient perdus quand Apache servait la copie en cache, d'où la ligne rouge de la section Installation. La seule solution intégrée était « Garder les en-têtes de sécurité avec Apache ou nginx », qui fait servir ces pages par PHP : mesuré sur un site en production, environ 150 ms de plus sur l'accueil. Celeris écrit maintenant, à côté de chaque copie en cache, un petit fichier `.htaccess` qui fait envoyer par Apache les mêmes en-têtes, page par page (une page enfant ne reçoit pas ceux de son parent).
+- Un vidage complet du cache relance le contrôle des en-têtes de la section Installation (il était gardé 10 minutes).
+- Textes : le réglage « Garder les en-têtes de sécurité avec Apache ou nginx » sert maintenant à nginx, ou à Apache s'il ne lit pas les fichiers `.htaccess` du dossier du cache ; son coût est indiqué (100 ms ou plus par page selon l'hébergeur). Les lignes `Header always set` proposées recopient aussi les valeurs qui contiennent `%`.
+
+### Nouveaux réglages
+
+Aucun. Conseillé pour les essais : « Garder les en-têtes de sécurité avec Apache ou nginx » **désactivé** sous Apache.
+
+### Effet attendu sur les mesures
+
+Aucun sur la vitesse par rapport à un site où ce réglage est désactivé (les pages restent servies par Apache). Par rapport à un site où il était activé : le temps de réponse de l'accueil revient à celui d'Apache. La ligne rouge des en-têtes de sécurité passe au vert après le vidage du cache et l'enregistrement des pages, si le serveur lit les fichiers `.htaccess` du dossier du cache.
+
+---
+
 ## 1.70.4
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
