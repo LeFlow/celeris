@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.9
+- **Version :** 1.70.10
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -301,6 +301,8 @@ php languages/compile-mo.php
 | `celeris_cache_vary_allowed` | En-têtes de la demande qu'une page peut citer dans `Vary` tout en étant mise en cache (à n'ajouter que s'ils ne changent pas la page). |
 | `celeris_local_ssl_verify` | Vérification du certificat pour les demandes du site à lui-même : `true` ou `false` pour l'imposer, `null` (défaut) pour l'essai automatique (vérifié si le certificat du site est accepté). |
 | `celeris_vitals_daily_limit` | Nombre maximal de mesures Core Web Vitals enregistrées par jour (5 000). |
+| `celeris_vitals_address_limit` | Mesures Core Web Vitals acceptées d'une même adresse IP (ou d'un même bloc IPv6 /64) par tranche de 10 minutes (30 ; 0 : sans limite). |
+| `celeris_vitals_address_path_limit` | Mesures d'une même adresse IP gardées avec leur image principale, par page et par jour (3 ; 0 : sans limite). Au-delà, la mesure est gardée sans son image. |
 | `celeris_lcp_backgrounds` | Images de fond du premier écran déclarées ailleurs que dans un attribut `style` ou un bloc `<style>` de la page (feuille externe d'un thème, par exemple) : liste de `['offset' => position dans le segment, 'url' => …]`. |
 | `celeris_lazy_render_skip_markers` | Textes qui, présents dans une section, la gardent hors du rendu différé (animations au défilement, compteurs). Par défaut, mots courants de ces effets : `animat`, `counter`, `data-scroll`, `reveal`, `parallax`, `fade`, `zoom-in`, `slide-in`, `flip-`. |
 | `celeris_rucss_safelist` | Classes et identifiants dont les règles sont toujours gardées lors du retrait du CSS inutilisé (« * » final : préfixe). |
@@ -316,6 +318,14 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.10
+
+- Audit de sécurité de la 1.70.9, F-01 (mesures Core Web Vitals) : quotas du jour contrôlés avant tout compteur par adresse (`Store::quotaReached()`, simple lecture), un envoi refusé n'écrit plus rien en base. Limite par adresse abaissée de 60 à 30 par 10 minutes (4 320 par jour, sous le quota de 5 000). Nouvelle limite par adresse, par page et par jour (`Beacon::withinPathLimit()`, 3, filtre `celeris_vitals_address_path_limit`) : au-delà, mesure gardée sans `lcp_src`, un seul poste ne choisit plus l'image préchargée. Compteurs `celeris_vp_<jour>_<empreinte>` nettoyés par la tâche horaire et à la désinstallation ; compteur commun `Beacon::countUnder()`. Texte de la politique de confidentialité mis à jour.
+- F-02 : `Preloader::kick()` n'envoie plus la clé de préchargement quand `Urls::verifyLocalSsl()` est faux ; WP-Cron et l'écran d'administration prennent le relais. Clé interne du diagnostic et du préchargement des pages inchangée.
+- F-04 : garde `ABSPATH` en tête de `src/Engine/PageCache.php` et `src/Engine/Request.php`.
+- F-05 : témoin des en-têtes de sécurité renommé `.security-headers.php`, écrit avec `PageCache::FILE_GUARD` ; l'ancien `.security-headers-php` est supprimé à la prochaine écriture, un témoin sans protection est ignoré à la lecture. `.htaccess` « Require all denied » écrit dans `wp-content/celeris-cache-config/` par `Config::write()`, recréé par `Lifecycle::maybeUpgrade()` s'il manque (sous nginx, la garde `ABSPATH` des fichiers suffit).
+- F-03 (`X-Forwarded-Proto`) : non modifié, déjà protégé par `is_ssl()`.
 
 ### 1.70.9
 

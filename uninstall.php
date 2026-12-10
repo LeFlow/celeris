@@ -87,8 +87,10 @@ foreach (['celeris_probe_', 'celeris_local_ssl', 'celeris_vb_', 'celeris_sec_hea
 		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($celerisKind . $celerisPrefix) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 }
-// Compteurs des mesures par adresse (1.70.8) : options à nom variable.
-$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('celeris_vb_') . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+// Compteurs des mesures par adresse (1.70.8) et par adresse et par page (1.70.10) : options à nom variable.
+foreach (['celeris_vb_', 'celeris_vp_'] as $celerisPrefix) {
+	$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($celerisPrefix) . '%')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
 
 // Copies WebP des images (« image.jpg.webp ») : sans Celeris pour les tenir à jour, une règle
 // serveur restée en place servirait l'ancienne version d'une image remplacée sous le même nom.

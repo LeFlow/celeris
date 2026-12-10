@@ -184,7 +184,8 @@ final class Lifecycle
 		// Configuration du domaine disparue (supprimée à la main, ou par une version précédente sur
 		// une requête mal reconnue) : réécrite, sinon plus aucune page ne serait servie depuis le cache.
 		$host = Config::host();
-		if ($host !== '' && !is_file(Config::configDir() . $host . '.php')) {
+		// Même chose pour le .htaccess qui interdit l'accès HTTP au dossier (ajouté en 1.70.10).
+		if ($host !== '' && (!is_file(Config::configDir() . $host . '.php') || !is_file(Config::configDir() . '.htaccess'))) {
 			Config::write();
 		}
 

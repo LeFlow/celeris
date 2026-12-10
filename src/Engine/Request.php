@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Celeris\Engine;
 
+// Le drop-in est chargé par wp-settings.php, après la définition d'ABSPATH.
+defined('ABSPATH') || exit;
+
 /**
  * Détermine si la requête peut être servie ou mise en cache, et où se trouve
  * le fichier de cache correspondant.

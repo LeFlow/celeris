@@ -84,9 +84,35 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.10
+
+10 décembre 2026. Le changement de numéro vide tout le cache à l'installation.
+
+Corrections d'un audit de sécurité de la 1.70.9 (aucun point de gravité moyenne ou plus).
+
+### Ce qui change
+
+- **Mesures Core Web Vitals (si activées) :**
+  - un envoi refusé parce que le quota du jour est atteint n'écrit plus rien en base ;
+  - 30 mesures au plus par adresse IP et par tranche de 10 minutes (60 avant) : un seul poste ne peut plus remplir le quota du jour ;
+  - au-delà de 3 mesures d'une même adresse pour une même page dans la journée, la mesure est gardée sans son image principale : un seul poste ne choisit plus l'image préchargée pour tous.
+  - Le texte proposé pour la politique de confidentialité change : **le mettre à jour** dans la politique du site s'il est repris.
+- **Préchargement :** sur un site dont le certificat HTTPS n'est pas vérifiable depuis le serveur (autosigné), la demande de lancement immédiat n'est plus envoyée. Le préchargement se poursuit par la tâche planifiée et l'écran d'administration.
+- **Fichiers du cache et de la configuration :** le dossier `wp-content/celeris-cache-config/` reçoit un `.htaccess` qui en interdit l'accès sous Apache. Le témoin des en-têtes de sécurité est renommé et protégé comme les autres fichiers de travail.
+
+### Nouveaux réglages
+
+Aucun. Nouveau filtre : `celeris_vitals_address_path_limit` (3 par défaut, 0 : sans limite). Filtre `celeris_vitals_address_limit` : 30 par défaut.
+
+### Effet attendu sur les mesures
+
+Aucun. Derrière un proxy qui ne transmet pas l'adresse des visiteurs, toutes les visites semblent venir d'une même adresse : au plus 4 320 mesures par jour, et 3 images principales par page et par jour. L'image préchargée met alors plus de jours à être choisie.
+
+---
+
 ## 1.70.9
 
-10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+10 décembre 2026. Le changement de numéro vide tout le cache à l'installation.
 
 Dernier point retenu de l'audit de sécurité externe de la 1.70.4, et relecture des parcours cités par sa veille publique.
 

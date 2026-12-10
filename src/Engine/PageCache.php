@@ -14,6 +14,9 @@ declare(strict_types=1);
 
 namespace Celeris\Engine;
 
+// Le drop-in est chargé par wp-settings.php, après la définition d'ABSPATH.
+defined('ABSPATH') || exit;
+
 /**
  * Cache de pages HTML sur disque.
  */
@@ -106,7 +109,13 @@ final class PageCache
 	private bool $debug = false;
 
 	/** Témoin, dans le dossier du domaine : une page avec des en-têtes de sécurité envoyés par PHP a été enregistrée pour Apache ou nginx. */
-	public const UNPROTECTED_WITNESS = '.security-headers-php';
+	public const UNPROTECTED_WITNESS = '.security-headers.php';
+
+	/**
+	 * Ancien nom du témoin (jusqu'à 1.70.9), écrit sans ligne de protection : lisible en texte
+	 * par un serveur qui sert les fichiers cachés. Supprimé à la prochaine écriture du témoin.
+	 */
+	private const LEGACY_UNPROTECTED_WITNESS = '.security-headers-php';
 
 	/** WordPress a répondu « mobile » à wp_is_mobile() pendant la génération de la page. */
 	private bool $askedMobile = false;
@@ -1515,7 +1524,11 @@ final class PageCache
 		}
 
 		$lines = array_merge(array_map(static fn (string $name): string => 'h:' . $name, $headers), array_map(static fn (string $page): string => 'p:' . $page, $pages));
-		@file_put_contents($witness, implode("\n", $lines) . "\n", LOCK_EX); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		// Ligne de protection en tête : demandé par son adresse, le fichier ne renvoie rien.
+		self::writeAtomic($witness, self::FILE_GUARD . implode("\n", $lines) . "\n");
+
+		// Ancien témoin sans protection (lisible en texte) : retiré.
+		self::unlinkFiles(dirname($witness) . '/' . self::LEGACY_UNPROTECTED_WITNESS);
 	}
 
 	/**
@@ -1528,6 +1541,8 @@ final class PageCache
 		$headers = [];
 		$pages   = [];
 		$content = is_file($witness) ? (string) @file_get_contents($witness, false, null, 0, 8192) : ''; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		// Témoin sans sa ligne de protection : pas écrit par cette version, ignoré.
+		$content = self::unguard($content) ?? '';
 		foreach (explode("\n", $content) as $line) {
 			$line = trim($line);
 			if (str_starts_with($line, 'h:') && in_array(substr($line, 2), self::SECURITY_HEADERS, true)) {

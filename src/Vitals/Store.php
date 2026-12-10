@@ -184,6 +184,18 @@ final class Store
 	}
 
 	/**
+	 * Quota du jour déjà atteint (tout le site, ou cette page) : simple lecture, sans verrou.
+	 * Contrôlé avant tout compteur par adresse, pour qu'un envoi refusé n'écrive rien en base.
+	 */
+	public static function quotaReached(string $path): bool
+	{
+		$today = gmdate('Y-m-d');
+
+		return self::countDay($today) >= (int) apply_filters('celeris_vitals_daily_limit', self::DAILY_LIMIT)
+			|| self::countPathDay(self::pathHash($path), $today) >= (int) apply_filters('celeris_vitals_path_daily_limit', self::PATH_DAILY_LIMIT);
+	}
+
+	/**
 	 * Mesures enregistrées un jour donné pour une page (index sur la page et le jour).
 	 */
 	private static function countPathDay(string $pathHash, string $day): int

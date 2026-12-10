@@ -484,6 +484,13 @@ final class Preloader
 			return;
 		}
 
+		// Certificat du site non vérifiable depuis le serveur (autosigné, chaîne incomplète) : la clé
+		// partirait sans contrôle du destinataire (interception possible sur le chemin réseau du site
+		// vers lui-même). Jamais envoyée dans ce cas : la tâche planifiée et l'écran prennent le relais.
+		if (!\Celeris\Urls::verifyLocalSsl()) {
+			return;
+		}
+
 		wp_remote_post(
 			$url,
 			[

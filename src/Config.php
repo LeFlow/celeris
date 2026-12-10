@@ -289,6 +289,17 @@ final class Config
 			Engine\PageCache::writeSilence($dir . 'index.php');
 		}
 
+		// Aucun accès HTTP aux fichiers de configuration (ils contiennent la clé interne) : seul PHP les
+		// lit, par include. Protection en plus de la garde ABSPATH, si PHP n'était pas exécuté ici.
+		// Sans effet sous nginx : PHP y exécute ces fichiers, arrêtés aussitôt par la garde ABSPATH.
+		$htaccess = $dir . '.htaccess';
+		$deny     = "# Celeris : fichiers lus par PHP seulement.\n"
+			. "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n"
+			. "<IfModule !mod_authz_core.c>\n\tOrder deny,allow\n\tDeny from all\n</IfModule>\n";
+		if (!is_file($htaccess) || @file_get_contents($htaccess) !== $deny) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			Engine\PageCache::writeAtomic($htaccess, $deny);
+		}
+
 		$content = "<?php\n"
 			. "// Fichier généré par Celeris Cache, ne pas modifier : il est réécrit à chaque enregistrement des réglages.\n"
 			. "defined('ABSPATH') || exit;\n\n"
