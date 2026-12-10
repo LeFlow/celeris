@@ -487,8 +487,10 @@ final class Preloader
 		wp_remote_post(
 			$url,
 			[
-				'blocking'   => false,
-				'timeout'    => 0.01,
+				'blocking'    => false,
+				'timeout'     => 0.01,
+				// Jamais suivie : la clé ne part que vers l'adresse contrôlée ci-dessus.
+				'redirection' => 0,
 				/** Filtre de WordPress : vérification du certificat pour les requêtes vers le site lui-même. */
 				'sslverify'  => \Celeris\Urls::verifyLocalSsl(),
 				'cookies'    => [],
@@ -533,7 +535,8 @@ final class Preloader
 
 	public static function checkKey(\WP_REST_Request $request): bool
 	{
-		$key = $request->get_param('key');
+		// Corps de la demande seulement : jamais dans l'adresse, qui finit dans les journaux du serveur.
+		$key = $request->get_body_params()['key'] ?? null;
 
 		return is_string($key) && $key !== '' && hash_equals(self::key(), $key);
 	}

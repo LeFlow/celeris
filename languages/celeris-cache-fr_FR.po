@@ -3135,3 +3135,6 @@ msgstr "Celeris : le site n’a pas pu être joint depuis son propre serveur, le
 
 msgid "value to write by hand (it contains a character the server would interpret)"
 msgstr "valeur à écrire à la main (elle contient un caractère que le serveur interpréterait)"
+
+msgid "A security header of the page is too long, or there are too many of them, to be kept with a cached copy: the page is not cached rather than served without this protection."
+msgstr "Un en-tête de sécurité de la page est trop long, ou ils sont trop nombreux, pour être gardés avec une copie en cache : la page n'est pas mise en cache plutôt que servie sans cette protection."

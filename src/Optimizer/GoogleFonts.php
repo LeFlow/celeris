@@ -104,6 +104,10 @@ final class GoogleFonts
 			if (!is_string($href) || !str_contains($rel, 'stylesheet') || !self::isGoogleStylesheet($href)) {
 				continue;
 			}
+			// Empreinte d'intégrité (SRI) : une autre adresse ou un autre contenu serait bloqué par le navigateur.
+			if ($processor->get_attribute('integrity') !== null) {
+				continue;
+			}
 
 			$href = self::absolute($href);
 

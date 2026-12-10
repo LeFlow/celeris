@@ -148,7 +148,9 @@ final class ApacheServe
 		$lines[] = "\t\tHeader set Cache-Control \"no-cache\"";
 		$lines[] = "\t\tHeader merge Vary Accept-Encoding";
 		if (!empty($config['mobile_separate'])) {
+			// Même liste que PHP (PageCache::serve()) : un proxy ou un CDN garde une copie par appareil.
 			$lines[] = "\t\tHeader merge Vary User-Agent";
+			$lines[] = "\t\tHeader merge Vary Sec-CH-UA-Mobile";
 		}
 		if (!empty(Settings::get()['debug_header'])) {
 			$lines[] = "\t\tHeader set X-Celeris-Cache HIT";

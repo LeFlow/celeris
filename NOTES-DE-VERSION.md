@@ -84,6 +84,31 @@ Valeur par défaut d'une installation neuve, et conseil pour les comparaisons av
 
 ---
 
+## 1.70.6
+
+10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.
+
+Corrections tirées d'un audit de sécurité externe de la 1.70.4, après vérification de chaque constat dans le code.
+
+### Ce qui change
+
+- **Plusieurs politiques de sécurité du même nom sont toutes renvoyées.** Une page servie depuis le cache par PHP ne renvoyait que la dernière ligne quand le site en envoie plusieurs du même nom (deux `Content-Security-Policy`, par exemple) : une protection était perdue. Toutes sont renvoyées.
+- **Une page dont un en-tête de sécurité ne peut pas être gardé n'est plus mise en cache** (en-tête de plus de 8 Ko, plus de 10 lignes, fichier impossible à écrire) : elle était enregistrée et servie ensuite sans cette protection. Nouvelle raison affichée par le diagnostic.
+- **Vidage pendant l'enregistrement d'une page** : la version compressée est écrite avant la page et retirée avec elle. Une version compressée restée seule pouvait être servie par Apache quelques instants après un vidage.
+- **Feuilles de style avec empreinte d'intégrité (SRI)** : plus chargées en différé ni réécrites (Google Fonts). La copie de secours pour les navigateurs sans JavaScript perdait l'empreinte ; une police Google réécrite aurait été bloquée.
+- **Lancement du préchargement** : la clé n'est plus acceptée dans l'adresse (seulement dans le corps de la demande, comme l'envoie Celeris), et la demande ne suit jamais de redirection.
+- **Pages servies par Apache, version mobile séparée** : en-tête `Vary` complété (`Sec-CH-UA-Mobile`), comme pour les pages servies par PHP, pour les proxys et CDN.
+
+### Nouveaux réglages
+
+Aucun.
+
+### Effet attendu sur les mesures
+
+Aucun sur la vitesse. Une page qui envoie un en-tête de sécurité très long ou plus de 10 en-têtes de sécurité n'est plus mise en cache (cas rare, visible dans le diagnostic).
+
+---
+
 ## 1.70.5
 
 10 décembre 2026. Pas encore en production. Le changement de numéro vide tout le cache à l'installation.

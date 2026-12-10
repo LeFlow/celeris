@@ -121,6 +121,9 @@ final class PageCache
 	/** @var list<string> En-têtes de sécurité de la page générée, conservés à côté d'elle. */
 	private array $securityHeaders = [];
 
+	/** Un en-tête de sécurité de la page générée n'a pas pu être gardé (trop long, trop nombreux). */
+	private bool $securityIncomplete = false;
+
 	/** Cookie HttpOnly posé par la réponse (seul le serveur peut le poser), ou null. */
 	private ?string $serverCookie = null;
 
@@ -650,8 +653,13 @@ final class PageCache
 			header($line, false);
 		}
 		// En-têtes de sécurité de la page générée (CSP, cadres, HSTS…).
+		// Plusieurs lignes du même nom (deux Content-Security-Policy) : toutes renvoyées, chacune
+		// impose ses propres restrictions. La première remplace, les suivantes s'ajoutent.
+		$sent = [];
 		foreach (self::securityHeadersOf($file) as $line) {
-			header($line);
+			$key = strtolower(trim(explode(':', $line, 2)[0]));
+			header($line, !isset($sent[$key]));
+			$sent[$key] = true;
 		}
 		header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
 		// Le navigateur doit revalider à chaque visite (réponse 304 si rien n'a changé),
@@ -928,6 +936,7 @@ final class PageCache
 		$cookieRegex         = (string) ($this->config['rejected_cookies_regex'] ?? '');
 		$this->storedHeaders   = [];
 		$this->securityHeaders = [];
+		$this->securityIncomplete = false;
 		$this->serverCookie  = null;
 
 		foreach (headers_list() as $header) {
@@ -1033,7 +1042,7 @@ final class PageCache
 			}
 		}
 
-		return null;
+		return $this->securityIncomplete ? 'security-headers' : null;
 	}
 
 	/**
@@ -1118,9 +1127,16 @@ final class PageCache
 	private function keepSecurityHeader(string $name, string $value): void
 	{
 		$line = implode('-', array_map('ucfirst', explode('-', $name))) . ': ' . str_replace(["\r", "\n", "\0"], '', $value);
-		if ($value !== '' && strlen($line) <= self::MAX_SECURITY_LINE && count($this->securityHeaders) < self::MAX_STORED_HEADERS) {
-			$this->securityHeaders[] = $line;
+		if ($value === '') {
+			return;
 		}
+		// En-tête qui ne peut pas être gardé (trop long, trop nombreux) : la page n'est pas mise en
+		// cache plutôt que servie ensuite sans cette protection (headersRefusalReason()).
+		if (strlen($line) > self::MAX_SECURITY_LINE || count($this->securityHeaders) >= self::MAX_STORED_HEADERS) {
+			$this->securityIncomplete = true;
+			return;
+		}
+		$this->securityHeaders[] = $line;
 	}
 
 	/**
@@ -1164,14 +1180,15 @@ final class PageCache
 	/**
 	 * Écrit (ou supprime) les en-têtes de sécurité d'une page, avant la page elle-même.
 	 */
-	private function writeSecurityHeaders(string $storedFile): void
+	private function writeSecurityHeaders(string $storedFile): bool
 	{
 		if ($this->securityHeaders === []) {
 			self::unlinkFiles(self::headersFile($storedFile));
-			return;
+			return true;
 		}
 
-		self::writeAtomic(self::headersFile($storedFile), self::FILE_GUARD . implode("\n", $this->securityHeaders) . "\n");
+		// false : la page ne doit pas être enregistrée, elle serait servie sans ses en-têtes.
+		return self::writeAtomic(self::headersFile($storedFile), self::FILE_GUARD . implode("\n", $this->securityHeaders) . "\n");
 	}
 
 	/** Variantes d'une page enregistrées dans un même dossier (voir writeApacheHeaders()). */
@@ -1279,7 +1296,9 @@ final class PageCache
 			$noindex = self::noindexFile($file);
 			// Fichiers des jetons et des en-têtes écrits avant la page : une page fraîche n'est jamais servie sans eux.
 			$this->writeNonces($noindex, $nonces);
-			$this->writeSecurityHeaders($noindex);
+			if (!$this->writeSecurityHeaders($noindex)) {
+				return;
+			}
 			if ($noindex !== $file && self::writeAtomic($noindex, self::FILE_GUARD . implode("\n", $this->storedHeaders) . "\n\n" . $html)) {
 				// L'ancienne version normale ne doit plus être servie, ni par PHP ni par nginx.
 				self::unlinkFiles($file, $file . '.gz', self::nonceFile($file), self::headersFile($file));
@@ -1291,21 +1310,32 @@ final class PageCache
 			return;
 		}
 
+		// Jetons et en-têtes de sécurité écrits avant la page : une copie n'est jamais servie sans eux.
 		$this->writeNonces($file, $nonces);
-		$this->writeSecurityHeaders($file);
+		if (!$this->writeSecurityHeaders($file)) {
+			return;
+		}
+		$this->writeApacheHeaders($file);
+
+		// Version gzip écrite avant la page et retirée avec elle en cas de vidage pendant l'écriture :
+		// Apache la sert d'après sa seule existence, une version gzip restée seule serait servie.
+		// Sans version gzip à jour, nginx (gzip_static) servirait l'ancienne : on la supprime.
+		$gzip = function_exists('gzencode') ? gzencode($html, 6) : false;
+		if ($gzip === false || !self::writeAtomic($file . '.gz', $gzip)) {
+			self::unlinkFiles($file . '.gz');
+		}
 
 		if (!self::writeAtomic($file, $html)) {
+			self::unlinkFiles($file . '.gz');
 			return;
 		}
 
 		// Vidage survenu entre le contrôle ci-dessus et l'écriture (dossier recréé par makeDir) :
-		// la copie, peut-être périmée, est retirée.
+		// la copie, peut-être périmée, est retirée avec sa version gzip.
 		if (self::purgedSince($marker, $start)) {
-			self::unlinkFiles($file, self::nonceFile($file), self::headersFile($file));
+			self::unlinkFiles($file, $file . '.gz', self::nonceFile($file), self::headersFile($file));
 			return;
 		}
-
-		$this->writeApacheHeaders($file);
 
 		// En-têtes de sécurité envoyés par PHP, sans le réglage qui les garde : Apache et nginx serviront
 		// cette page sans eux. Témoin lu par l'état de l'installation (retiré avec le cache du domaine) :
@@ -1317,13 +1347,6 @@ final class PageCache
 		}
 
 		self::unlinkFiles(self::noindexFile($file), self::nonceFile(self::noindexFile($file)), self::headersFile(self::noindexFile($file)));
-
-		$gzip = function_exists('gzencode') ? gzencode($html, 6) : false;
-
-		// Sans version gzip à jour, nginx (gzip_static) servirait l'ancienne : on la supprime.
-		if ($gzip === false || !self::writeAtomic($file . '.gz', $gzip)) {
-			self::unlinkFiles($file . '.gz');
-		}
 	}
 
 	/**

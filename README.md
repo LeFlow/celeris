@@ -2,7 +2,7 @@
 
 Plugin WordPress de performance : cache de pages, préchargement, optimisation des fichiers CSS/JS, des médias et des polices, maintenance de la base de données. Aucun service externe, aucun CDN : tout fonctionne sur le serveur du site.
 
-- **Version :** 1.70.5
+- **Version :** 1.70.6
 - **Auteur :** DSI - Florent PRIEUR
 - **Prérequis :** PHP 8.1 ou plus (testé en 8.3 et 8.5 ; en 8.1 : syntaxe, API d'administration, minification et drop-in), WordPress 6.5 ou plus (testé en 7.1), WooCommerce facultatif (testé en 11.2, compatible HPOS).
 - **Serveurs :** Apache (ou LiteSpeed) ou nginx. Les pages en cache peuvent être servies sans PHP : réglage facultatif sous Apache, extrait de configuration facultatif sous nginx.
@@ -314,6 +314,16 @@ php languages/compile-mo.php
 Un script peut demander à ne jamais être retardé avec l'attribut `data-no-delay`. Plus généralement, tout attribut dont le nom se termine par `no-delay`, `nodelay`, `no-defer`, `no-optimize`, `nooptimize` ou `noptimize` (après un tiret ou en début de nom : `data-no-optimize`, `data-noptimize`, `data-no-defer`, `data-<outil>-nooptimize`…) est respecté, quel que soit l'outil qui l'a prévu ; aucune liste de noms d'outils (une valeur `0` ou `false` est ignorée ; `data-cfasync`, très répandu sur des scripts de statistiques, ne l'est pas) ; une image, une iframe ou un élément à image de fond à ne jamais être différé avec `data-no-lazy` ou la classe `no-lazy`.
 
 ## Historique
+
+### 1.70.6
+
+- Audit de sécurité externe de la 1.70.4 : constats vérifiés dans le code, corrections des points confirmés (détail et constats non retenus dans l'audit, hors dépôt).
+- `PageCache::serve()` : en-têtes de sécurité du même nom renvoyés avec `header($line, false)` après le premier (deux CSP). Vérifié : HIT servi par PHP avec les deux `Content-Security-Policy`.
+- `keepSecurityHeader()` : en-tête trop long ou trop nombreux → raison `security-headers`, page non enregistrée ; `writeSecurityHeaders()` rend un booléen, page non enregistrée si le fichier n'est pas écrit. Vérifié : page à 11 en-têtes non mise en cache, raison affichée.
+- `PageCache::store()` : ordre jetons, en-têtes, `.htaccess` d'Apache, `.gz`, page ; contrôle du vidage après la page qui retire aussi le `.gz` (Apache choisissait un `.gz` resté seul). Vérifié : `.gz` identique à la page.
+- `Styles::loadAsync()` et `GoogleFonts` : liens avec `integrity` laissés tels quels. Vérifié pour le CSS différé ; non vérifié en page pour Google Fonts.
+- `Preloader` : clé lue par `get_body_params()`, `redirection => 0`. Vérifié : clé dans le corps 204, dans l'adresse 401.
+- `ApacheServe` : `Header merge Vary Sec-CH-UA-Mobile` avec la version mobile séparée. Vérifié avec Apache 2.4.68 : `Vary: User-Agent,Accept-Encoding,Sec-CH-UA-Mobile`.
 
 ### 1.70.5
 

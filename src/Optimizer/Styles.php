@@ -98,6 +98,10 @@ final class Styles
 			if (!str_contains($rel, 'stylesheet') || !is_string($href) || $href === '' || $processor->get_attribute('onload') !== null) {
 				continue;
 			}
+			// Empreinte d'intégrité (SRI) : laissée telle quelle, la copie <noscript> ne la garderait pas.
+			if ($processor->get_attribute('integrity') !== null) {
+				continue;
+			}
 
 			$media = trim((string) $processor->get_attribute('media'));
 			if (strtolower($media) === 'print' || preg_match('/^[a-zA-Z0-9 (),:.\-]*$/', $media) !== 1 || !self::isExcluded($href, (string) $processor->get_attribute('id'), $keywords)) {
